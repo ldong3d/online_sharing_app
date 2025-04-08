@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+
+    Context configuration file for the Tomcat ROOT Web App
+
+-->
+<Context path="/ROOT" docBase="${catalina.home}/webapps/ROOT" debug="1" reloadable="true">
+  <Resource name="jdbc/MySQLDB" auth="Container" 
+    type="javax.sql.DataSource"
+    driverClassName="com.mysql.jdbc.Driver"
+    url="jdbc:mysql://localhost:3306/authority" username="root"
+    password="REMOVED" maxActive="10" maxIdle="10" maxWait="60" removeAbandonedTimeout="10" 
+    validationQuery="SELECT 1" testOnBorrow="true" testWhileIdle="true" 
+    timeBetweenEvictionRunsMillis="10000" minEvictableIdleTimeMillis="60000"/>
+    
+    <Resource name="jdbc/MyWEBDB" auth="Container" 
+    type="javax.sql.DataSource"
+    driverClassName="com.mysql.jdbc.Driver"
+    url="jdbc:mysql://localhost:3306/mywebdb" username="root"
+    password="REMOVED" maxActive="10" maxIdle="10" maxWait="60" removeAbandonedTimeout="10" 
+    validationQuery="SELECT 1" testOnBorrow="true" testWhileIdle="true" 
+    timeBetweenEvictionRunsMillis="10000" minEvictableIdleTimeMillis="60000" characterEncoding="UTF-8"
+    useUnicode="true"/>
+</Context>

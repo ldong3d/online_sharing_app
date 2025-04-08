@@ -1,0 +1,16 @@
+body {
+	background-color: #006699;
+	margin-left: 10px;
+	margin-right: 10px;
+}
+body,td,th {
+	color: #FFFFFF;
+}
+a {
+	font-family: Times New Roman, Times, serif;
+	font-weight: bold;
+	font-size: 14px;
+}
+a:link {
+	color: #eeeeee;
+}
