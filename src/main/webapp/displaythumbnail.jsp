@@ -12,7 +12,8 @@ else if(path[2].equals("bob")){
 album="BOB'S PIC";}
 else if(path[2].equals("carol")){
 album="CAROL'S PIC";}
-String homeDirString="C:\\Program Files\\Apache Software Foundation\\Tomcat 5.5\\webapps\\ROOT";
+<%--String homeDirString="C:\\Program Files\\Apache Software Foundation\\Tomcat 5.5\\webapps\\ROOT";--%>
+String homeDirString="C:\\backup\\apache-tomcat-6.0.37\\wtpwebapps\\oldwebapp";
 String iconDirString="";
 iconDirString=homeDirString+"\\"+path[1]+"\\"+path[2]+"\\icon";
 File iconDir=new File(iconDirString);
