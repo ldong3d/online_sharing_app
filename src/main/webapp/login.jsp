@@ -5,7 +5,7 @@
 <html>
 	<head>
 		<title>Alice's Home Page</title>
-		<script type="text/javascript" src="http://localhost:8080/oldwebapp/js/slideshow.js"></script>
+		<script type="text/javascript" src="/oldwebapp/js/slideshow.js"></script>
 	<meta http-equiv="Content-Type" content="text/html; charset=gb2312">
 	<!--[if IE]>
 <style type="text/css" media="screen">

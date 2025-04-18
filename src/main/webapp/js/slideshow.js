@@ -4,12 +4,13 @@
 
 var family_slides=new Array() //2nd array set example. Remove or add more sets as needed.
 //SET IMAGE PATHS. Extend or contract array as needed
-family_slides[0]=["http://localhost:8080/oldwebapp/images/family/1.jpg","",""]
-family_slides[1]=["http://localhost:8080/oldwebapp/images/family/2.jpg","",""]
-family_slides[2]=["http://localhost:8080/oldwebapp/images/family/3.jpg","",""]
-family_slides[3]=["http://localhost:8080/oldwebapp/images/family/4.jpg","",""]
-family_slides[4]=["http://localhost:8080/oldwebapp/images/family/5.jpg","",""]
-family_slides[5]=["http://localhost:8080/oldwebapp/images/family/6.jpg","",""]
+path_directory = "/oldwebapp/images/family/"
+family_slides[0]=[path_directory + "1.jpg","",""]
+family_slides[1]=[path_directory + "2.jpg","",""]
+family_slides[2]=[path_directory + "3.jpg","",""]
+family_slides[3]=[path_directory + "4.jpg","",""]
+family_slides[4]=[path_directory + "5.jpg","",""]
+family_slides[5]=[path_directory + "6.jpg","",""]
 
 
 
