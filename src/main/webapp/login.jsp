@@ -1,7 +1,7 @@
 <%@ page import="mypackage.WeatherInfo" %>
 <%@ page import="java.text.*" %>
 <%@ page import="java.util.*" %>
-<% WeatherInfo wi = new WeatherInfo("http://www.weather.com/weather/today/Raleigh+NC+27603"); %>
+<% WeatherInfo wi = new WeatherInfo("https://api.open-meteo.com/v1/forecast?latitude=35.7721&longitude=-78.6386&current=temperature_2m,is_day,weather_code&temperature_unit=fahrenheit"); %>
 <html>
 	<head>
 		<title>Alice's Home Page</title>
