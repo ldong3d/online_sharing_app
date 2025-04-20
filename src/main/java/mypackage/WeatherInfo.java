@@ -20,13 +20,17 @@ public class WeatherInfo {
 	private String image;
 	
 	private Map<String, WeatherDayAndNight> weathercodes;
+	
+	private Map<String,?> weatherResponse;
+	
+	private String weatherCode;
 			
 
 	
 
 	private String responseMessage = "";
 
-	@SuppressWarnings("unchecked")
+	@SuppressWarnings({ "unchecked", "rawtypes" })
 	public WeatherInfo(String urlString) {
 		try {
 			GsonBuilder gson = new GsonBuilder();
@@ -34,8 +38,23 @@ public class WeatherInfo {
 		    weathercodes = gson.create().fromJson(WeatherCodeJson.weatherCodeJsonString, collectionType);
 			
 			responseMessage = request(urlString);
+			weatherResponse = new Gson().fromJson(responseMessage, Map.class);
+			temp = (String)((Map)weatherResponse.get("current")).get("temperature_2m").toString();
+			weatherCode = String.valueOf(((Double)((Map)weatherResponse.get("current")).get("weather_code")).intValue());
+			if(((Map)weatherResponse.get("current")).get("is_day").equals(Double.valueOf("1.0"))){
+				description = weathercodes.get(weatherCode).getDay().getDescription();
+				image = weathercodes.get(weatherCode).getDay().getImage();
+				
+			} else {
+				description = weathercodes.get(weatherCode).getNight().getDescription();
+				image = weathercodes.get(weatherCode).getNight().getImage();
+			}
 		} catch (Exception e) {
 		}
+	}
+
+	public Map<String, ?> getWeatherResponse() {
+		return weatherResponse;
 	}
 
 	public String getTemp() {
@@ -76,6 +95,8 @@ public class WeatherInfo {
 		br.close();
 
 		return sb.toString();
+		
 	}
+	
 
 }

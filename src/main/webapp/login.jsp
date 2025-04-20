@@ -359,9 +359,10 @@ background:#888888;
 		  </div>
 			
 		  <div id="rightbar">
-		  <a class="weathera" href="http://www.weather.com/weather/today/Raleigh+NC+27603" target="_blank"> <table id="weathertable"><tr><th height="20" valign="middle" > <%= DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date())+" Raleigh, NC " %></th><th rowspan="3"><%= wi.getImage2() %></th></tr>
-			<tr><th><%= wi.getWeather1() %></th></tr>
-			<tr><th><%= wi.getWeather2() %></th></tr>
+		  <a class="weathera" href="http://www.weather.com/weather/today/Raleigh+NC+27603" target="_blank"> <table id="weathertable"><tr><th>Raleigh, NC</th></tr><tr><th height="20" valign="middle" > <%= DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date()) %></th></tr>
+			<tr><th>Temperature <%= wi.getTemp() %></th></tr>
+			<tr><th>Weather <%= wi.getDescription() %></th></tr>
+			<tr><th rowspan="3"><img src=<%= wi.getImage() %> width="30" height="30"></th></tr>
 			</table></a>	
 		  
 	  	  </div>

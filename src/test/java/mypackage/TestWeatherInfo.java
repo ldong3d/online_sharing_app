@@ -3,6 +3,8 @@ package mypackage;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Map;
+
 import org.junit.Test;
 
 public class TestWeatherInfo {
@@ -16,6 +18,14 @@ public class TestWeatherInfo {
 		assertEquals(weatherInfo.getWeathercodes().get("1").getDay().getImage(),"http://openweathermap.org/img/wn/01d@2x.png");
 		
 		assertTrue(weatherInfo.getResponseMessage()!=null);
+		assertTrue(weatherInfo.getWeatherResponse().get("current")!=null);
+		assertTrue(((Map)weatherInfo.getWeatherResponse().get("current")).get("is_day")!=null);
+		assertTrue(((Map)weatherInfo.getWeatherResponse().get("current")).get("temperature_2m")!=null);
+		assertTrue(((Map)weatherInfo.getWeatherResponse().get("current")).get("weather_code")!=null);
+		assertTrue(weatherInfo.getDescription()!= null);
+		assertTrue(weatherInfo.getTemp()!=null);
+		assertTrue(weatherInfo.getImage()!=null);
+		
 		
 		
 	}
