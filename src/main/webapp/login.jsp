@@ -359,7 +359,7 @@ background:#888888;
 		  </div>
 			
 		  <div id="rightbar">
-		  <a class="weathera" href="http://www.weather.com/weather/today/Raleigh+NC+27603" target="_blank"> <table id="weathertable" style="background-color:#FFFFF0;"><tr><th><%= DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date())+" Raleigh, NC"%></th></tr>
+		  <a class="weathera" href="http://www.weather.com/weather/today/Raleigh+NC+27603" target="_blank"> <table id="weathertable" style="background-color:#FFFFFF;"><tr><th><%= DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date())+" Raleigh, NC"%></th></tr>
 			<tr><th>Temperature <%= wi.getTemp() %>&deg;F</th><th rowspan="3"><img src=<%= wi.getImage() %> width="30" height="30" align = "left"></th></tr>
 			<tr><th>Weather <%= wi.getDescription() %></th></tr>
 			</table></a>	
@@ -372,9 +372,9 @@ background:#888888;
 new fadeshow(family_slides, 450, 300, 2, 5000, 0, "R")
 </script>
 </div>
-<div id="leftbar">
-			 <form class="loginform" method="POST" action="j_security_check">
-			 <ul class="loginlist"><!-- input field enclosed by list to help label and input line up on left side in IE -->
+<div id="leftbar" >
+			 <form class="loginform" method="POST" action="j_security_check" style="background-color:#FFFFFF;">
+			 <ul class="loginlist" ><!-- input field enclosed by list to help label and input line up on left side in IE -->
 			 <li>
 		 <label for="j_username"> USERNAME:</label><br />
 		 <input size="18" type="text" name="j_username" ><br />
@@ -386,9 +386,9 @@ new fadeshow(family_slides, 450, 300, 2, 5000, 0, "R")
 		       </li>
 		      </ul>
 		  </form>
-		 <ul class="register" >
+		 <ul class="register" style="background-color:#FFFFFF;">
 		<li> NOT A MEMBER? </li>
-		<li> PLEASE REGISTER <a href="/register.jsp">HERE</a> </li>
+		<li> PLEASE REGISTER <a href="register.jsp">HERE</a> </li>
 		  </ul>
 		
 		  </div>
