@@ -1,4 +1,4 @@
-package mypackage;
+package mypackage.model;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -6,6 +6,8 @@ import static org.junit.Assert.assertTrue;
 import java.util.Map;
 
 import org.junit.Test;
+
+import mypackage.model.WeatherInfo;
 
 public class TestWeatherInfo {
 	

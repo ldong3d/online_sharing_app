@@ -9,14 +9,13 @@
  	http://www.springframework.org/schema/context
  	http://www.springframework.org/schema/context/spring-context-4.0.xsd">
 
-    <context:component-scan base-package="mypackage" />
+    <context:component-scan base-package="mypackage.*" />
 
     <mvc:annotation-driven />
 
-    <bean
-            class="org.springframework.web.servlet.view.InternalResourceViewResolver">
+    <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
         <property name="prefix">
-            <value>/WEB-INF/</value>
+            <value>/</value>
         </property>
         <property name="suffix">
             <value>.jsp</value>
@@ -25,7 +24,7 @@
     </bean>
     
     
-	<bean id="wi" class="mypackage.WeatherInfo">
+	<bean id="wi" class="mypackage.model.WeatherInfo">
          <constructor-arg value="https://api.open-meteo.com/v1/forecast?latitude=35.7721&amp;longitude=-78.6386&amp;current=temperature_2m,is_day,weather_code&amp;temperature_unit=fahrenheit" />
      </bean>
 

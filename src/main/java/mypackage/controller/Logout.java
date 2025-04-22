@@ -1,5 +1,5 @@
 
-package mypackage;
+package mypackage.controller;
 import javax.servlet.*;
 import javax.servlet.http.*;
 import java.io.*;
