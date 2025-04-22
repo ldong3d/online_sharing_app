@@ -95,10 +95,19 @@
 <login-config>
 <auth-method>FORM</auth-method>
 <form-login-config>
-<form-login-page>/login.jsp</form-login-page>
+<form-login-page>/WEB-INF/login.jsp</form-login-page>
 <form-error-page>/fail_login.html</form-error-page>
 </form-login-config>
 </login-config>
+
+<jsp-config>
+  <jsp-property-group>
+    <url-pattern>*.jsp</url-pattern>
+    <el-enabled>true</el-enabled>
+    <scripting-enabled>true</scripting-enabled>
+  </jsp-property-group>
+</jsp-config>
+
 <security-constraint>
       <display-name>smith family website Security Constraint</display-name>
       <web-resource-collection>

@@ -1,7 +1,6 @@
-<%@ page import="mypackage.WeatherInfo" %>
+<%@ page isELIgnored="false" %>
 <%@ page import="java.text.*" %>
 <%@ page import="java.util.*" %>
-<% WeatherInfo wi = new WeatherInfo("https://api.open-meteo.com/v1/forecast?latitude=35.7721&longitude=-78.6386&current=temperature_2m,is_day,weather_code&temperature_unit=fahrenheit"); %>
 <html>
 	<head>
 		<title>Alice's Home Page</title>
@@ -360,8 +359,8 @@ background:#888888;
 			
 		  <div id="rightbar">
 		  <a class="weathera" href="http://www.weather.com/weather/today/Raleigh+NC+27603" target="_blank"> <table id="weathertable" style="background-color:#FFFFFF;"><tr><th><%= DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date())+" Raleigh, NC"%></th></tr>
-			<tr><th>Temperature <%= wi.getTemp() %>&deg;F</th><th rowspan="3"><img src=<%= wi.getImage() %> width="30" height="30" align = "left"></th></tr>
-			<tr><th>Weather <%= wi.getDescription() %></th></tr>
+			<tr><th>Temperature ${wi.temp}&deg;F</th><th rowspan="3"><img src="${wi.image}" width="30" height="30" align = "left"></th></tr>
+			<tr><th>Weather ${wi.description}</th></tr>
 			</table></a>	
 		  
 	  	  </div>
