@@ -50,7 +50,7 @@ body {
 .page p {
 	font-size: 14px;
 	font-weight: bold;
-	height: 40px;
+	height: 50px;
 	width: 500px;
 	border-top-style: none;
 	border-right-style: none;
@@ -70,6 +70,7 @@ body {
 }
 .page p label.error {
 	color: #FF0000;
+	font-size: 12px;
 }
 .registerform {
 	margin: 0px;
@@ -87,9 +88,9 @@ body {
 	border-bottom-style: none;
 	border-left-style: none;
 	color: #333333;
-	padding-top: 30px;
+	padding-top: 10px;
 	padding-right: 10px;
-	padding-bottom: 0px;
+	padding-bottom: 10px;
 	padding-left: 5px;
 	margin-top: 0px;
 	margin-right: 30px;
@@ -134,9 +135,8 @@ body {
 	<% if(errorMessage==null||!errorMessage.equals("none")) { %>
 			 <p>Please fill out registration form below </p>
 			 
-			<% if(errorMessage!=null) { %>  <br /> <label class="error">Error: <%= errorMessage %></label> <% } %>
+			<% if(errorMessage!=null) { %>  <p> <label class="error">Error: <%= errorMessage %></label> </p><% } %>
 			
-			 <p></p>
              <form class="registerform" method="POST" action="register">
 			 <ul class="registerlist"><!-- input field enclosed by list to help label and input line up on left side in IE -->
 			 <li>
