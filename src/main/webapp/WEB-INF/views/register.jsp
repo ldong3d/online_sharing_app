@@ -132,9 +132,11 @@ body {
 <body>
     <div class="page">
 	<% if(errorMessage==null||!errorMessage.equals("none")) { %>
-			 <p>Please fill out registration form below 
+			 <p>Please fill out registration form below </p>
+			 
 			<% if(errorMessage!=null) { %>  <br /> <label class="error">Error: <%= errorMessage %></label> <% } %>
-			 </p>
+			
+			 <p></p>
              <form class="registerform" method="POST" action="register">
 			 <ul class="registerlist"><!-- input field enclosed by list to help label and input line up on left side in IE -->
 			 <li>
