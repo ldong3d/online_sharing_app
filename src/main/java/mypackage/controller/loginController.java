@@ -14,16 +14,10 @@ public class loginController {
 	@Autowired
 	private WeatherInfo wi;
 	
-	@RequestMapping("/login")
+	@RequestMapping(value="/login", method=RequestMethod.GET)
 	public String login(Model model) {
 		model.addAttribute("wi", wi);
 		return "login";
 	}
 	
-	@RequestMapping("/")
-	public String loginDefault(Model model) {
-		model.addAttribute("wi", wi);
-		return "login";
-	}
-
 }

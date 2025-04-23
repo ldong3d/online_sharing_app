@@ -134,8 +134,7 @@
          <url-pattern>/images/*</url-pattern>
          <url-pattern>/js/*</url-pattern>
          <url-pattern>/css/*</url-pattern>
-         <url-pattern>/register.jsp</url-pattern>
-         <url-pattern>/register.do</url-pattern>
+         <url-pattern>/register</url-pattern>
          <url-pattern>/favicon.ico</url-pattern>
          <url-pattern>/weather/*</url-pattern>
 	  If you list http methods, only those methods are protected 

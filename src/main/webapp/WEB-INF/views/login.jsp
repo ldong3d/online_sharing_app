@@ -387,7 +387,7 @@ new fadeshow(family_slides, 450, 300, 2, 5000, 0, "R")
 		  </form>
 		 <ul class="register" style="background-color:#FFFFFF;">
 		<li> NOT A MEMBER? </li>
-		<li> PLEASE REGISTER <a href="register.jsp">HERE</a> </li>
+		<li> PLEASE REGISTER <a href="register">HERE</a> </li>
 		  </ul>
 		
 		  </div>
