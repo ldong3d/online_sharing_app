@@ -85,7 +85,7 @@ public class RegisterController {
 					envContext = (Context) initialContext.lookup("java:/comp/env");
 					ds = (DataSource) envContext.lookup("jdbc/MySQLDB");
 					con = ds.getConnection();
-					statement = con.createStatement();
+					statement = con.createStatement(ResultSet.TYPE_SCROLL_INSENSITIVE,ResultSet.CONCUR_UPDATABLE);
 					rs = statement.executeQuery("select * from users where user_name=\"" + user + "\";");
 					if (rs.absolute(1)) {
 						errorMessage = "Username (" + user + ") Already Registered!";

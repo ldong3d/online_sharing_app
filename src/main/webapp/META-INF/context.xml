@@ -4,7 +4,7 @@
     Context configuration file for the Tomcat ROOT Web App
 
 -->
-<Context path="/ROOT" docBase="${catalina.home}/webapps/ROOT" debug="1" reloadable="true">
+<Context path="/oldwebapp" docBase="${catalina.home}/webapps/oldwebapp" debug="1" reloadable="true">
   <Resource name="jdbc/MySQLDB" auth="Container" 
     type="javax.sql.DataSource"
     driverClassName="com.mysql.jdbc.Driver"

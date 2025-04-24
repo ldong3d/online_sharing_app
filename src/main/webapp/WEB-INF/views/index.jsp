@@ -1,7 +1,7 @@
 <%@ taglib uri="http://java.sun.com/jsp/jstl/sql" prefix="sql" %>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
-<%@ page import="mypackage.WeatherInfo" session="true" isELIgnored="false" pageEncoding="UTF-8"
+<%@ page session="true" isELIgnored="false" pageEncoding="UTF-8"
 contentType="text/html;charset=UTF-8"%>
 <%@ page import="java.text.*" %>
 <%@ page import="java.util.*" %>
@@ -27,7 +27,7 @@ request.setAttribute("folderpath",folderPath);
 insert into user_folder(user_name,folder_path,folder_name,modify_date) values("<%= user %>","<%= folderPath %>","<%= newFolder%>","<%= new Timestamp(new Date().getTime()) %>")
 </sql:update>
 </c:catch>
-<c:redirect url="/index.jsp" >
+<c:redirect url="/index" >
 <c:param name="folderpath" value="<%= folderPath %>" />
 </c:redirect>
 </c:if>
@@ -708,7 +708,7 @@ cursor:pointer;
 			<li class="name">${firstname}&nbsp;&nbsp;${lastname}</li> 
 			<li> You Last Login On: </li>
 			<li class="time"><fmt:formatDate value="${time}" pattern="yyyy/mm/dd hh:mm a" /></li>
-			<li><input type="button" onClick="window.location='/logout.do'" value="Log Out"></input></li>
+			<li><input type="button" onClick="window.location='logout'" value="Log Out"></input></li>
 			</ul>
 	  	    </div>	
 			<div id="middlebar">
@@ -722,7 +722,7 @@ cursor:pointer;
 		  <li id="newfolderli" style="display:none;"><strong class="label1"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" /><a name="newfolderli"><input id="newfolderinput" type="text" name="newfolder" value="New Folder"></a><input type="button" value="Create" id="newfoldercreate"><input type="button" value="cancel" id="newfoldercancel"></strong></li> 
 		  
 		  <c:forEach var="row" items="${folderrs.rows}">
-		  <li class="detaillist" id="folderlist_${row.folder_name}"><input class="checkbox" name="foldercheckbox" type="checkbox" value="${row.folder_name}"><a href="<c:url value='/index.jsp'><c:param name='folderpath' value='${requestScope.folderpath}/${row.folder_name}'/></c:url>" ><strong class="label1"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" />${row.folder_name}</strong></a>
+		  <li class="detaillist" id="folderlist_${row.folder_name}"><input class="checkbox" name="foldercheckbox" type="checkbox" value="${row.folder_name}"><a href="<c:url value='/index'><c:param name='folderpath' value='${requestScope.folderpath}/${row.folder_name}'/></c:url>" ><strong class="label1"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" />${row.folder_name}</strong></a>
 		  </li>
 		  <li class="detaillistrename" id="folderlistrename_${row.folder_name}" style="display:none"><input class="checkbox" name="foldercheckbox" type="checkbox" value="${row.folder_name}"><strong class="label1"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" /><input id="folderinputrename_${row.folder_name}" class="folderinputrename" type="text" value="${row.folder_name}"><input type="button" value="Rename" onClick="renamebutton_click()"><input type="button" value="Cancel" onClick="renamecancel_click()"></strong></a>
 		  </li>
