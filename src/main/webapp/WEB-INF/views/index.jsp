@@ -254,7 +254,7 @@ select file_name,file_size,modify_date from user_file where user_name="<%= user 
    }
    
    var upload_click = function()
-   { window.open("<c:url value='/upload.do'><c:param name='folderpath' value='${requestScope.folderpath}'/></c:url>","UploadFiles","width=500,height=500,resizeable=0,menubar=0,directories=0,scrollbars=0,location=0,toolbar=0,status=0");  
+   { window.open("<c:url value='/upload'><c:param name='folderpath' value='${requestScope.folderpath}'/></c:url>","UploadFiles","width=500,height=500,resizeable=0,menubar=0,directories=0,scrollbars=0,location=0,toolbar=0,status=0");  
    }
 	
 	window.onload = function() {
