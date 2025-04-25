@@ -68,7 +68,7 @@ if(folderPath==null||folderPath.equals("")) folderPath="home"; %>
 						 <% out.println("<br />file:( "+fileName+" ) received successfully!");
 						  } 
 						  catch(Exception e)
-						  {out.println("<br />file:( "+ fileName +" ) failed to upload!");}
+						  {out.println("<br />file:( "+ fileName +" ) failed to upload!" + e.getMessage());}
 						  
 						  } %>
 						  </c:if>

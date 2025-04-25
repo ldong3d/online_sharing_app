@@ -169,7 +169,7 @@ body {
 		       </li>
 			  <li>
 		 <label for="button">&nbsp;</label>
-		 <input type="button" onClick="window.location='login'" value="BACK TO HOME"><br />
+		 <input type="button" onClick="window.location='index'" value="BACK TO HOME"><br />
 		       </li>
 			   </ul>
 		  </form>

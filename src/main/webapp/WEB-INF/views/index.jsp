@@ -659,7 +659,7 @@ cursor:pointer;
 		  </div> 
 		  <div class="menu">
 			<ul class="menu1list">
-		  <li class="menu1"><a href="/"><strong>Home</strong></a></li>
+		  <li class="menu1"><a href=""><strong>Home</strong></a></li>
 		  <li class="menu1"><a href=""><strong>Upload Files</strong></a>
 		  <ul class="menu2list">
 		  <li class="menu2"><a href=""><strong>Folders</strong></a>
@@ -713,7 +713,7 @@ cursor:pointer;
 	  	    </div>	
 			<div id="middlebar">
 		  <ul class="filelist">
-		  <li class="nav"><a href="/"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_star" />My Home</a><% if(folderPathArray.length>1) for(int i=1;i<folderPathArray.length;i++) { currentFolderPath=currentFolderPath+"/"+folderPathArray[i];%>
+		  <li class="nav"><a href="index"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_star" />My Home</a><% if(folderPathArray.length>1) for(int i=1;i<folderPathArray.length;i++) { currentFolderPath=currentFolderPath+"/"+folderPathArray[i];%>
 		  &gt;&gt;<a href="?folderpath=<%= URLEncoder.encode(currentFolderPath) %>"><%= folderPathArray[i] %></a><% } %></li>
 		  <li class="desc"><input class="checkbox" id="checkall" type="checkbox"><strong class="label1">Name</strong><strong class="label2">Size</strong><strong class="label3">Modified</strong></li>
 		  <% if (!folderPath.equals("home")) { %>
