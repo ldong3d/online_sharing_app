@@ -1,11 +1,29 @@
-<%@ page isELIgnored="false" %>
+<%@ page import="mypackage.WeatherInfo" %>
 <%@ page import="java.text.*" %>
 <%@ page import="java.util.*" %>
+<% WeatherInfo wi = new WeatherInfo("http://www.weather.com/weather/today/Raleigh+NC+27603"); %>
 <html>
 	<head>
+               <link rel="SHORTCUT ICON" href="/favicon.ico" />
 		<title>Alice's Home Page</title>
-		<script type="text/javascript" src="/oldwebapp/js/slideshow.js"></script>
-	<meta http-equiv="Content-Type" content="text/html; charset=gb2312">
+		<script type="text/javascript" src="/js/slideshow.js"></script>
+		<script type="text/javascript" src="/js/jquery-1.4.4.min.js"></script>
+	    <script type="text/javascript" src="/js/jquery-impromptu.3.1.min.js"></script>
+		<script type="text/javascript">
+		var register_click=function(){
+		//	var embededflex="<object classid='clsid:d27cdb6e-ae6d-11cf-96b8-444553540000' width='650' height='750'>"+
+		//	"<param name='movie' value='/flex/Register.swf'>"+"<!--[if !IE]>--><object type='application/x-shockwave-flash' data='/flex/Register.swf'"+
+		//    	"width='650' height='750' /><!--<![endif]--></object>";
+		//	$.prompt(embededflex,{buttons:{},top:0});
+		window.location="/flex/Register.html";
+			
+		}
+		var No_Login_click=function(){
+			var prompt_text="Please Log Into Your Account First !";
+			$.prompt(prompt_text);
+		}
+		</script>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 	<!--[if IE]>
 <style type="text/css" media="screen">
 body {
@@ -215,12 +233,22 @@ cursor:pointer;
 .menu li{
 position:relative;
 z-index:500;
+border-top-width: 0px;
+	border-right-width: 0px;
+	border-bottom-width: 0px;
+	border-left-width: 1px;
+	border-right-style: none;
+	border-left-style: solid;
+	border-top-style: none;
+	border-bottom-style: none;
+	margin: 0px;
+	padding: 0px;
 }
 
 .menu ul ul ul, .menu ul ul{position:absolute;}
 .menu1list .menu1{
     float:left;
-	width: 132px;
+	width: 124px;
 	text-align: center;
 	height: 30px;
 	display:block;
@@ -291,76 +319,145 @@ display:block;
 background:#888888;
 }
 
+<!-- begin style setting for jquery impromptu -->
+.jqifade{
+	position: absolute;
+	background-color: #aaaaaa;
+}
+div.jqi{
+    
+	width: 400px;
+	font-family: Verdana, Geneva, Arial, Helvetica, sans-serif;
+	position: absolute;
+	background-color:#eeeeee;
+	font-size: 11px;
+	text-align: left;
+	border: solid 1px #eeeeee;
+	border-radius: 10px;
+	-moz-border-radius: 10px;
+	-webkit-border-radius: 10px;
+	padding-top: 25px;
+}
+div.jqi .jqicontainer{
+	font-weight: bold;
+	padding:1px;
+}
+div.jqi .jqiclose{
+	position: absolute;
+	top: 3px; right: 15px;
+	width: 20px;
+	cursor: default;
+	color: red;
+	font-weight: bold;
+	font-size:15px;
+	text-align:center;
+}
+div.jqi .jqimessage{
+    text-align:center;
+	padding-left: 10px;
+	padding-right:10px;
+	padding-bottom:20px;
+	line-height: 20px;
+	font-size: 13px;
+	color: #444444;
+}
+div.jqi .jqibuttons{
+	text-align: right;
+	padding: 5px 0 5px 0;
+	border: solid 1px #eeeeee;
+	background-color: #f4f4f4;
+}
+div.jqi button{
+	padding: 3px 10px;
+	margin: 0 10px;
+	background-color: #2F6073;
+	border: solid 1px #f4f4f4;
+	color: #ffffff;
+	font-weight: bold;
+	font-size: 12px;
+}
+div.jqi button:hover{
+	background-color: #728A8C;
+}
+div.jqi button.jqidefaultbutton{
+	background-color: #BF5E26;
+}
+.jqiwarning .jqi .jqibuttons{
+	background-color: #BF5E26;
+} 
+
 
 -->
     </style>
 	
-	<head>
+        </head>
 		<body>
 		<div id="page">
 		  <div id="header">
-		     <h3> Welcome to Smith Family's Web Site!</h3>
+		     <h3> Welcome to Carol Smith's Web Site!</h3>
+                     <h4> You can backup files, create photo albums,
+                         share them with friends, and write your blog here.
+                         Its fun and its free!</h4>
 		  </div>
 		  
 		  <div class="menu">
 			<ul class="menu1list">
-		  <li class="menu1"><a href=""><strong>Home</strong></a></li>
+		  <li class="menu1"><a href="#" onclick="No_Login_click()"><strong>Home</strong></a></li>
 		  
-		  <li class="menu1"><a href=""><strong>Upload Files</strong></a>
-		  <ul class="menu2list">
-		  <li class="menu2"><a href=""><strong>Folders</strong></a>
+		  <li class="menu1"><a href="#" onclick="No_Login_click()"><strong>Upload Files</strong></a>
+		 <!-- <ul class="menu2list">
+		  <li class="menu2"><a href="#" onclick="No_Login_click()"><strong>New Folder</strong></a>
 		       <ul class="menu3list">
 		       <li class="menu3"><a href=""><strong>Create New Folder</strong></a></li>
 			   <li class="menu3"><a href=""><strong>Remove A Folder</strong></a></li>
-		       </ul>
+		       </ul> 
 		  </li>
 		  
-		  <li class="menu2"><a href=""><strong>Files</strong></a>
-		       <ul class="menu3list">
+		  <li class="menu2"><a href="#" onclick="No_Login_click()"><strong>Upload Files</strong></a>
+		      <ul class="menu3list">
 		       <li class="menu3"><a href=""><strong>Upload Files</strong></a></li>
 		       <li class="menu3"><a href=""><strong>Remove Files</strong></a></li>
-		       </ul>
+		       </ul> 
 		  </li>
+                  <li class="menu2"><a href="#" onclick="No_Login_click()"><strong>Download Files</strong></a></li>
+                  <li class="menu2"><a href="#" onclick="No_Login_click()"><strong>Rename / Edit</strong></a></li>
+                  <li class="menu2"><a href="#" onclick="No_Login_click()"><strong>Remove / Delete</strong></a></li>
+
 		  
-		  </ul>
+		  </ul> -->
 		  </li>
-		  <li class="menu1"><a href=""><strong>Create Albums</strong></a>
-		      <ul class="menu2list">
-		      <li class="menu2"><a href=""><strong>List Albums</strong></a></li>
-		      <li class="menu2"><a href=""><strong>Create New Album</strong></a></li>
-			  <li class="menu2"><a href=""><strong>Delete An Album</strong></a></li> 
-		      </ul>
+		  <li class="menu1"><a href="#" onclick="No_Login_click()"><strong>Create Albums</strong></a>
+		     <!--  <ul class="menu2list">
+		      <li class="menu2"><a href="#" onclick="No_Login_click()"><strong>List Albums</strong></a></li>
+		      <li class="menu2"><a href="#" onclick="No_Login_click()"><strong>Create New Album</strong></a></li>
+                      <li class="menu2"><a href="#" onclick="No_Login_click()"><strong>Download Albums</strong></a></li>
+                      <li class="menu2"><a href=""><strong>Rename Album</strong></a></li>
+			  <li class="menu2"><a href="#" onclick="No_Login_click()"><strong>Delete An Album</strong></a></li> 
+		      </ul>  -->
 		  </li>
-		  <li class="menu1"><a href=""><strong>My Friends</strong></a>
-		      <ul class="menu2list">
-		      <li class="menu2"><a href=""><strong>List Friends</strong></a></li>
-		      <li class="menu2"><a href=""><strong>Search Friends</strong></a></li>
-			  <li class="menu2"><a href=""><strong>Remove A Friend</strong></a></li>
-		      </ul>
+		  <li class="menu1"><a href="#" onclick="No_Login_click()"><strong>My Friends</strong></a>
+		     <!--  <ul class="menu2list">
+		      <li class="menu2"><a href="#" onclick="No_Login_click()"><strong>List Friends</strong></a></li>
+		      <li class="menu2"><a href="#" onclick="No_Login_click()"><strong>Search Friends</strong></a></li>
+			  <li class="menu2"><a href="#" onclick="No_Login_click()"><strong>Remove A Friend</strong></a></li>
+		      </ul>  -->
 		  </li>
-		  <li class="menu1"><a href="/photo/"><strong>My Share</strong></a>
+		  <li class="menu1"><a href="#" onclick="No_Login_click()"><strong>Share Files</strong></a>
 		       
 		  </li>
-		  <li class="menu1"><a href=""><strong>Friends' Share</strong></a>
-		     <ul class="menu2list">
-		      <li class="menu2"><a href="thumbnail.do?dir=/photo/old/"><strong>OLD MEMORY</strong></a></li>
-		      <li class="menu2"><a href="thumbnail.do?dir=/photo/family/"><strong>FAMILY ALBUM</strong></a></li>
-		      <li class="menu2"><a href="thumbnail.do?dir=/photo/alice/"><strong>ALICE'S PIC</strong></a></li>
-		      <li class="menu2"><a href="thumbnail.do?dir=/photo/bob/"><strong>BOB'S PIC</strong></a></li>	
-			  <li class="menu2"><a href="thumbnail.do?dir=/photo/carol/"><strong>CAROL'S PIC</strong></a></li>
-		      </ul>
-		       
-		  </li>
-		  <li class="menu1"><a href=""><strong>My Blog</strong></a>
-		      
-		  </li>	
+		  <li class="menu1"><a href="#" onclick="No_Login_click()"><strong>Share Albums</strong></a></li>
+		   <li class="menu1"><a href="#" onclick="No_Login_click()"><strong>Manage Account</strong></a></li>
+		  <li class="menu1"><a href="#" onclick="No_Login_click()"><strong>My Blog</strong></a></li>	
 		  </ul>			
 		  </div>
 			
 		  <div id="rightbar">
-		  <a class="weathera" href="http://www.weather.com/weather/today/Raleigh+NC+27603" target="_blank"> <table id="weathertable" style="background-color:#FFFFFF;"><tr><th><%= DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date())+" Raleigh, NC"%></th></tr>
-			<tr><th>Temperature ${wi.temp}&deg;F</th><th rowspan="3"><img src="${wi.image}" width="30" height="30" align = "left"></th></tr>
-			<tr><th>Weather ${wi.description}</th></tr>
+		  <a class="weathera" href="http://www.weather.com/weather/today/Raleigh+NC+27603" target="_blank">
+                      <table id="weathertable">
+                          <tr><th height="20" valign="middle" > <%= DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date())+" Raleigh, NC " %></th>
+                              <th rowspan="3"><%= wi.getImage2() %></th></tr>
+			<tr><th><%= wi.getWeather1() %></th></tr>
+			<tr><th><%= wi.getWeather2() %></th></tr>
 			</table></a>	
 		  
 	  	  </div>
@@ -371,9 +468,9 @@ background:#888888;
 new fadeshow(family_slides, 450, 300, 2, 5000, 0, "R")
 </script>
 </div>
-<div id="leftbar" >
-			 <form class="loginform" method="POST" action="j_security_check" style="background-color:#FFFFFF;">
-			 <ul class="loginlist" ><!-- input field enclosed by list to help label and input line up on left side in IE -->
+<div id="leftbar">
+			 <form class="loginform" method="POST" action="j_security_check">
+			 <ul class="loginlist"><!-- input field enclosed by list to help label and input line up on left side in IE -->
 			 <li>
 		 <label for="j_username"> USERNAME:</label><br />
 		 <input size="18" type="text" name="j_username" ><br />
@@ -385,9 +482,9 @@ new fadeshow(family_slides, 450, 300, 2, 5000, 0, "R")
 		       </li>
 		      </ul>
 		  </form>
-		 <ul class="register" style="background-color:#FFFFFF;">
+		 <ul class="register" >
 		<li> NOT A MEMBER? </li>
-		<li> PLEASE REGISTER <a href="register">HERE</a> </li>
+		<li> PLEASE REGISTER <a href="#" onclick="register_click()">HERE</a> </li>
 		  </ul>
 		
 		  </div>

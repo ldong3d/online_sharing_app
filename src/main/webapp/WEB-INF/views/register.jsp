@@ -1,6 +1,11 @@
 <%@ page session="true" pageEncoding="UTF-8" contentType="text/html;charset=UTF-8"%>
-<% request.setCharacterEncoding("UTF-8");
+<%if(request.getParameter("reset")!=null&&request.getParameter("reset").equals("true"))
+{request.getSession().invalidate();
+response.sendRedirect("/register.jsp");}
+else {
+request.setCharacterEncoding("UTF-8");
 response.setContentType("text/html; charset=UTF-8");
+response.setCharacterEncoding("UTF-8");
 String errorMessage = (String)session.getAttribute("errormessage");
 String firstName = "";
  String lastName = "";
@@ -50,7 +55,7 @@ body {
 .page p {
 	font-size: 14px;
 	font-weight: bold;
-	height: 50px;
+	height: 40px;
 	width: 500px;
 	border-top-style: none;
 	border-right-style: none;
@@ -70,7 +75,6 @@ body {
 }
 .page p label.error {
 	color: #FF0000;
-	font-size: 12px;
 }
 .registerform {
 	margin: 0px;
@@ -88,9 +92,9 @@ body {
 	border-bottom-style: none;
 	border-left-style: none;
 	color: #333333;
-	padding-top: 10px;
+	padding-top: 30px;
 	padding-right: 10px;
-	padding-bottom: 10px;
+	padding-bottom: 0px;
 	padding-left: 5px;
 	margin-top: 0px;
 	margin-right: 30px;
@@ -133,20 +137,19 @@ body {
 <body>
     <div class="page">
 	<% if(errorMessage==null||!errorMessage.equals("none")) { %>
-			 <p>Please fill out registration form below </p>
-			 
-			<% if(errorMessage!=null) { %>  <p> <label class="error">Error: <%= errorMessage %></label> </p><% } %>
-			
-             <form class="registerform" method="POST" action="register">
+			 <p>Please fill out registration form below 
+			<% if(errorMessage!=null) { %>  <br /> <label class="error">Error: <%= errorMessage %></label> <% } %>
+			 </p>
+             <form class="registerform" method="POST" action="register.do">
 			 <ul class="registerlist"><!-- input field enclosed by list to help label and input line up on left side in IE -->
-			 <li>
-		 <label for="firstname"> Your First Name:</label>
-		 <input size="20" type="text" name="firstname" value="<%= firstName %>"><br />
-		     </li>
 			 <li>
 		 <label for="lastname"> Your Last Name:</label>
 		 <input size="20" type="text" name="lastname" value="<%= lastName %>"><br />
 		     </li>
+                         <li>
+		 <label for="firstname"> Your First Name:</label>
+		 <input size="20" type="text" name="firstname" value="<%= firstName %>"><br />
+		      </li>
 			 <li>
 		 <label for="email"> Your Email Address:</label>
 		 <input size="20" type="text" name="email" value="<%= email %>"><br />
@@ -165,16 +168,17 @@ body {
 		      </li>
 			  <li>
 		 <label for="submit">&nbsp;</label>
-		 <input type="submit" value="SUBMIT"><br />
+		 <input type="submit" value="SUBMIT"><input type="button" onClick="window.location='/register.jsp?reset=true'" value="RESET"><br />
 		       </li>
 			  <li>
 		 <label for="button">&nbsp;</label>
-		 <input type="button" onClick="window.location='index'" value="BACK TO HOME"><br />
+		 <input type="button" onClick="window.location='/index.jsp'" value="BACK TO HOME"><br />
 		       </li>
 			   </ul>
 		  </form>
 		  <% } if(errorMessage!=null&&errorMessage.equals("none"))  { %>
-		  <p class="succeed"> Registered Successfully! Please Click <input type="button" onClick="window.location='index'" value="HOME"> to Login </p> <% } %>
+		  <p class="succeed"> Registered Successfully! Please Click <input type="button" onClick="window.location='/index.jsp'" value="HOME"> to Login </p> <% } %>
 		  </div>
 </body>
 </html>
+<% } %>
