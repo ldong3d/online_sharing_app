@@ -132,7 +132,7 @@ select file_name,file_size,modify_date from user_file where user_name="<%= user 
 	// alert("remove folder query is: "+removefolders+"\n\rremove file query is: "+removefiles);
 	  if(window.location.search=="")
 	     {
-	     var requesturl="/remove.do?folderpath=home";
+	     var requesturl="remove.do?folderpath=home";
 	     }
 	     else
 		 {
@@ -234,11 +234,11 @@ select file_name,file_size,modify_date from user_file where user_name="<%= user 
 	var querystring=window.location.search;
 	if(querystring=="")
 	     {
-	     var requesturl="/rename.do?folderpath=home";
+	     var requesturl="rename.do?folderpath=home";
 	     }
 	      else  
 		 {
-	      var requesturl="/rename.do"+querystring;
+	      var requesturl="rename.do"+querystring;
 	      }
 	  window.location=requesturl+renamequery;
   }

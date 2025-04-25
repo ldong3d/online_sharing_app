@@ -174,7 +174,7 @@ body {
 			   </ul>
 		  </form>
 		  <% } if(errorMessage!=null&&errorMessage.equals("none"))  { %>
-		  <p class="succeed"> Registered Successfully! Please Click <input type="button" onClick="window.location='login'" value="HOME"> to Login </p> <% } %>
+		  <p class="succeed"> Registered Successfully! Please Click <input type="button" onClick="window.location='index'" value="HOME"> to Login </p> <% } %>
 		  </div>
 </body>
 </html>

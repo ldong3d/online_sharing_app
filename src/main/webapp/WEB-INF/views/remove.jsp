@@ -40,4 +40,4 @@ and file_name="<%= removeFiles[i] %>"
 </c:catch>
 <% } }
  
- response.sendRedirect("/index.jsp?folderpath="+URLEncoder.encode(folderPath)); %>
+ response.sendRedirect("index?folderpath="+URLEncoder.encode(folderPath)); %>
