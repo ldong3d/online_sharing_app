@@ -101,14 +101,6 @@
 </form-login-config>
 </login-config>
 
-<jsp-config>
-  <jsp-property-group>
-    <url-pattern>*.jsp</url-pattern>
-    <el-enabled>true</el-enabled>
-    <scripting-enabled>true</scripting-enabled>
-  </jsp-property-group>
-</jsp-config>
-
 <security-constraint>
       <display-name>smith family website Security Constraint</display-name>
       <web-resource-collection>
