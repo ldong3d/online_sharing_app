@@ -1,21 +1,20 @@
-<%@ page import="mypackage.WeatherInfo" %>
+<%@ page isELIgnored="false" %>
 <%@ page import="java.text.*" %>
 <%@ page import="java.util.*" %>
-<% WeatherInfo wi = new WeatherInfo("http://www.weather.com/weather/today/Raleigh+NC+27603"); %>
 <html>
 	<head>
                <link rel="SHORTCUT ICON" href="/favicon.ico" />
 		<title>Alice's Home Page</title>
-		<script type="text/javascript" src="/js/slideshow.js"></script>
-		<script type="text/javascript" src="/js/jquery-1.4.4.min.js"></script>
-	    <script type="text/javascript" src="/js/jquery-impromptu.3.1.min.js"></script>
+		<script type="text/javascript" src="/oldwebapp/js/slideshow.js"></script>
+		<script type="text/javascript" src="/oldwebapp/js/jquery-1.4.4.min.js"></script>
+	    <script type="text/javascript" src="/oldwebapp/js/jquery-impromptu.3.1.min.js"></script>
 		<script type="text/javascript">
 		var register_click=function(){
 		//	var embededflex="<object classid='clsid:d27cdb6e-ae6d-11cf-96b8-444553540000' width='650' height='750'>"+
 		//	"<param name='movie' value='/flex/Register.swf'>"+"<!--[if !IE]>--><object type='application/x-shockwave-flash' data='/flex/Register.swf'"+
 		//    	"width='650' height='750' /><!--<![endif]--></object>";
 		//	$.prompt(embededflex,{buttons:{},top:0});
-		window.location="/flex/Register.html";
+		window.location="/oldwebapp/flex/Register.html";
 			
 		}
 		var No_Login_click=function(){
@@ -452,15 +451,12 @@ div.jqi button.jqidefaultbutton{
 		  </div>
 			
 		  <div id="rightbar">
-		  <a class="weathera" href="http://www.weather.com/weather/today/Raleigh+NC+27603" target="_blank">
-                      <table id="weathertable">
-                          <tr><th height="20" valign="middle" > <%= DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date())+" Raleigh, NC " %></th>
-                              <th rowspan="3"><%= wi.getImage2() %></th></tr>
-			<tr><th><%= wi.getWeather1() %></th></tr>
-			<tr><th><%= wi.getWeather2() %></th></tr>
-			</table></a>	
-		  
-	  	  </div>
+		  		  <a class="weathera" href="http://www.weather.com/weather/today/Raleigh+NC+27603" target="_blank"> <table id="weathertable" style="background-color:#FFFFFF;"><tr><th><%= DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date())+" Raleigh, NC"%></th></tr>
+		  			<tr><th>Temperature ${wi.temp}&deg;F</th><th rowspan="3"><img src="${wi.image}" width="30" height="30" align = "left"></th></tr>
+		  			<tr><th>Weather ${wi.description}</th></tr>
+		  			</table></a>	
+		  		  
+		  	  	  </div>
 		
 		   <div id="slideshow">
 <script type="text/javascript">
@@ -482,9 +478,9 @@ new fadeshow(family_slides, 450, 300, 2, 5000, 0, "R")
 		       </li>
 		      </ul>
 		  </form>
-		 <ul class="register" >
-		<li> NOT A MEMBER? </li>
-		<li> PLEASE REGISTER <a href="#" onclick="register_click()">HERE</a> </li>
+		  <ul class="register" style="background-color:#FFFFFF;">
+		  	<li> NOT A MEMBER? </li>
+		  	<li> PLEASE REGISTER <a href="register">HERE</a> </li>
 		  </ul>
 		
 		  </div>
