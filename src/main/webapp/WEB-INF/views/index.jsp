@@ -1,4 +1,4 @@
-<%@ page import="mypackage.WeatherInfo" session="true" isELIgnored="false" pageEncoding="UTF-8"
+<%@ page session="true" isELIgnored="false" pageEncoding="UTF-8"
 contentType="text/html;charset=UTF-8"%>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/sql" prefix="sql" %>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
@@ -240,6 +240,8 @@ if(((Map<String,String>)rs.get(i)).get("folder_path").equals((fp=="")?fn:(fp+"/"
 childFolders.add((Map<String,String>)rs.get(i));
 }
 }
+
+System.out.println(childFolders.toString());
 return childFolders;
 }
 %>
@@ -264,7 +266,7 @@ select folder_path,folder_name from user_folder where user_name="<%= user %>"
 insert into user_folder(user_name,folder_path,folder_name,modify_date) values("<%= user %>","<%= folderPath %>","<%= newFolder%>","<%= new Timestamp(new Date().getTime()) %>")
 </sql:update>
 </c:catch>
-<c:redirect url="/index.action" >
+<c:redirect url="/index" >
 <c:param name="folderpath" value="<%= folderPath %>" />
 </c:redirect>
 </c:if>
@@ -322,11 +324,11 @@ select file_name,file_size,modify_date,file_share from user_file where user_name
              }
 
         var lang_click_en=function(){
-            window.location="<c:url value='/index.action'><c:param name='folderpath' value='<%= folderPath %>'/><c:param name='lang' value='en'/></c:url>";
+            window.location="<c:url value='/index'><c:param name='folderpath' value='<%= folderPath %>'/><c:param name='lang' value='en'/></c:url>";
         }
 
         var lang_click_ch=function() {
-            window.location="<c:url value='/index.action'><c:param name='folderpath' value='<%= folderPath %>'/><c:param name='lang' value='ch'/></c:url>";
+            window.location="<c:url value='/index'><c:param name='folderpath' value='<%= folderPath %>'/><c:param name='lang' value='ch'/></c:url>";
         }
 
       	
@@ -340,7 +342,7 @@ select file_name,file_size,modify_date,file_share from user_file where user_name
 	//folderinputtext=folderinputtext.replace("/", "%2F");
 	var querystring=window.location.search;
 	if(querystring==""){
-	var requesturl="?newfolder="+folderinputtext;
+	var requesturl="index?newfolder="+folderinputtext;
 	}
 	else {
 	var requesturl=querystring+"&newfolder="+folderinputtext;
@@ -1496,7 +1498,7 @@ div.jqi button.jqidefaultbutton{
 		  <li id="newfolderli" style="display:none;"><strong class="label1"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" /><a name="newfolderli"><input id="newfolderinput" type="text" name="newfolder" value="<%= string28 %>"></a><input type="button" value="<%= string29 %>" id="newfoldercreate"><input type="button" value="<%= string30 %>" id="newfoldercancel"></strong></li>
 		  
 		  <c:forEach var="row" items="${folderrs.rows}">
-		  <li class="detaillist" id="folderlist_${row.folder_name}"><input class="checkbox" name="foldercheckbox" type="checkbox" value="${row.folder_name}"><a href="<c:url value='/index.action'><c:param name='folderpath' value='${requestScope.folderpath}/${row.folder_name}'/></c:url>" ><strong class="label1"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" />${row.folder_name}</strong><strong class="label4"><%=((String)((Map<String,String>)pageContext.getAttribute("row")).get("folder_share")).replaceAll("Public",string44).replaceAll("Friend",string45).replaceAll("No",string46)%></strong></a>
+		  <li class="detaillist" id="folderlist_${row.folder_name}"><input class="checkbox" name="foldercheckbox" type="checkbox" value="${row.folder_name}"><a href="<c:url value='/index'><c:param name='folderpath' value='${requestScope.folderpath}/${row.folder_name}'/></c:url>" ><strong class="label1"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" />${row.folder_name}</strong><strong class="label4"><%=((String)((Map<String,String>)pageContext.getAttribute("row")).get("folder_share")).replaceAll("Public",string44).replaceAll("Friend",string45).replaceAll("No",string46)%></strong></a>
 		  </li>
 		  <li class="detaillistrename" id="folderlistrename_${row.folder_name}" style="display:none;"><input class="checkbox" name="foldercheckboxrename" type="checkbox" value="${row.folder_name}"><strong class="label1"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" /><input id="folderinputrename_${row.folder_name}" class="folderinputrename" type="text" value="${row.folder_name}"><input type="button" value="<%= string33 %>" onClick="renamebutton_click()"><input type="button" value="<%= string30 %>" onClick="renamecancel_click()"></strong><strong class="label4"><%=((String)((Map)pageContext.getAttribute("row")).get("folder_share")).replaceAll("Public",string44).replaceAll("Friend",string45).replaceAll("No",string46)%></strong></li>
 		  </c:forEach>
