@@ -20,6 +20,7 @@ if(folderPath==null||folderPath.equals("")) folderPath="home";
 String[] folderPathArray=folderPath.split("/");
 String currentFolderPath = "home";
 request.setAttribute("folderpath",folderPath);
+System.out.println(folderPath + ":" + newFolder);
 String lang="";
 if(request.getParameter("lang")!=null&&request.getParameter("lang").equals("ch")){
     lang="ch";
@@ -252,12 +253,13 @@ select folder_path,folder_name from user_folder where user_name="<%= user %>"
 
 <% Map<String,String>[] resultMap=((javax.servlet.jsp.jstl.sql.Result)pageContext.getAttribute("folderlistresult")).getRows();
    ArrayList<Map<String,String>> resultArrayList=new ArrayList<Map<String,String>>();
-   if(resultMap!=null&&resultMap.length>1)
+   if(resultMap!=null&&resultMap.length>0)
    for(int i=0;i<resultMap.length;i++){
    resultArrayList.add(resultMap[i]);
    }
    folderList="<ul class='filetree' id='home'><li><span class='folder'><a onClick='selectfolder(\\\"home\\\")' id='foldertree_home'>Home</a></span>";
    createFolderList("","home",resultArrayList,folderPath);
+   System.out.println(folderList);
    %>
 </c:catch>
 <c:if test='<%= !newFolder.equals("")%>' >
@@ -294,9 +296,9 @@ select file_name,file_size,modify_date,file_share from user_file where user_name
 
 <html>
 	<head>
-	<script type="text/javascript" src="/js/jquery-1.4.4.min.js"></script>
-	<script type="text/javascript" src="/js/jquery-impromptu.3.1.min.js"></script>
-	<script type="text/javascript" src="/js/jquery.treeview.js"></script>
+	<script type="text/javascript" src="/oldwebapp/js/jquery-1.4.4.min.js"></script>
+	<script type="text/javascript" src="/oldwebapp/js/jquery-impromptu.3.1.min.js"></script>
+	<script type="text/javascript" src="/oldwebapp/js/jquery.treeview.js"></script>
 	<script type='text/javascript'>
 	
 	var renamelistid="";
@@ -683,7 +685,7 @@ select file_name,file_size,modify_date,file_share from user_file where user_name
 	  for(var i=0;i<filechecked.length;i++){
 	  movequerystring=movequerystring+"&movefile="+encodeURIComponent(filechecked[i].value);
 	                                        }
-	var navfolder = "<div id='treeviewheader'><table cellpadding='1' cellspacing='1' border='0'><tr><td><img src='/images/icon/icon_spacer.gif' alt='' border='0' class='icons s_folder_go_blue' />&nbsp;"+"<%= string21 %>"+":</td></tr><tr><td>"+"<%= string35 %>"+"</td></tr></table></div><div id='treeviewfolderlist'>"+"<%= folderList %>"+"</div>";
+	var navfolder = "<div id='treeviewheader'><table cellpadding='1' cellspacing='1' border='0'><tr><td><img src='/oldwebapp/images/icon/icon_spacer.gif' alt='' border='0' class='icons s_folder_go_blue' />&nbsp;"+"<%= string21 %>"+":</td></tr><tr><td>"+"<%= string35 %>"+"</td></tr></table></div><div id='treeviewfolderlist'>"+"<%= folderList %>"+"</div>";
 	
 	function showtreeview(){
 	 $("#home").treeview();
@@ -754,7 +756,7 @@ select file_name,file_size,modify_date,file_share from user_file where user_name
 	  for(var i=0;i<filechecked.length;i++){
 	  copyquerystring=copyquerystring+"&copyfile="+encodeURIComponent(filechecked[i].value);
 	                                        }
-	var navfolder = "<div id='treeviewheader'><table cellpadding='1' cellspacing='1' border='0'><tr><td><img src='/images/icon/icon_spacer.gif' alt='' border='0' class='icons s_folder_page_blue' />&nbsp;"+"<%= string22 %>"+":</td></tr><tr><td>"+"<%= string35 %>"+"</td></tr></table></div><div id='treeviewfolderlist'>"+"<%= folderList %>"+"</div>";
+	var navfolder = "<div id='treeviewheader'><table cellpadding='1' cellspacing='1' border='0'><tr><td><img src='/oldwebapp/images/icon/icon_spacer.gif' alt='' border='0' class='icons s_folder_page_blue' />&nbsp;"+"<%= string22 %>"+":</td></tr><tr><td>"+"<%= string35 %>"+"</td></tr></table></div><div id='treeviewfolderlist'>"+"<%= folderList %>"+"</div>";
 
 	function showtreeview(){
 	 $("#home").treeview();
@@ -848,14 +850,14 @@ select file_name,file_size,modify_date,file_share from user_file where user_name
 	}
 	</script>
         <link rel="shortcut icon" href="/favicon.ico"/>
-	<link href="/css/icons.css" rel="stylesheet" type="text/css"/>
-	<link rel="stylesheet" href="/css/jquery.treeview.css" type="text/css" />
+	<link href="/oldwebapp/css/icons.css" rel="stylesheet" type="text/css"/>
+	<link rel="stylesheet" href="/oldwebapp/css/jquery.treeview.css" type="text/css" />
 		<title>Alice's Home Page</title>
 	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 	<!--[if IE]>
 <style type="text/css" media="screen">
 body {
-behavior: url(/css/csshover3.htc);
+behavior: url(/oldwebapp/css/csshover3.htc);
 font-size: 100%;
 }
 
@@ -1485,29 +1487,29 @@ div.jqi button.jqidefaultbutton{
 	  	    </div>	
 			<div id="middlebar">
 			<table cellpadding="0" cellspacing="0">
-			<tr><td class="nav"><a href="/"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_star" /><%= string8 %></a><% if(folderPathArray.length>1) for(int i=1;i<folderPathArray.length;i++) { currentFolderPath=currentFolderPath+"/"+folderPathArray[i];%>
+			<tr><td class="nav"><a href="/oldwebapp/"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_star" /><%= string8 %></a><% if(folderPathArray.length>1) for(int i=1;i<folderPathArray.length;i++) { currentFolderPath=currentFolderPath+"/"+folderPathArray[i];%>
                       &gt;&gt;<a href="?folderpath=<%= URLEncoder.encode(currentFolderPath,"utf-8") %>"><%= folderPathArray[i] %></a><% } %></td></tr></table>
 		  <ul class="filelist">
 		  
 		  <li class="desc"><input class="checkbox" id="checkall" type="checkbox"><strong class="label1"><%= string9 %></strong><strong class="label2"><%= string10 %></strong><strong class="label3"><%= string11 %></strong><strong class="label4"><%= string43 %></strong></li>
 		  <% if (!folderPath.equals("home")) { %>
-		  <li class="parentfolder"><a href="?folderpath=<%= URLEncoder.encode(folderPath.substring(0,folderPath.lastIndexOf("/")),"utf-8") %>"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_turn_up" /><%= string15 %></a></li><% } %>
+		  <li class="parentfolder"><a href="?folderpath=<%= URLEncoder.encode(folderPath.substring(0,folderPath.lastIndexOf("/")),"utf-8") %>"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_turn_up" /><%= string15 %></a></li><% } %>
                   </ul>
                   <div id="navdetail" >
                    <ul class="filelist">
-		  <li id="newfolderli" style="display:none;"><strong class="label1"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" /><a name="newfolderli"><input id="newfolderinput" type="text" name="newfolder" value="<%= string28 %>"></a><input type="button" value="<%= string29 %>" id="newfoldercreate"><input type="button" value="<%= string30 %>" id="newfoldercancel"></strong></li>
+		  <li id="newfolderli" style="display:none;"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" /><a name="newfolderli"><input id="newfolderinput" type="text" name="newfolder" value="<%= string28 %>"></a><input type="button" value="<%= string29 %>" id="newfoldercreate"><input type="button" value="<%= string30 %>" id="newfoldercancel"></strong></li>
 		  
 		  <c:forEach var="row" items="${folderrs.rows}">
-		  <li class="detaillist" id="folderlist_${row.folder_name}"><input class="checkbox" name="foldercheckbox" type="checkbox" value="${row.folder_name}"><a href="<c:url value='/index'><c:param name='folderpath' value='${requestScope.folderpath}/${row.folder_name}'/></c:url>" ><strong class="label1"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" />${row.folder_name}</strong><strong class="label4"><%=((String)((Map<String,String>)pageContext.getAttribute("row")).get("folder_share")).replaceAll("Public",string44).replaceAll("Friend",string45).replaceAll("No",string46)%></strong></a>
+		  <li class="detaillist" id="folderlist_${row.folder_name}"><input class="checkbox" name="foldercheckbox" type="checkbox" value="${row.folder_name}"><a href="<c:url value='/index'><c:param name='folderpath' value='${requestScope.folderpath}/${row.folder_name}'/></c:url>" ><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" />${row.folder_name}</strong><strong class="label4"><%=((String)((Map<String,String>)pageContext.getAttribute("row")).get("folder_share")).replaceAll("Public",string44).replaceAll("Friend",string45).replaceAll("No",string46)%></strong></a>
 		  </li>
-		  <li class="detaillistrename" id="folderlistrename_${row.folder_name}" style="display:none;"><input class="checkbox" name="foldercheckboxrename" type="checkbox" value="${row.folder_name}"><strong class="label1"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" /><input id="folderinputrename_${row.folder_name}" class="folderinputrename" type="text" value="${row.folder_name}"><input type="button" value="<%= string33 %>" onClick="renamebutton_click()"><input type="button" value="<%= string30 %>" onClick="renamecancel_click()"></strong><strong class="label4"><%=((String)((Map)pageContext.getAttribute("row")).get("folder_share")).replaceAll("Public",string44).replaceAll("Friend",string45).replaceAll("No",string46)%></strong></li>
+		  <li class="detaillistrename" id="folderlistrename_${row.folder_name}" style="display:none;"><input class="checkbox" name="foldercheckboxrename" type="checkbox" value="${row.folder_name}"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" /><input id="folderinputrename_${row.folder_name}" class="folderinputrename" type="text" value="${row.folder_name}"><input type="button" value="<%= string33 %>" onClick="renamebutton_click()"><input type="button" value="<%= string30 %>" onClick="renamecancel_click()"></strong><strong class="label4"><%=((String)((Map)pageContext.getAttribute("row")).get("folder_share")).replaceAll("Public",string44).replaceAll("Friend",string45).replaceAll("No",string46)%></strong></li>
 		  </c:forEach>
 		  <c:forEach var="row" items="${filers.rows}" >
-                      <li class="detaillist" id="filelist_${row.file_name}"><input class="checkbox" name="filecheckbox" type="checkbox" value="${row.file_name}"><% if(((String)((Map)pageContext.getAttribute("row")).get("file_name")).toLowerCase().indexOf(".jpg")!=-1) { %> <a href="<c:url value='/viewpicture.do'><c:param name='folderpath' value='<%= folderPath %>'/><c:param name='pic' value='${row.file_name}' /></c:url> "><% } %><strong class="label1"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_blue" />${row.file_name}</strong><strong class="label2"><c:choose> <c:when test="${row.file_size/(1024*1024*1000)>1}"><fmt:formatNumber
+                      <li class="detaillist" id="filelist_${row.file_name}"><input class="checkbox" name="filecheckbox" type="checkbox" value="${row.file_name}"><% if(((String)((Map)pageContext.getAttribute("row")).get("file_name")).toLowerCase().indexOf(".jpg")!=-1) { %> <a href="<c:url value='/viewpicture.do'><c:param name='folderpath' value='<%= folderPath %>'/><c:param name='pic' value='${row.file_name}' /></c:url> "><% } %><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_blue" />${row.file_name}</strong><strong class="label2"><c:choose> <c:when test="${row.file_size/(1024*1024*1000)>1}"><fmt:formatNumber
      value="${row.file_size/(1024*1024*1024)}" 
      maxFractionDigits="1" minFractionDigits="1"/>&nbsp;GB</c:when><c:when test="${row.file_size/(1024*1000)>1}"><fmt:formatNumber value="${row.file_size/(1024*1024)}" maxFractionDigits="1" minFractionDigits="1"/>&nbsp;MB</c:when><c:when test="${row.file_size/(1000)>1}"><fmt:formatNumber value="${row.file_size/(1024)}" maxFractionDigits="1" minFractionDigits="1"/>&nbsp;KB</c:when><c:otherwise>${row.file_size}&nbsp;bytes</c:otherwise></c:choose></strong><strong class="label3"><fmt:formatDate value="${row.modify_date}" pattern="yyyy/MM/dd HH:mm a"/></strong><strong class="label4"><%=((String)((Map)pageContext.getAttribute("row")).get("file_share")).replaceAll("Public",string44).replaceAll("Friend",string45).replaceAll("No",string46)%></strong><% if(((String)((Map)pageContext.getAttribute("row")).get("file_name")).toLowerCase().indexOf(".jpg")!=-1) { %></a><% } %></li>
 	      
-		  <li class="detaillistrename" id="filelistrename_${row.file_name}" style="display:none;"><input class="checkbox" name="filecheckboxrename" type="checkbox" value="${row.file_name}"><strong class="label1"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_blue" /><input id="fileinputrename_${row.file_name}" class="fileinputrename" type="text" value="${row.file_name}"><input type="button" value="<%= string33 %>" onClick="renamebutton_click()"><input type="button" value="<%= string30 %>" onClick="renamecancel_click()"></strong><strong class="label2"><c:choose> <c:when test="${row.file_size/(1024*1024*1000)>1}"><fmt:formatNumber
+		  <li class="detaillistrename" id="filelistrename_${row.file_name}" style="display:none;"><input class="checkbox" name="filecheckboxrename" type="checkbox" value="${row.file_name}"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_blue" /><input id="fileinputrename_${row.file_name}" class="fileinputrename" type="text" value="${row.file_name}"><input type="button" value="<%= string33 %>" onClick="renamebutton_click()"><input type="button" value="<%= string30 %>" onClick="renamecancel_click()"></strong><strong class="label2"><c:choose> <c:when test="${row.file_size/(1024*1024*1000)>1}"><fmt:formatNumber
      value="${row.file_size/(1024*1024*1024)}" 
      maxFractionDigits="1" minFractionDigits="1"/>&nbsp;GB</c:when><c:when test="${row.file_size/(1024*1000)>1}"><fmt:formatNumber value="${row.file_size/(1024*1024)}" maxFractionDigits="1" minFractionDigits="1"/>&nbsp;MB</c:when><c:when test="${row.file_size/(1000)>1}"><fmt:formatNumber value="${row.file_size/(1024)}" maxFractionDigits="1" minFractionDigits="1"/>&nbsp;KB</c:when><c:otherwise>${row.file_size}&nbsp;bytes</c:otherwise></c:choose></strong><strong class="label3"><fmt:formatDate value="${row.modify_date}" pattern="yyyy/MM/dd HH:mm a"/></strong><strong class="label4"><%=((String)((Map)pageContext.getAttribute("row")).get("file_share")).replaceAll("Public",string44).replaceAll("Friend",string45).replaceAll("No",string46)%></strong></li>
 		  </c:forEach>
@@ -1516,14 +1518,14 @@ div.jqi button.jqidefaultbutton{
 		  </div>
            <div class="leftbar">
 		   <ul class="fileactionlist">
-		   <li><a id="newfolderaction" href="#newfolderli"><strong class="actionlabel"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_add" /><%= string3 %></strong></a></li>
-                   <li><a id="uploadfiles" onClick="upload_click()" href="#"><strong class="actionlabel"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_get_blue" /><%= string2 %></strong></a></li>
-		  <li><a id="downloadfiles" onClick="download_click()" href="#"><strong class="actionlabel"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_put_blue" /><%= string4 %></strong></a></li>
-                  <li><a id="viewthumbnailaction" onClick="viewthumbnail_click()" href="#" ><strong class="actionlabel"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_camera_blue" /><%= string7 %></strong></a></li>
-                  <li><a id="renameaction"  onclick="rename_click()" ><strong class="actionlabel"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_edit_blue" /><%= string5 %></strong></a></li>
-		 <li><a id="copyaction"  onclick="copy_click()" ><strong class="actionlabel"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_page_blue" /><%= string22 %></strong></a></li>
-                  <li><a id="moveaction"  onclick="move_click()" ><strong class="actionlabel"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_go_blue" /><%= string21 %></strong></a></li>
-                  <li><a id="removeaction" onClick="removeaction_click()" href="#"><strong class="actionlabel"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_cross" /><%= string6 %></strong></a></li>
+		   <li><a id="newfolderaction" href="#newfolderli"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_add" /><%= string3 %></strong></a></li>
+                   <li><a id="uploadfiles" onClick="upload_click()" href="#"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_get_blue" /><%= string2 %></strong></a></li>
+		  <li><a id="downloadfiles" onClick="download_click()" href="#"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_put_blue" /><%= string4 %></strong></a></li>
+                  <li><a id="viewthumbnailaction" onClick="viewthumbnail_click()" href="#" ><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_camera_blue" /><%= string7 %></strong></a></li>
+                  <li><a id="renameaction"  onclick="rename_click()" ><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_edit_blue" /><%= string5 %></strong></a></li>
+		 <li><a id="copyaction"  onclick="copy_click()" ><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_page_blue" /><%= string22 %></strong></a></li>
+                  <li><a id="moveaction"  onclick="move_click()" ><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_go_blue" /><%= string21 %></strong></a></li>
+                  <li><a id="removeaction" onClick="removeaction_click()" href="#"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_cross" /><%= string6 %></strong></a></li>
 		   </ul> 	
 		  </div>
           </div>

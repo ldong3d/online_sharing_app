@@ -37,21 +37,27 @@ CREATE DATABASE mywebdb;
 
 use mywebdb;
 
+drop table user_folder;
+
 create table user_folder (
 
 user_name varchar(255) not null,
 folder_path varchar(255) not null,
 folder_name varchar(255) not null,
+folder_share varchar(255) default 'no',
 modify_date timestamp, 
-primary key(user_name, folder_path)
+primary key(user_name, folder_path, folder_name)
 
 );
+
+drop table user_file;
 
 create table user_file (
 user_name varchar(255) not null,
 folder_path varchar(255) not null,
 file_name varchar(255) not null,
 file_size varchar(255),
+file_share varchar(255) default 'no',
 modify_date timestamp,
 file longblob not null,
 file_small blob,
