@@ -566,8 +566,8 @@ select file_name,file_size,modify_date,file_share from user_file where user_name
    
    var upload_click = function()
    { 
-	//   window.open("<c:url value='/upload.do'><c:param name='folderpath' value='${requestScope.folderpath}'/></c:url>","UploadFiles","width=800,height=800,resizeable=0,menubar=0,directories=0,scrollbars=0,location=0,toolbar=0,status=0");  
-	  window.open("<c:url value='/flex/Upload.html'></c:url>","UploadFiles","width=800,height=800,resizeable=0,menubar=0,directories=0,scrollbars=0,location=0,toolbar=0,status=0"); 
+	   window.open("<c:url value='/upload'><c:param name='folderpath' value='${requestScope.folderpath}'/></c:url>","UploadFiles","width=800,height=800,resizeable=0,menubar=0,directories=0,scrollbars=0,location=0,toolbar=0,status=0");  
+	//  window.open("<c:url value='/flex/Upload.html'></c:url>","UploadFiles","width=800,height=800,resizeable=0,menubar=0,directories=0,scrollbars=0,location=0,toolbar=0,status=0"); 
 	/*   var embededflex_upload="<object classid='clsid:d27cdb6e-ae6d-11cf-96b8-444553540000' width='610' height='680'>"+
 		"<param name='movie' value='/flex/Upload.swf'>"+"<!--[if !IE]>--><object type='application/x-shockwave-flash' data='/flex/Upload.swf'"+
 	    	"width='610' height='680' /><!--<![endif]--></object>";
