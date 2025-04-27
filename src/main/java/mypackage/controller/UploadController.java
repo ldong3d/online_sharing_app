@@ -56,7 +56,7 @@ public class UploadController {
 
 		Connection con = null;
 		PreparedStatement pstmt = null;
-		response.setContentType("text/html; charset=UTF-8");
+		response.setContentType("application/json; charset=UTF-8");
 		String user = request.getRemoteUser();
 		String folderPath = request.getParameter("folderpath");
 		String fileName = request.getHeader("X-File-Name");
@@ -83,8 +83,9 @@ public class UploadController {
 				pstmt.execute();
 				con.commit();
 				pstmt.close();
-				response.getWriter().write("{upload:success}");
-				response.setStatus(HttpServletResponse.SC_CREATED);
+				response.setStatus(HttpServletResponse.SC_OK);
+				response.getWriter().println("{success:true}");
+				
 				response.flushBuffer();
 				try {
 					if (!con.isClosed())
@@ -124,22 +125,22 @@ public class UploadController {
 					} catch (SQLException e) {
 
 					}
-					response.getWriter().write("{upload:success}");
-					response.setStatus(HttpServletResponse.SC_CREATED);
+					response.setStatus(HttpServletResponse.SC_OK);
+					response.getWriter().println("{success:true}");
 					response.flushBuffer();
 				} catch (SQLException sqle) {
 					if (tempFileName.exists())
 						tempFileName.delete();
-					response.getWriter().write("{upload:failed}");
 					response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+					response.getWriter().println("{upload:failed}");
 					response.flushBuffer();
 				}
 
 			}
 
 		} catch (SQLException sqle) {
-			response.getWriter().write("{upload:failed}");
 			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+			response.getWriter().println("{upload:failed}");
 			response.flushBuffer();
 		}
 	}
