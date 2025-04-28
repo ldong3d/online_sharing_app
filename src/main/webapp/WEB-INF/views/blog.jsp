@@ -705,7 +705,7 @@ div.jqi button.jqidefaultbutton{
 	 </div>
 	  <div class="menu">
 			<ul class="menu1list">
-		  <li class="menu1"><a href=""><strong>Home</strong></a></li>
+		  <li class="menu1"><a href="index"><strong>Home</strong></a></li>
 		  <li class="menu1"><a href="blog.do"><strong>List Topics</strong></a></li>
 		   <li class="menu1"><a href="<c:url value='blogpost.do'><c:param name='newpost' value='true'/></c:url>"><strong>New Topic</strong></a></li>
 		  <li class="menu1"><a onClick="rename_click()" href="#"><strong>Edit / Rename</strong></a></li>
