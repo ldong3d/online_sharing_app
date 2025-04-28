@@ -65,6 +65,18 @@ file_big mediumblob,
 primary key (user_name,folder_path,file_name)
 );
 
+create table user_blog (
+
+user_name varchar(255) not null,
+post_topic varchar(255) not null,
+post_date timestamp not null,
+modify_date timestamp,
+post_text text,
+
+primary key (user_name, post_topic)
+
+);
+
 show tables;
 
 select * from roles;

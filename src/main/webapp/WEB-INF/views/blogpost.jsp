@@ -39,9 +39,7 @@ delete from user_blog where user_name="<%= user %>" and post_topic="<%= postTopi
 insert into user_blog(user_name,post_topic,post_date,modify_date,post_text) values("<%= user %>","<%= postTopic %>","<%= postDate%>","<%= postDate%>","<%= postText %>")
 </sql:update>
  </c:catch>
- <c:redirect url="/blogpost.do">
- <c:param name="posttopic" value="<%= postTopic %>" />
- <c:param name="postdate" value="<%= postDate %>" />
+ <c:redirect url="/blog.do">
  </c:redirect>
  
 <% } else if(editPost!=null&&editPost.equals("true")&&request.getMethod().equals("POST")){
@@ -69,11 +67,11 @@ select modify_date,post_text from user_blog where user_name="<%= user %>" and po
 
  <html>
     <head>
-	 <script src="js/googiespell/AJS.js" type="text/javascript"></script>
-<script type="text/javascript" src="js/googiespell/googiespell.js"></script>
-<script type="text/javascript" src="js/googiespell/cookiesupport.js"></script>
-<script type="text/javascript" src="/js/jquery-1.4.4.min.js"></script>
-<script type="text/javascript" src="/js/jquery-impromptu.3.1.min.js"></script>
+	 <script src="/oldwebapp/js/googiespell/AJS.js" type="text/javascript"></script>
+<script type="text/javascript" src="/oldwebapp/js/googiespell/googiespell.js"></script>
+<script type="text/javascript" src="/oldwebapp/js/googiespell/cookiesupport.js"></script>
+<script type="text/javascript" src="/oldwebapp/js/jquery-1.4.4.min.js"></script>
+<script type="text/javascript" src="/oldwebapp/js/jquery-impromptu.3.1.min.js"></script>
 
 	<script type="text/javascript">
 	var delete_click = function(){
@@ -459,9 +457,9 @@ div.jqi button.jqidefaultbutton{
 	 </div>
 	  <div class="menu">
 			<ul class="menu1list">
-		  <li class="menu1"><a href="/"><strong>Home</strong></a></li>
-		  <li class="menu1"><a href="/blog.do"><strong>List Topics</strong></a></li>
-		   <li class="menu1"><a href="<c:url value='/blogpost.do'><c:param name='newpost' value='true'/></c:url>"><strong>New Topic</strong></a></li>
+		  <li class="menu1"><a href=""><strong>Home</strong></a></li>
+		  <li class="menu1"><a href="blog.do"><strong>List Topics</strong></a></li>
+		   <li class="menu1"><a href="<c:url value='blogpost.do'><c:param name='newpost' value='true'/></c:url>"><strong>New Topic</strong></a></li>
 		  <li class="menu1"><a <% if(newPost==null||!newPost.equals("true")){%>href="<c:url value='/blogpost.do'><c:param name='editpost' value='true'/>
 		  <c:param name='posttopic' value='<%= postTopic%>'/>
 		  <c:param name='postdate' value='<%= postDate%>'/>
@@ -475,17 +473,17 @@ div.jqi button.jqidefaultbutton{
 	  <table id="posttable" cellpadding="0" cellspacing="0">
 	  <tr><td class="postlabel1">Author:&nbsp;&nbsp;</td><td class="postlabel2"><%=user%></td></tr>
 	  <% if(newPost!=null&&newPost.equals("true")){ %>
-	  <form method="post" action="<c:url value='/blogpost.do'><c:param name='newpost' value='true' /></c:url>">
+	  <form method="post" action="<c:url value='blogpost.do'><c:param name='newpost' value='true' /></c:url>">
 	  <tr><td class="postlabel1">Title:&nbsp;&nbsp;</td><td class="postlabel2"><input type="text" class="inputtitle" name="title"></td></tr>
 	  <tr><td align="right" colspan="2" class="posttext"><textarea id="newposttextarea" name="posttext" class="posttextarea"></textarea></td></tr>
 	  <script type="text/javascript"> 
-        var googie0 = new GoogieSpell("images/googiespell/", "http://"+window.location.hostname+"/googiespell.do?lang=");
+        var googie0 = new GoogieSpell("images/googiespell/", "googiespell.do?lang=");
         googie0.decorateTextarea("newposttextarea");
     </script> 
-	  <tr><td colspan="2"><input type="submit" value="SUBMIT"><input type="button" onClick="window.location='/blog.do'" value="CANCEL"></td></tr>
+	  <tr><td colspan="2"><input type="submit" value="SUBMIT"><input type="button" onClick='window.location="<c:url value='blog.do'></c:url>"' value="CANCEL"></td></tr>
 	  </form>
 	  <% } else if(editPost!=null&&editPost.equals("true")){%>
-	   <form method="post" action="<c:url value='/blogpost.do'><c:param name='editpost' value='true'/>
+	   <form method="post" action="<c:url value='blogpost.do'><c:param name='editpost' value='true'/>
 	   <c:param name='posttopic' value='<%= postTopic %>'/>
 	   <c:param name='postdate' value='<%= postDate%>'/></c:url>">
 	  <tr><td class="postlabel1">Title:&nbsp;&nbsp;</td><td class="postlabel2"><input type="text" class="inputtitle" name="title" value="<%= postTopic %>"></td></tr>
@@ -493,10 +491,10 @@ div.jqi button.jqidefaultbutton{
 	  <tr><td class="postlabel1">Last Modify Date:&nbsp;&nbsp;</td><td class="postlabel2"><fmt:formatDate value="${rs.rows[0].modify_date}" pattern="yyyy/MM/dd HH:mm a"/></td></tr>
 	  <tr><td align="right" colspan="2" class="posttext"><textarea id="editposttextarea" name="posttext" class="posttextarea">${rs.rows[0].post_text}</textarea></td></tr>
 	  <script type="text/javascript"> 
-        var googie1 = new GoogieSpell("images/googiespell/", "http://"+window.location.hostname+"/googiespell.do?lang=");
+        var googie1 = new GoogieSpell("images/googiespell/", "googiespell.do?lang=");
         googie1.decorateTextarea("editposttextarea");
     </script> 
-	  <tr><td colspan="2"><input type="submit" value="SUBMIT"><input type="button" onClick='window.location="<c:url value='/blogpost.do'>
+	  <tr><td colspan="2"><input type="submit" value="SUBMIT"><input type="button" onClick='window.location="<c:url value='blogpost.do'>
 	   <c:param name='posttopic' value='<%= postTopic %>'/>
 	   <c:param name='postdate' value='<%= postDate%>'/></c:url>"' value="CANCEL"></td></tr>
 	  </form>

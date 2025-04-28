@@ -20,7 +20,6 @@ if(folderPath==null||folderPath.equals("")) folderPath="home";
 String[] folderPathArray=folderPath.split("/");
 String currentFolderPath = "home";
 request.setAttribute("folderpath",folderPath);
-System.out.println(folderPath + ":" + newFolder);
 String lang="";
 if(request.getParameter("lang")!=null&&request.getParameter("lang").equals("ch")){
     lang="ch";
@@ -242,7 +241,6 @@ childFolders.add((Map<String,String>)rs.get(i));
 }
 }
 
-System.out.println(childFolders.toString());
 return childFolders;
 }
 %>
@@ -259,7 +257,6 @@ select folder_path,folder_name from user_folder where user_name="<%= user %>"
    }
    folderList="<ul class='filetree' id='home'><li><span class='folder'><a onClick='selectfolder(\\\"home\\\")' id='foldertree_home'>Home</a></span>";
    createFolderList("","home",resultArrayList,folderPath);
-   System.out.println(folderList);
    %>
 </c:catch>
 <c:if test='<%= !newFolder.equals("")%>' >
@@ -1472,8 +1469,8 @@ div.jqi button.jqidefaultbutton{
 			  <li class="menu2"><a href="thumbnail.do?dir=/photo/carol/"><strong>CAROL'S PIC</strong></a></li>
 		      </ul>   -->
 		  </li>
-		  <li class="menu1"><a href="/manageaccount.do"><strong><%= string58 %></strong></a></li>
-		  <li class="menu1"><a href="/blog.do"><strong><%= string20 %></strong></a></li>
+		  <li class="menu1"><a href="manageaccount.do"><strong><%= string58 %></strong></a></li>
+		  <li class="menu1"><a href="blog.do"><strong><%= string20 %></strong></a></li>
 		  </ul>			
 		  </div>
 		  <div class="rightbar">

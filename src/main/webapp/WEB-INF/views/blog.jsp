@@ -121,8 +121,8 @@ select user_name,post_topic,post_date,modify_date,post_text from user_blog where
 
 <html>
     <head>
-	<script type="text/javascript" src="/js/jquery-1.4.4.min.js"></script>
-	<script type="text/javascript" src="/js/jquery-impromptu.3.1.min.js"></script>	
+	<script type="text/javascript" src="/oldwebapp/js/jquery-1.4.4.min.js"></script>
+	<script type="text/javascript" src="/oldwebapp/js/jquery-impromptu.3.1.min.js"></script>	
 <script type="text/javascript">
 var  renamerowid="";
 var	  rowid="";
@@ -214,11 +214,11 @@ var renameconfirm = function(v,m,f) {
 	var querystring=window.location.search;
 	if(querystring=="")
 	     {
-	     var requesturl="/blog.do?"+renamequery;
+	     var requesturl="blog.do?"+renamequery;
 	     }
 	      else  
 		 {
-	      var requesturl="/blog.do"+querystring+"&"+renamequery;
+	      var requesturl="blog.do"+querystring+"&"+renamequery;
 	      }
 	  window.location=requesturl;
 }else {
@@ -304,12 +304,12 @@ var checkall_click = function()
 	$.prompt(txt,{callback:searchkeycallback,buttons:{Search:"true",Cancel:"cancel"}});
 	
 //	var answer=prompt("Please Type in Search Key Words \n\rYou Can Use WildCard \"%\" For Any Key Words","%");
-//	var requesturl="/blog.do?searchbytopic="+encodeURI(answer);
+//	var requesturl="blog.do?searchbytopic="+encodeURI(answer);
 //	window.location=requesturl;
 	}
 	var searchkeycallback = function(v,m,f){
 	if(v=="true"){
-	var requesturl="/blog.do?searchbytopic="+encodeURIComponent(f.searchkey);
+	var requesturl="blog.do?searchbytopic="+encodeURIComponent(f.searchkey);
 	window.location=requesturl;}
 	else {
 	window.location="#";
@@ -319,12 +319,12 @@ var checkall_click = function()
 	var search_date = function(){
 	var txt= 'Please Type in Search Begin Date </br> For Example 2010/12/31 </br> <input type="text" name="searchbegindate" id="searchbegindate" value="2010/1/1"> </br><input type="text" name="searchenddate" id="searchenddate" value="2010/1/1" >';
 	$.prompt(txt,{callback:searchdatecallback,buttons:{Search:"true",Cancel:"cancel"}});
-//	var requesturl="/blog.do?begindate="+encodeURI(begindate)+"&"+"enddate="+encodeURI(enddate);
+//	var requesturl="blog.do?begindate="+encodeURI(begindate)+"&"+"enddate="+encodeURI(enddate);
 //	window.location=requesturl;
 	}
 	var searchdatecallback = function(v,m,f){
 	if(v=="true"){
-	var requesturl="/blog.do?begindate="+encodeURI(f.searchbegindate)+"&"+"enddate="+encodeURI(f.searchenddate);
+	var requesturl="blog.do?begindate="+encodeURI(f.searchbegindate)+"&"+"enddate="+encodeURI(f.searchenddate);
 	window.location=requesturl;}
 	else {
 	window.location="#";
@@ -705,9 +705,9 @@ div.jqi button.jqidefaultbutton{
 	 </div>
 	  <div class="menu">
 			<ul class="menu1list">
-		  <li class="menu1"><a href="/"><strong>Home</strong></a></li>
-		  <li class="menu1"><a href="/blog.do"><strong>List Topics</strong></a></li>
-		   <li class="menu1"><a href="<c:url value='/blogpost.do'><c:param name='newpost' value='true'/></c:url>"><strong>New Topic</strong></a></li>
+		  <li class="menu1"><a href=""><strong>Home</strong></a></li>
+		  <li class="menu1"><a href="blog.do"><strong>List Topics</strong></a></li>
+		   <li class="menu1"><a href="<c:url value='blogpost.do'><c:param name='newpost' value='true'/></c:url>"><strong>New Topic</strong></a></li>
 		  <li class="menu1"><a onClick="rename_click()" href="#"><strong>Edit / Rename</strong></a></li>
 		  <li class="menu1"><a onClick="delete_click()" href="#"><strong>Remove / Delete</strong></a></li>
 		  <li class="menu1"><a onClick="search_key()" href="#"><strong>Search Topics</strong></a></li>
@@ -728,7 +728,7 @@ div.jqi button.jqidefaultbutton{
 	  <tr id="blogrowid_${counter.count}" class="blogrow_${counter.count%2}">
 	  <td class="label0"><input class="checkbox" name="topic_checkbox" type="checkbox" value="${counter.count}"></td>
 	  <td class="label1" >&nbsp;${counter.count}.</td>
-	  <td class="label2"><a href="<c:url value='/blogpost.do'><c:param name='posttopic' value='${row.post_topic}'/><c:param name='postdate' value='${row.post_date}'/></c:url>">&bull;&nbsp;${row.post_topic}</a></td>
+	  <td class="label2"><a href="<c:url value='blogpost.do'><c:param name='posttopic' value='${row.post_topic}'/><c:param name='postdate' value='${row.post_date}'/></c:url>">&bull;&nbsp;${row.post_topic}</a></td>
 	  <td class="label3">${row.user_name}</td>
 	  <td class="label4"><fmt:formatDate value="${row.post_date}" pattern="yyyy/MM/dd HH:mm a"/></td>
 	  <td class="label5"><fmt:formatDate value="${row.modify_date}" pattern="yyyy/MM/dd HH:mm a"/></td>
