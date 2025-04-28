@@ -204,21 +204,21 @@ select file_name from user_file where user_name="<%= user %>" and folder_path="<
 <html>
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-        <link href="/css/icons.css" rel="stylesheet" type="text/css"/>
+        <link href="/oldwebapp/css/icons.css" rel="stylesheet" type="text/css"/>
         <title>View Thumbnail</title>
 		<script type='text/javascript'>
 		 var lang_click_en=function(){
-            window.location="<c:url value='/viewthumbnail.do'><c:param name='folderpath' value='<%= folderPath %>'/><c:param name='lang' value='en'/></c:url>";
+            window.location="<c:url value='viewthumbnail.do'><c:param name='folderpath' value='<%= folderPath %>'/><c:param name='lang' value='en'/></c:url>";
         }
 
         var lang_click_ch=function() {
-            window.location="<c:url value='/viewthumbnail.do'><c:param name='folderpath' value='<%= folderPath %>'/><c:param name='lang' value='ch'/></c:url>";
+            window.location="<c:url value='viewthumbnail.do'><c:param name='folderpath' value='<%= folderPath %>'/><c:param name='lang' value='ch'/></c:url>";
         }
 		</script>
     <!--[if IE]>
 <style type="text/css" media="screen">
 body {
-behavior: url(/css/csshover3.htc);
+behavior: url(/oldwebapp/css/csshover3.htc);
 font-size: 100%;
 }
 </style>
@@ -357,20 +357,20 @@ color: #CC6600;
 <div class="head">
     <div id="backhome"><a href="<c:url value='/index.action'>
         <c:param name='folderpath' value='<%= folderPath %>'/></c:url>">
-        <img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_star" />
+        <img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_star" />
         <strong><%= string52 %></strong></a></div>
 		
 		<div id="parentfolder">
 	  <% if (!folderPath.equals("home")) { %>
-		  <table  cellpadding="0" cellspacing="0" border="0"><tr><td><a href="?folderpath=<%= URLEncoder.encode(folderPath.substring(0,folderPath.lastIndexOf("/")),"utf-8") %>"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_turn_up" /><%= string15 %></a></td></tr></table><% } %>
+		  <table  cellpadding="0" cellspacing="0" border="0"><tr><td><a href="?folderpath=<%= URLEncoder.encode(folderPath.substring(0,folderPath.lastIndexOf("/")),"utf-8") %>"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_turn_up" /><%= string15 %></a></td></tr></table><% } %>
 	 </div>
 	 
     <div id="nav">
 	<table cellpadding="0" cellspacing="0" border="0"><tr>
-<td><a href="/viewthumbnail.do"><strong><%= string8 %></strong></a>
+<td><a href="viewthumbnail.do"><strong><%= string8 %></strong></a>
 <% if(folderPathArray.length>1) for(int i=1;i<folderPathArray.length;i++) { 
     currentFolderPath = currentFolderPath + "/" + folderPathArray[i]; %>   
-    <strong>&nbsp;&gt;&gt;&nbsp;</strong><a href="/viewthumbnail.do?folderpath=<%= URLEncoder.encode(currentFolderPath,"utf-8") %>"><strong><%= folderPathArray[i] %></strong></a>
+    <strong>&nbsp;&gt;&gt;&nbsp;</strong><a href="viewthumbnail.do?folderpath=<%= URLEncoder.encode(currentFolderPath,"utf-8") %>"><strong><%= folderPathArray[i] %></strong></a>
 <% } %></td></tr></table>
     </div>
 </div>
@@ -379,8 +379,8 @@ color: #CC6600;
 <table>
     <tr>
     <c:forEach var="row" items="${folderrs.rows}" varStatus="counter" >
-        <td><a href="<c:url value='/viewthumbnail.do'><c:param name='folderpath' value='${requestScope.folderpath}/${row.folder_name}' /></c:url>">
-                <label><img alt="folder" src="/images/icon/folder.JPG" /></label>
+        <td><a href="<c:url value='viewthumbnail.do'><c:param name='folderpath' value='${requestScope.folderpath}/${row.folder_name}' /></c:url>">
+                <label><img alt="folder" src="/oldwebapp/images/icon/folder.JPG" /></label>
 	<label>${row.folder_name}</label></a></td>
         <c:if test="${counter.count%4==0}"></tr><tr></c:if>
     </c:forEach>
@@ -394,9 +394,9 @@ color: #CC6600;
     </tr>
     <tr>
     <c:forEach var="row" items="${filers.rows}" varStatus="counter" >
-        <td><a href="<c:url value='/viewpicture.do'><c:param name='folderpath' value='<%= folderPath %>' />
+        <td><a href="<c:url value='viewpicture.do'><c:param name='folderpath' value='<%= folderPath %>' />
                    <c:param name='pic' value='${row.file_name }'/></c:url>">
-                <label><img alt="${row.file_name}" src="<c:url value='/getpicture.do'><c:param name='folderpath' value='<%= folderPath %>'/>
+                <label><img alt="${row.file_name}" src="<c:url value='getpicture.do'><c:param name='folderpath' value='<%= folderPath %>'/>
                          <c:param name='pic' value='${row.file_name }'/><c:param name='size' value='small'/></c:url>" /></label>
 	<label>${row.file_name}</label></a></td>
         <c:if test="${counter.count%4==0}"></tr><tr></c:if>
