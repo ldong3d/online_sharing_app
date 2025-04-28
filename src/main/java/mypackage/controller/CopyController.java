@@ -27,26 +27,25 @@ import java.util.ArrayList;
 
 
 import org.apache.commons.io.FileUtils;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+
 import java.io.File;
 
 /**
  *
  * @author Carol Smith
  */
-public class Copy extends HttpServlet{
+
+@Controller
+public class CopyController extends HttpServlet{
 	private static InitialContext initialContext;
     private static Context envContext;
     private static DataSource ds;
     
-    public void init(){
-    	try{
-        	initialContext = new InitialContext();
-            envContext = (Context)initialContext.lookup("java:/comp/env");
-            ds = (DataSource)envContext.lookup("jdbc/MyWEBDB");}
-    	catch(Exception e){}
-    	
-    }
-@Override
+    
+@RequestMapping(value="/copy.do", method=RequestMethod.GET)
 public void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
@@ -75,6 +74,10 @@ public void doGet(HttpServletRequest request, HttpServletResponse response)
     Timestamp modifyDate = new Timestamp(new Date().getTime());
     if(folderPath==null||folderPath.equals("")) folderPath="home";
       try{
+    	  
+    	  initialContext = new InitialContext();
+          envContext = (Context)initialContext.lookup("java:/comp/env");
+          ds = (DataSource)envContext.lookup("jdbc/MyWEBDB");
           con = ds.getConnection();
           statement = con.createStatement(ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_UPDATABLE);        
           if(copyFiles!=null&&copyFiles.length>0)

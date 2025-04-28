@@ -497,6 +497,7 @@ qq.FileUploader = function(o){
                 '<span class="qq-upload-size"></span>' +
                 '<a class="qq-upload-cancel" href="#">Cancel</a>' +
                 '<span class="qq-upload-failed-text">Failed</span>' +
+				'<span class="qq-upload-success-text">Completed</span>' +
             '</li>',        
         
         classes: {

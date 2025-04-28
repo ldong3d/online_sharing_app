@@ -415,11 +415,11 @@ select file_name,file_size,modify_date,file_share from user_file where user_name
 	// alert("remove folder query is: "+removefolders+"\n\rremove file query is: "+removefiles);
 	  if(window.location.search=="")
 	     {
-	     var requesturl="/remove.do?folderpath=home";
+	     var requesturl="remove.do?folderpath=home";
 	     }
 	     else
 		 {
-	      var requesturl="/remove.do?folderpath="+encodeURIComponent("<%= folderPath %>");
+	      var requesturl="remove.do?folderpath="+encodeURIComponent("<%= folderPath %>");
 	      }
 	  window.location=requesturl+removefolders+removefiles;
 	   } 
@@ -541,11 +541,11 @@ select file_name,file_size,modify_date,file_share from user_file where user_name
 	var querystring=window.location.search;
 	if(querystring=="")
 	     {
-	     var requesturl="/rename.do?folderpath=home";
+	     var requesturl="rename.do?folderpath=home";
 	     }
 	      else  
 		 {
-	      var requesturl="/rename.do"+querystring;
+	      var requesturl="rename.do"+querystring;
 	      }
 	  window.location=requesturl+renamequery;
   }
@@ -678,7 +678,7 @@ select file_name,file_size,modify_date,file_share from user_file where user_name
 	}
 	else if((folderchecked.length+filechecked.length)>0) 
 	{ 
-	  movequerystring="http://"+window.location.host+"/move.do?folderpath="+encodeURIComponent("<%= folderPath %>");
+	  movequerystring="move.do?folderpath="+encodeURIComponent("<%= folderPath %>");
 	  for(var i=0;i<folderchecked.length;i++){
 	   movequerystring=movequerystring+"&movefolder="+encodeURIComponent(folderchecked[i].value);
 	                                        }
@@ -749,7 +749,7 @@ select file_name,file_size,modify_date,file_share from user_file where user_name
 	}
 	else if((folderchecked.length+filechecked.length)>0)
 	{
-	  copyquerystring="http://"+window.location.host+"/copy.do?folderpath="+encodeURIComponent("<%= folderPath %>");
+	  copyquerystring="copy.do?folderpath="+encodeURIComponent("<%= folderPath %>");
 	  for(var i=0;i<folderchecked.length;i++){
 	  copyquerystring=copyquerystring+"&copyfolder="+encodeURIComponent(folderchecked[i].value);
 	                                        }
@@ -1482,7 +1482,7 @@ div.jqi button.jqidefaultbutton{
 			<li class="name">${lastname}&nbsp;&nbsp;${firstname}</li>
 			<li><%= string13 %></li>
 			<li class="time"><fmt:formatDate value="${time}" pattern="yyyy/MM/dd HH:mm a" /></li>
-			<li><input type="button" onClick="window.location='/logout.do'" value="<%= string14 %>"></li>
+			<li><input type="button" onClick="window.location='logout.do'" value="<%= string14 %>"></li>
 			</ul>
 	  	    </div>	
 			<div id="middlebar">

@@ -16,7 +16,7 @@ String newName=request.getParameter("newname");
 String oldName=request.getParameter("oldname");
 String renameType=request.getParameter("renametype");
 if(newName==null||newName==""||oldName==null||oldName==""||renameType==null||renameType=="")
-{response.sendRedirect("/index.action?folderpath="+URLEncoder.encode(folderPath)); }
+{response.sendRedirect("index?folderpath="+URLEncoder.encode(folderPath)); }
 if(renameType.equals("folder")) { 
 %>
 <c:catch>
@@ -55,5 +55,5 @@ update user_file set file_name="<%= newName %>",modify_date="<%= new Timestamp(n
 </sql:update>
 </c:catch>
 <% }
-response.sendRedirect("/index.action?folderpath="+URLEncoder.encode(folderPath)); %>
+response.sendRedirect("index?folderpath="+URLEncoder.encode(folderPath)); %>
 

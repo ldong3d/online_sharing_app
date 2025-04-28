@@ -25,6 +25,11 @@ import javax.naming.InitialContext;
 import javax.naming.Context;
 
 import javax.sql.DataSource;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+
 import java.sql.Connection;
 import java.sql.Statement;
 import java.sql.ResultSet;
@@ -36,12 +41,14 @@ import java.sql.SQLException;
  *
  * @author Carol Smith
  */
-public class Download extends HttpServlet{
+
+@Controller
+public class DownloadController {
     
     private static final int DEFAULT_BUFFER_SIZE = 10240;
     private static final String BASE_DIR ="c:"+File.separator+"mywebdb"+File.separator+"upload";
 
-    @Override
+    @RequestMapping(value="/download.do", method=RequestMethod.GET)
     public void doGet(HttpServletRequest request,HttpServletResponse response)
             throws ServletException, IOException {
      request.setCharacterEncoding("UTF-8");
