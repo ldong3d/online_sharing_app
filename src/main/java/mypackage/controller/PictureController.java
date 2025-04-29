@@ -15,6 +15,11 @@ import javax.naming.InitialContext;
 import javax.naming.Context;
 
 import javax.sql.DataSource;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+
 import java.sql.Connection;
 import java.sql.Statement;
 import java.sql.ResultSet;
@@ -51,7 +56,9 @@ import javax.media.jai.RenderedOp;
  *
  * @author Carol Smith
  */
-public class getPicture extends HttpServlet{
+
+@Controller
+public class PictureController {
     /**      * The JAI.create action name for handling a stream.      */    
     private static final String JAI_STREAM_ACTION = "stream";      
     /**      * The JAI.create action name for handling a resizing using a subsample averaging technique.      */
@@ -69,16 +76,8 @@ public class getPicture extends HttpServlet{
     private static Context envContext;
     private static DataSource ds;
     
-    public void init(){
-    	try{
-        	initialContext = new InitialContext();
-            envContext = (Context)initialContext.lookup("java:/comp/env");
-            ds = (DataSource)envContext.lookup("jdbc/MyWEBDB");}
-    	catch(Exception e){}
-    	
-    }
 
-    @Override
+    @RequestMapping(value="/getpicture.do", method=RequestMethod.GET)
     public void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
@@ -101,6 +100,9 @@ public class getPicture extends HttpServlet{
         if(picName!=null&&(!picName.equals(""))){
         	
             try{
+            	initialContext = new InitialContext();
+                envContext = (Context)initialContext.lookup("java:/comp/env");
+                ds = (DataSource)envContext.lookup("jdbc/MyWEBDB");
             	con = ds.getConnection();
                 statement = con.createStatement();
          
