@@ -70,7 +70,7 @@ public class PictureController {
 	/** * The http content type/mime-type for JPEG images. */
 	private static final String JPEG_CONTENT_TYPE = "image/jpeg";
 	private int mMaxWidth = 800;
-	private int mMaxWidthThumbnail = 15;
+	private int mMaxWidthThumbnail = 150;
 	private static final int DEFAULT_BUFFER_SIZE = 10240;
 	private static InitialContext initialContext;
 	private static Context envContext;
@@ -94,6 +94,13 @@ public class PictureController {
 		String picName = request.getParameter("pic");
 		String picSize = request.getParameter("size");
 		byte[] buffer = new byte[DEFAULT_BUFFER_SIZE];
+		int width = 0;
+		int height = 0;
+		if(picSize.equals("small")) {
+			width = mMaxWidthThumbnail;
+		}else {
+			width = mMaxWidth;
+		}
 
 		if (picName != null && (!picName.equals(""))) {
 
@@ -134,19 +141,21 @@ public class PictureController {
 						try {
 							InputStream blobInputStream = rs.getBlob("file").getBinaryStream();
 							BufferedImage image = ImageIO.read(blobInputStream); // c
+							float ratio = ((float)(image.getWidth()))/((float)(image.getHeight()));
+							height = Math.round(width/ratio);
 
-							BufferedImage resizedImage = new BufferedImage(mMaxWidthThumbnail, mMaxWidthThumbnail,
+							BufferedImage resizedImage = new BufferedImage(width, height,
 									image.getType());
 							Graphics2D g = resizedImage.createGraphics();
 
-							g.drawImage(image, 0, 0, mMaxWidthThumbnail, mMaxWidthThumbnail, null);
+							g.drawImage(image, 0, 0, width, height, null);
 							g.dispose();
 
 							// Create a ByteArrayOutputStream to hold the image data
 							ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
 
 							// Write the image to the OutputStream in JPEG format
-							boolean success = ImageIO.write(image, "jpg", outputStream);
+							boolean success = ImageIO.write(resizedImage, "jpg", outputStream);
 
 							if (success) {
 								// Get the image data as a byte array
