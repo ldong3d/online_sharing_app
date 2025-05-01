@@ -2,11 +2,9 @@ package mypackage.controller;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.ServletException;
@@ -23,31 +21,16 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import java.sql.Connection;
 import java.sql.Statement;
 import java.sql.ResultSet;
-import java.sql.Blob;
 import java.sql.SQLException;
 import java.sql.PreparedStatement;
 
 import java.awt.image.BufferedImage;
 import java.awt.Graphics2D;
-import java.awt.geom.AffineTransform;
 import javax.imageio.ImageIO;
-import java.awt.RenderingHints;
-import javax.media.jai.RenderedOp;
-import javax.media.jai.operator.SubsampleAverageDescriptor;
-import com.sun.media.jai.codec.SeekableStream;
 
-import java.awt.RenderingHints;
-import java.awt.image.renderable.ParameterBlock;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.ArrayList;
 
-import javax.media.jai.JAI;
-import javax.media.jai.OpImage;
-import javax.media.jai.RenderedOp;
 
 /**
  *
@@ -56,17 +39,10 @@ import javax.media.jai.RenderedOp;
 
 @Controller
 public class PictureController {
-	/** * The JAI.create action name for handling a stream. */
-	private static final String JAI_STREAM_ACTION = "stream";
 	/**
 	 * * The JAI.create action name for handling a resizing using a subsample
 	 * averaging technique.
 	 */
-	private static final String JAI_SUBSAMPLE_AVERAGE_ACTION = "SubsampleAverage";
-	/** * The JAI.create encoding format name for JPEG. */
-	private static final String JAI_ENCODE_FORMAT_JPEG = "JPEG";
-	/** * The JAI.create action name for encoding image data. */
-	private static final String JAI_ENCODE_ACTION = "encode";
 	/** * The http content type/mime-type for JPEG images. */
 	private static final String JPEG_CONTENT_TYPE = "image/jpeg";
 	private int mMaxWidth = 800;
@@ -80,7 +56,7 @@ public class PictureController {
 	public void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
 		request.setCharacterEncoding("UTF-8");
 		response.setCharacterEncoding("UTF-8");
-		response.setContentType("image/jpeg");
+		response.setContentType(JPEG_CONTENT_TYPE);
 
 		Connection con = null;
 		Statement statement = null;
