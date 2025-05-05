@@ -3,6 +3,7 @@
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xmlns:context="http://www.springframework.org/schema/context"
        xmlns:mvc="http://www.springframework.org/schema/mvc"
+       xmlns:util="http://www.springframework.org/schema/util"
        xsi:schemaLocation="http://www.springframework.org/schema/beans
                            http://www.springframework.org/schema/beans/spring-beans.xsd
                            http://www.springframework.org/schema/context
@@ -29,6 +30,30 @@
 	<bean id="wi" class="mypackage.model.WeatherInfo">
          <constructor-arg value="https://api.open-meteo.com/v1/forecast?latitude=35.7721&amp;longitude=-78.6386&amp;current=temperature_2m,is_day,weather_code&amp;temperature_unit=fahrenheit" />
      </bean>
+     <util:map id="dsConnectionProperties" map-class="java.util.HashMap">
+		 <entry key="maxActive" value="10"/>
+		 <entry key="maxIdle" value="10"/>
+	 </util:map>
+     
+     
+     <bean id="webDataSource" class="org.springframework.jdbc.datasource.DriverManagerDataSource">
+    <property name="driverClassName" value="com.mysql.jdbc.Driver" />
+    <property name="url" value="jdbc:mysql://localhost:3306/mywebdb" />
+    <property name="username" value="root" />
+    <property name="password" value="REMOVED" />
+     <property name="connectionProperties" ref="dsConnectionProperties" />
+     
+     
+    
+    </bean>
+    
+    <bean id="authDataSource" class="org.springframework.jdbc.datasource.DriverManagerDataSource">
+    <property name="driverClassName" value="com.mysql.jdbc.Driver" />
+    <property name="url" value="jdbc:mysql://localhost:3306/authority" />
+    <property name="username" value="root" />
+    <property name="password" value="REMOVED" />
+      <property name="connectionProperties" ref="dsConnectionProperties" />
+</bean>
 
 
 </beans>
