@@ -5,7 +5,7 @@
 
 -->
 <Context path="/oldwebapp" docBase="${catalina.home}/webapps/oldwebapp" debug="1" reloadable="true">
- <!-- <Resource name="jdbc/MySQLDB" auth="Container" 
+  <Resource name="jdbc/MySQLDB" auth="Container" 
     type="javax.sql.DataSource"
     driverClassName="com.mysql.jdbc.Driver"
     url="jdbc:mysql://localhost:3306/authority" username="root"
@@ -20,5 +20,5 @@
     password="REMOVED" maxActive="10" maxIdle="10" maxWait="60" removeAbandonedTimeout="10" 
     validationQuery="SELECT 1" testOnBorrow="true" testWhileIdle="true" 
     timeBetweenEvictionRunsMillis="10000" minEvictableIdleTimeMillis="60000" characterEncoding="UTF-8"
-    useUnicode="true"/>-->
+    useUnicode="true"/>
 </Context>

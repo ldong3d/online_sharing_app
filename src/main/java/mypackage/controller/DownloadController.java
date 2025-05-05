@@ -26,6 +26,8 @@ import javax.naming.Context;
 
 import javax.sql.DataSource;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -47,6 +49,10 @@ public class DownloadController {
     
     private static final int DEFAULT_BUFFER_SIZE = 10240;
     private static final String BASE_DIR ="c:"+File.separator+"mywebdb"+File.separator+"upload";
+    
+    @Autowired
+	@Qualifier("webDataSource")
+	private DataSource ds;
 
     @RequestMapping(value="/download.do", method=RequestMethod.GET)
     public void doGet(HttpServletRequest request,HttpServletResponse response)
@@ -55,9 +61,6 @@ public class DownloadController {
      response.setCharacterEncoding("UTF-8");
      Charset GB2312=Charset.forName("GB2312");
      Charset UTF8=Charset.forName("UTF-8");
-     InitialContext initialContext;
-     Context envContext;
-     DataSource ds;
      Connection con;
      Statement statement;
      ResultSet rs;
@@ -96,9 +99,6 @@ public class DownloadController {
                  DEFAULT_BUFFER_SIZE),GB2312);
     //     output = new ZipOutputStream(response.getOutputStream());
      if((files!=null&&files.length>0)||(folders!=null&&folders.length>0)){
-         initialContext = new InitialContext();
-         envContext = (Context)initialContext.lookup("java:/comp/env");
-         ds = (DataSource)envContext.lookup("jdbc/MyWEBDB");
          con = ds.getConnection();
          statement = con.createStatement(ResultSet.TYPE_FORWARD_ONLY,
                  ResultSet.CONCUR_READ_ONLY);

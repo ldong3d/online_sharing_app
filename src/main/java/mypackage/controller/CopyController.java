@@ -27,6 +27,8 @@ import java.util.ArrayList;
 
 
 import org.apache.commons.io.FileUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -39,10 +41,11 @@ import java.io.File;
  */
 
 @Controller
-public class CopyController extends HttpServlet{
-	private static InitialContext initialContext;
-    private static Context envContext;
-    private static DataSource ds;
+public class CopyController {
+    
+    @Autowired
+	@Qualifier("webDataSource")
+	private DataSource ds;
     
     
 @RequestMapping(value="/copy.do", method=RequestMethod.GET)
@@ -75,9 +78,6 @@ public void doGet(HttpServletRequest request, HttpServletResponse response)
     if(folderPath==null||folderPath.equals("")) folderPath="home";
       try{
     	  
-    	  initialContext = new InitialContext();
-          envContext = (Context)initialContext.lookup("java:/comp/env");
-          ds = (DataSource)envContext.lookup("jdbc/MyWEBDB");
           con = ds.getConnection();
           statement = con.createStatement(ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_UPDATABLE);        
           if(copyFiles!=null&&copyFiles.length>0)

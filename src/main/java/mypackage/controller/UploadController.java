@@ -11,8 +11,6 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.Date;
-import java.util.Iterator;
-import java.util.List;
 
 import javax.naming.Context;
 import javax.naming.InitialContext;
@@ -22,10 +20,8 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.sql.DataSource;
 
-import org.apache.commons.fileupload.FileItem;
-import org.apache.commons.fileupload.disk.DiskFileItemFactory;
-import org.apache.commons.fileupload.servlet.ServletFileUpload;
-import org.apache.commons.io.FilenameUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -39,7 +35,10 @@ public class UploadController {
 	private static final String BASE_DIR = "c:" + File.separator + "mywebdb" + File.separator + "upload";
 	private static InitialContext initialContext;
 	private static Context envContext;
-	private static DataSource ds;
+	
+	@Autowired
+	@Qualifier("webDataSource")
+	private DataSource ds;
 
 
 	@RequestMapping(value = "/upload", method = RequestMethod.GET)
@@ -65,10 +64,6 @@ public class UploadController {
 			folderPath = "home";
 
 		try {
-			
-			initialContext = new InitialContext();
-			envContext = (Context) initialContext.lookup("java:/comp/env");
-			ds = (DataSource) envContext.lookup("jdbc/MyWEBDB");
 
 			if (fileData.length < 20000000l) {
 

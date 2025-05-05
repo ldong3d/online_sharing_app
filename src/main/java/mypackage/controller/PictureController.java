@@ -14,6 +14,8 @@ import javax.naming.Context;
 
 import javax.sql.DataSource;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -48,9 +50,10 @@ public class PictureController {
 	private int mMaxWidth = 800;
 	private int mMaxWidthThumbnail = 150;
 	private static final int DEFAULT_BUFFER_SIZE = 10240;
-	private static InitialContext initialContext;
-	private static Context envContext;
-	private static DataSource ds;
+	
+	@Autowired
+	@Qualifier("webDataSource")
+	private DataSource ds;
 
 	@RequestMapping(value = "/getpicture.do", method = RequestMethod.GET)
 	public void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -81,9 +84,6 @@ public class PictureController {
 		if (picName != null && (!picName.equals(""))) {
 
 			try {
-				initialContext = new InitialContext();
-				envContext = (Context) initialContext.lookup("java:/comp/env");
-				ds = (DataSource) envContext.lookup("jdbc/MyWEBDB");
 				con = ds.getConnection();
 				statement = con.createStatement();
 
