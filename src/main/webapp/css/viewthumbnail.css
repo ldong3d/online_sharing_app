@@ -1,0 +1,120 @@
+body a:hover {
+    cursor: pointer;
+}
+.page{
+	height: auto;
+	width: 900px;
+}
+.head{
+	width: 900px;
+	border-top-width: thin;
+	border-top-style: solid;
+	border-top-color: #999999;
+	border-bottom-width: thin;
+	border-bottom-style: solid;
+	border-bottom-color: #999999;
+	text-align: left;
+	font-size: 14px;
+	padding-top: 5px;
+	padding-bottom: 5px;
+	text-decoration: none;
+	padding-left: 10px;
+	margin-top:10px;
+}
+.head a{
+     margin:0px;
+	text-decoration: none;
+	font-weight: bold;
+	font-size: 14px;
+	color: #000000;
+	white-space: nowrap;
+	font-family: "Times New Roman", Times, serif;
+}
+.head a:hover strong{
+color:#FF3300;
+text-decoration:underline;
+}
+#parentfolder{
+	float: right;
+	width: 140px;	
+}
+#parentfolder a {
+    text-decoration: none;
+	color: #000000;
+	font-size: 14px;
+	font-weight: bold;
+	display: block;
+}
+#parentfolder a:hover{
+color:#FF3300;
+text-decoration:underline;
+cursor: pointer;
+}
+.thumbnail table{
+	width: 850px;
+	height: auto;
+	margin: 0px;
+	padding: 0px;
+}
+.thumbnail table td{
+	height: 200px;
+	width: 200px;
+	float: left;
+}
+.thumbnail img{
+        
+	border: thin solid #333333;
+	margin: 20px;
+}
+.thumbnail a{
+	text-decoration: none;
+	color: #000000;
+}
+.thumbnail a:hover label{
+color:#FF3300;
+text-decoration:underline;
+cursor: pointer;
+}
+.thumbnail label{
+	text-align:center;
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	font-weight: bold;
+	display: block;
+}
+.head #backhome {
+	clear:right;
+	float:right;
+	width: 160px;
+	padding: 0px;
+	text-align: right;
+}
+.head #nav {
+    width: 500px;
+}
+#lang{
+	padding: 0px;
+	margin-left:775px;
+	margin-top:5px;
+}
+#lang table td {
+	height: 20px;
+	width: 120px;
+	text-align: center;
+	border: thin solid #CCCCCC;
+	}
+#lang table td a {
+text-decoration: none;
+}
+#lang table td strong {
+	font-family: "Times New Roman", Times, serif;
+	font-size: 12px;
+	color: #333333;
+	text-decoration: none;
+	margin: 0px;
+	}
+#lang a:hover strong{
+cursor:pointer;
+text-decoration:underline;
+color: #CC6600;
+}

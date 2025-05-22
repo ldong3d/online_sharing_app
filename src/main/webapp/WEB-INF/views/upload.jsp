@@ -116,75 +116,8 @@ select folder_path,folder_name from user_folder where user_name="<%= user %>"
   <link rel="stylesheet" href="/oldwebapp/css/jquery.treeview.css" type="text/css" />
    <link rel="stylesheet" href="/oldwebapp/css/fileuploader.css" type="text/css" />
 <link rel="stylesheet" href="/oldwebapp/css/icons.css" type="text/css" />
+<link rel="stylesheet" href="/oldwebapp/css/upload.css"  type="text/css"/>
 
-  <style type="text/css">
-  #head{
-	width: 600px;
-  }
-  #folderlist{
-	height: 300px;
-	width: 600px;
-	overflow: auto;
-	border: 1px solid #999999;
-  }
-  #folderlist ul.filetree span.folder a{
-	font-size: 12px;
-	font-weight: normal;
-	color: #333333;
-	text-decoration: none;
-	font-family: "Times New Roman", Times, serif;
-  }
-   #folderlist ul.filetree span.folder a:hover{
-	font-size: 12px;
-	font-weight: bold;
-	color: #CC6600;
-	text-decoration: underline;
-	cursor:pointer;
-   }
- #head td{
-    font-family: "Times New Roman", Times, serif;
-	font-size: 14px;
-	color: #333333;
-    padding-top:3px;
-	padding-bottom:3px;
-	} 
-	#head strong{
-	font-weight: bold;
-	font-family: "Times New Roman", Times, serif;
-	font-size: 14px;
-	color: #333333;
-	text-decoration: none;
-	}
-#headleft{
-	width: 480px;
-	
-} 
-#headmiddle {
-	border-top-width: thin;
-	border-bottom-width: thin;
-	border-top-style: solid;
-	border-bottom-style: solid;
-	border-top-color: #999999;
-	border-right-color: #999999;
-	border-bottom-color: #999999;
-	border-left-color: #999999;
-} 
-#lang {
-	width: 120px;
-	text-align: center;
-	border: 1px solid #CCCCCC;
-		
-	}
-#lang a {
-text-decoration: none;
-}
-
-#lang a:hover strong{
-cursor:pointer;
-text-decoration:underline;
-color: #CC6600;
-}
-  </style>
  
    	    <title> Upload Files </title>
    </head>

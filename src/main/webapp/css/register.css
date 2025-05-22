@@ -1,0 +1,97 @@
+body {
+	background-color: #006699;
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	color: #FFFFFF;
+	width: 800px;
+	margin: 0px;
+	padding: 0px;
+}
+.page {
+	background-color: #CCCCCC;
+	height: auto;
+	width: 500px;
+	margin: 50px;
+	border: 1px solid #999999;
+	padding: 0px;
+}
+.page p {
+	font-size: 14px;
+	font-weight: bold;
+	height: 50px;
+	width: 500px;
+	border-top-style: none;
+	border-right-style: none;
+	border-bottom-style: solid;
+	border-left-style: none;
+	border-top-width: 1px;
+	border-right-width: 1px;
+	border-bottom-width: 1px;
+	border-left-width: 1px;
+	color: #000000;
+	text-align: center;
+	padding-top: 10px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 0px;
+	margin: 0px;
+}
+.page p label.error {
+	color: #FF0000;
+	font-size: 12px;
+}
+.registerform {
+	margin: 0px;
+	padding: 0px;
+}
+.registerlist {
+	list-style-type: none;
+	width: 480px;
+	border-top-width: 1px;
+	border-right-width: 1px;
+	border-bottom-width: 1px;
+	border-left-width: 1px;
+	border-top-style: none;
+	border-right-style: none;
+	border-bottom-style: none;
+	border-left-style: none;
+	color: #333333;
+	padding-top: 10px;
+	padding-right: 10px;
+	padding-bottom: 10px;
+	padding-left: 5px;
+	margin-top: 0px;
+	margin-right: 30px;
+	margin-bottom: 0px;
+	margin-left: 30px;
+	top: 0px;
+	border-top-color: #666666;
+	border-right-color: #666666;
+	border-bottom-color: #666666;
+	border-left-color: #666666;
+}
+
+.registerlist label{
+	width: 180px;
+	float: left;
+	margin: 0px;
+	padding: 0px;
+	display: block;
+	text-align: right;
+	font-weight: bold;
+}
+.registerlist li {
+	width: 450px;
+	padding: 5px;
+	height: 45px;
+	font-size: 12px;
+	border-top-style: none;
+	border-right-style: none;
+	border-bottom-style: none;
+	border-left-style: none;
+}
+.registerlist input {
+	float: left;
+	font-family: Arial, Helvetica, sans-serif;
+	margin-left: 15px;
+}
