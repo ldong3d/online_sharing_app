@@ -263,7 +263,7 @@ font-size: 100%;
 		
 		<div id="parentfolder">
 	  <% if (!folderPath.equals("home")) { %>
-		  <table  cellpadding="0" cellspacing="0" border="0"><tr><td><a href="viewthumbnail.do?folderpath=<%= URLEncoder.encode(folderPath,"utf-8") %>"><img src="/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_turn_up" /><%= string15 %></a></td></tr></table><% } %>
+		  <table  cellpadding="0" cellspacing="0" border="0"><tr><td><a href="viewthumbnail.do?folderpath=<%= URLEncoder.encode(folderPath,"utf-8") %>"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_turn_up" /><%= string15 %></a></td></tr></table><% } %>
 	 </div>
 		
     <div id="nav">
