@@ -287,7 +287,7 @@ font-size: 100%;
             <input type="button" value="&lt; <%=string56%>"/>
             </c:when>
         </c:choose>
-         <strong>&nbsp;&nbsp;&nbsp;&nbsp;<img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_refresh_blue" /><a onclick='javascript:window.location=window.location.href.includes("rotate=true")?window.location.href:window.location.href+"&rotate=true"'>Rotate</a>&nbsp;&nbsp;&nbsp;&nbsp;</strong>
+         <strong>&nbsp;&nbsp;&nbsp;&nbsp;<img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_refresh_blue" /><a href='javascript:window.location=window.location.href.includes("rotate=true")?window.location.href:window.location.href+"&rotate=true"'>Rotate</a>&nbsp;&nbsp;&nbsp;&nbsp;</strong>
         <c:choose>
             <c:when test="${currentcounter<filers.rowCount}">
 <input type=button onClick="location.href='<c:url value="viewpicture.do"><c:param name="folderpath" value="<%= folderPath %>"/><c:param name="pic" value="${filers.rows[currentcounter].file_name}"/></c:url>'" value="<%=string57%> &gt;&gt;"/>
