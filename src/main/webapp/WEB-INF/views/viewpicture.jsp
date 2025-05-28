@@ -9,9 +9,11 @@ response.setContentType("text/html; charset=UTF-8");
 String user="";
 String folderPath = "";
 String picName = "";
+String isRotate = "";
 picName = request.getParameter("pic");
 user=request.getRemoteUser();
 folderPath=request.getParameter("folderpath");
+isRotate=request.getParameter("rotate");
 if(folderPath==null||folderPath.equals("")) folderPath="home";
 String[] folderPathArray=folderPath.split("/");
 String currentFolderPath = "home";
@@ -302,7 +304,7 @@ font-size: 100%;
   <tr>
     <td><img alt="<%= picName %>" src="<c:url value='/getpicture.do'><c:param name='folderpath' value='<%= folderPath %>' />
                    <c:param name="pic" value='<%= picName %>'/>
-      <c:param name='size' value='big'/></c:url>" />
+      <c:param name='size' value='big'/><c:param name='rotate' value='<%= isRotate %>'/></c:url>" />
 	</td>
 	</tr>
 </table>

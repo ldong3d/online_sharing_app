@@ -105,16 +105,20 @@ public class PictureController {
 							double angle = Math.toRadians(90); // Rotate 90 degrees clockwise
 
 							// Create AffineTransform
-							AffineTransform transform = new AffineTransform();
+							AffineTransform at = new AffineTransform();
+							
+							at.translate(h / 2, w / 2);
+							at.rotate(angle,0, 0);
+							at.translate(-w / 2, -h / 2);
 
 							// Rotate around the center of the image
-							transform.rotate(angle, w / 2.0, h / 2.0);
+							//transform.rotate(angle, w/2.0, h/2.0);
 
 							// Create AffineTransformOp
-							AffineTransformOp op = new AffineTransformOp(transform, AffineTransformOp.TYPE_BILINEAR);
+							AffineTransformOp op = new AffineTransformOp(at, AffineTransformOp.TYPE_BILINEAR);
 
 							// Create a new BufferedImage for the rotated image
-							BufferedImage rotatedImage = new BufferedImage(w, h, image.getType());
+							BufferedImage rotatedImage = new BufferedImage(h, w, image.getType());
 
 							// Apply the transformation
 							op.filter(image, rotatedImage);
@@ -139,6 +143,38 @@ public class PictureController {
 								pstmt.setBinaryStream(1, new ByteArrayInputStream(imageData), imageData.length);
 								pstmt.execute();
 								pstmt.close();
+								
+								/*
+								 * //create thumbnail from rotated image
+								 * 
+								 * float ratio = (float)rotatedImage.getWidth()/(float)rotatedImage.getHeight();
+								 * int thumbNail_w = mMaxWidthThumbnail; int thumbNail_h =
+								 * (int)((float)thumbNail_w/ratio); BufferedImage thumbNailImage = new
+								 * BufferedImage(thumbNail_w, thumbNail_h, rotatedImage.getType()); Graphics2D g
+								 * = thumbNailImage.createGraphics();
+								 * 
+								 * g.drawImage(rotatedImage, 0, 0, thumbNail_w, thumbNail_h, null); g.dispose();
+								 * 
+								 * // Create a ByteArrayOutputStream to hold the image data
+								 * ByteArrayOutputStream thumbNailOutputStream = new ByteArrayOutputStream();
+								 * 
+								 * // Write the image to the OutputStream in JPEG format boolean
+								 * thumbNailSuccess = ImageIO.write(thumbNailImage, "jpg",
+								 * thumbNailOutputStream);
+								 * 
+								 * if (thumbNailSuccess) { // Get the image data as a byte array byte[]
+								 * thumbNailData = thumbNailOutputStream.toByteArray();
+								 * 
+								 * // Export to Byte Array
+								 * 
+								 * 
+								 * String thumbNailQuery =
+								 * "UPDATE user_file SET file_small = ? WHERE user_name=\"" + user +
+								 * "\" and folder_path=\"" + folderPath + "\"and file_name=\"" + picName + "\"";
+								 * PreparedStatement thumbNailpstmt = con.prepareStatement(thumbNailQuery);
+								 * thumbNailpstmt.setBinaryStream(1, new ByteArrayInputStream(thumbNailData),
+								 * thumbNailData.length); pstmt.execute(); pstmt.close(); }
+								 */
 							}
 
 						} catch (Exception e) {
