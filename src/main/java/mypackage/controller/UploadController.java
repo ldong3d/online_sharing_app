@@ -8,9 +8,14 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.sql.Timestamp;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
 
 import javax.naming.Context;
 import javax.naming.InitialContext;
@@ -33,8 +38,6 @@ import org.springframework.web.bind.annotation.RequestMethod;
 public class UploadController {
 
 	private static final String BASE_DIR = "c:" + File.separator + "mywebdb" + File.separator + "upload";
-	private static InitialContext initialContext;
-	private static Context envContext;
 	
 	@Autowired
 	@Qualifier("webDataSource")
@@ -42,8 +45,87 @@ public class UploadController {
 
 
 	@RequestMapping(value = "/upload", method = RequestMethod.GET)
-	public String getUploadPage(Model model) {
+	public String getUploadPage(HttpServletRequest request, Model model)
+			throws IOException, ServletException, Exception {
+		String user = request.getRemoteUser();
+		String folderPath = request.getParameter("folderpath");
+		if (folderPath == null || folderPath.equals(""))
+			folderPath = "home";
+
+		String lang = "";
+		if (request.getParameter("lang") != null && request.getParameter("lang").equals("ch")) {
+			lang = "ch";
+			request.getSession().setAttribute("lang", "ch");
+		} else if (request.getParameter("lang") != null && request.getParameter("lang").equals("en")) {
+			lang = "en";
+			request.getSession().setAttribute("lang", "en");
+		} else if (request.getParameter("lang") == null && request.getSession().getAttribute("lang") != null) {
+			lang = (String) request.getSession().getAttribute("lang");
+		} else {
+			lang = "en";
+		}
+		String string3 = "";
+		if (lang.equals("ch")) {
+			string3 = "根目录";
+		} else {
+			string3 = "Root Folder";
+		}
+
+		Connection con = ds.getConnection();
+		Statement statement = con.createStatement();
+		ResultSet rs = statement
+				.executeQuery("select folder_path,folder_name from user_folder where user_name=\"" + user +"\"");
+		ArrayList<Map<String, String>> resultArrayList = new ArrayList<Map<String, String>>();
+		while (rs != null && rs.next()) {
+			Map<String, String> rowMap = new HashMap<String, String>();
+			rowMap.put("folder_path", rs.getString("folder_path"));
+			rowMap.put("folder_name", rs.getString("folder_name"));
+			resultArrayList.add(rowMap);
+		}
+
+		String folderList = "<ul class=\"filetree\" id=\"home\"><li><span class=\"folder\"><a "
+				+ ((folderPath.equals("home")) ? ("class=\"selected\"") : "") + " href=\"upload.do?folderpath=home\">"
+				+ string3 + "</a></span>";
+		folderList = createFolderList("", "home", resultArrayList, folderPath, folderList);
+		model.addAttribute("folderList", folderList);
+
 		return "upload";
+	}
+	
+	
+	public String createFolderList(String fp, String fn, ArrayList<Map<String, String>> rs, String folderPath,
+			String folderList) {
+		ArrayList<Map<String, String>> childFolders = new ArrayList<Map<String, String>>();
+		childFolders = getChildFolders(fp, fn, rs);
+		if (childFolders != null && childFolders.size() > 0)
+			for (int i = 0; i < childFolders.size(); i++) {
+				String folder_path = childFolders.get(i).get("folder_path");
+				String folder_name = childFolders.get(i).get("folder_name");
+				folderList = folderList + "<ul><li "
+						+ ((folderPath.indexOf(folder_path + "/" + folder_name) == 0) ? "" : "class=\"closed\"")
+						+ "><span class=\"folder\"><a"
+						+ (((folder_path + "/" + folder_name).equals(folderPath)) ? " class=\"selected\"" : "")
+						+ " href=\"upload.do?folderpath=" + folder_path + "/" + folder_name + "\">" + folder_name
+						+ "</a></span>";
+				folderList = createFolderList(folder_path, folder_name, rs, folderPath, folderList);
+			}
+		else {
+			folderList = folderList + "</li>";
+		}
+		folderList = folderList + "</ul>";
+		return folderList;
+
+	}
+
+	public ArrayList<Map<String, String>> getChildFolders(String fp, String fn, ArrayList<Map<String, String>> rs) {
+		ArrayList<Map<String, String>> childFolders = new ArrayList<Map<String, String>>();
+		if (rs != null && rs.size() > 0)
+			for (int i = 0; i < rs.size(); i++) {
+				if ((rs.get(i)).get("folder_path").equals((fp == "") ? fn : (fp + "/" + fn))) {
+					childFolders.add(rs.get(i));
+				}
+			}
+		return childFolders;
 	}
 
 	@RequestMapping(value = "/upload", method = RequestMethod.POST, consumes = "application/octet-stream")

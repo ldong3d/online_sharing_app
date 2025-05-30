@@ -48,48 +48,7 @@ string4="Please Select Destination Folder!";
 string5="Click Here To Upload Files";
 }
 %>
-<%! String folderList = ""; 
-   public void createFolderList(String fp, String fn, ArrayList<Map<String,String>> rs,String folderPath){
-	   ArrayList<Map<String,String>> childFolders = new ArrayList<Map<String,String>>();
-	   childFolders=getChildFolders(fp,fn,rs);
-       if(childFolders!=null&&childFolders.size()>0)
-	   for(int i=0;i<childFolders.size();i++){
-	   String folder_path = childFolders.get(i).get("folder_path");
-	   String folder_name = childFolders.get(i).get("folder_name");
-	   folderList=folderList+"<ul><li "+((folderPath.indexOf(folder_path+"/"+folder_name)==0)?"":"class=\"closed\"")+"><span class=\"folder\"><a"+(((folder_path+"/"+folder_name).equals(folderPath))?" class=\"selected\"":"")+" href=\"upload.do?folderpath="+folder_path+"/"+folder_name+"\">"+folder_name+"</a></span>";
-	   createFolderList(folder_path,folder_name,rs,folderPath);
-	   }
-	   else{
-	   folderList=folderList+"</li>";
-	   }
-	   folderList=folderList+"</ul>";
 
-}
-public ArrayList<Map<String,String>> getChildFolders(String fp,String fn, ArrayList<Map<String,String>> rs){
-ArrayList<Map<String,String>> childFolders = new ArrayList<Map<String,String>>();
-if(rs!=null&&rs.size()>0)
-for(int i=0;i<rs.size();i++){ 
-if(((Map)rs.get(i)).get("folder_path").equals((fp=="")?fn:(fp+"/"+fn))){
-childFolders.add((Map)rs.get(i));
-}
-}
-return childFolders;
-}
-%>
-<c:catch>
-<sql:query var="result" dataSource="jdbc/MyWEBDB" >
-select folder_path,folder_name from user_folder where user_name="<%= user %>"
-</sql:query>
-</c:catch>
-<% Map[] resultMap=((javax.servlet.jsp.jstl.sql.Result)pageContext.getAttribute("result")).getRows();
-   ArrayList<Map<String,String>> resultArrayList=new ArrayList<Map<String,String>>();
-   if(resultMap!=null&&resultMap.length>1)
-   for(int i=0;i<resultMap.length;i++){
-   resultArrayList.add(resultMap[i]);
-   }
-   folderList="<ul class=\"filetree\" id=\"home\"><li><span class=\"folder\"><a "+((folderPath.equals("home"))?("class=\"selected\""):"")+" href=\"upload.do?folderpath=home\">"+string3+"</a></span>";
-   createFolderList("","home",resultArrayList,folderPath);
-   %>
 
 <html>
    <head>
@@ -132,7 +91,7 @@ select folder_path,folder_name from user_folder where user_name="<%= user %>"
              <tr><td colspan="2"><strong><%= string4 %></strong></td></tr></table>
 			 </div>
 		 <div id="folderlist">
-		 <%= folderList %>
+		 <%= request.getAttribute("folderList") %>
 		 </div> 
    	    
              <div id="uploadfiles">
