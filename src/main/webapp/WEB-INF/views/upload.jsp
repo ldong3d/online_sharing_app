@@ -14,20 +14,8 @@ response.setCharacterEncoding("UTF-8");
 String user=request.getRemoteUser();
 String folderPath = request.getParameter("folderpath");
 if(folderPath==null||folderPath.equals("")) folderPath="home";
-String lang="";
-if(request.getParameter("lang")!=null&&request.getParameter("lang").equals("ch")){
-    lang="ch";
-    request.getSession().setAttribute("lang","ch");
-}
-else if(request.getParameter("lang")!=null&&request.getParameter("lang").equals("en")){
-    lang="en";
-    request.getSession().setAttribute("lang","en");
-}
-else if(request.getParameter("lang")==null&&request.getSession().getAttribute("lang")!=null){
-    lang=(String)request.getSession().getAttribute("lang");
-} else {
-    lang="en";
-}
+String lang=(String)request.getAttribute("lang");
+
 String string1="";
 String string2="";
 String string3="";

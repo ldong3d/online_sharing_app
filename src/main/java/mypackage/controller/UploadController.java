@@ -88,6 +88,7 @@ public class UploadController {
 				+ string3 + "</a></span>";
 		folderList = createFolderList("", "home", resultArrayList, folderPath, folderList);
 		model.addAttribute("folderList", folderList);
+		model.addAttribute("lang", lang);
 
 		return "upload";
 	}

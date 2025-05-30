@@ -878,7 +878,7 @@ font-size: 100%;
 		  </div> 
 		  <div class="menu">
 			<ul class="menu1list">
-		  <li class="menu1"><a href="/"><strong><%= string1 %></strong></a></li>
+		  <li class="menu1"><a href="/oldwebapp/"><strong><%= string1 %></strong></a></li>
 		  <li class="menu1"><a href="#"><strong><%= string2 %></strong></a>
 		  <ul class="menu2list">
 		  <li class="menu2"><a onClick="newfolderaction_click()" href="#newfolderli"><strong><%= string3 %></strong></a>
