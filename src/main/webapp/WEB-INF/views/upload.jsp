@@ -43,6 +43,8 @@ string5="Click Here To Upload Files";
    <script type="text/javascript" src="/oldwebapp/js/jquery-1.4.4.min.js"></script>
    <script type="text/javascript" src="/oldwebapp/js/jquery.treeview.js"></script>
    <script type="text/javascript" src="/oldwebapp/js/fileuploader.js"></script>
+   <script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
+   
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 
 
