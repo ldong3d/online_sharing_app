@@ -20,7 +20,7 @@ moved to Maven and Spring MVC in 2025. Signed-in users get:
 | Web | Spring MVC 4.3 (XML config), JSP + JSTL, Servlet 4.0 API |
 | Server | Apache Tomcat; login is container-managed FORM auth |
 | Database | MySQL, through raw JDBC and JSTL `<sql:*>` tags in JSPs |
-| Front end | jQuery 1.4, jquery.treeview, fileuploader.js, AngularJS 1.8 (upload page), legacy Flex `.swf` |
+| Front end | jQuery 1.4, jquery.treeview, fileuploader.js, AngularJS 1.8 (registration page), legacy Flex `.swf` |
 | Other libraries | Gson (weather JSON), commons-fileupload, JavaMail, commons-httpclient 3, JAI |
 | Build and tests | Maven (WAR), JUnit 4, Mockito 4, spring-test |
 
@@ -47,7 +47,8 @@ src/test/java/mypackage/ unit tests for every controller and model class
 | URL | Handler | Purpose |
 |---|---|---|
 | `/login` | `loginController` | Login page with the weather |
-| `/register` (GET/POST) | `RegisterController` | Sign-up form and submit |
+| `/register` (GET) | `RegisterController` | Sign-up page (AngularJS, `js/register.js`), checks the form in the browser |
+| `/register` (POST, JSON) | `RegisterController` | Creates the account; returns `{"success":…,"errors":[…]}` with 200, 400, 409 or 500 |
 | `/index` | `IndexController` | Home page |
 | `/logout` | `LogoutController` | End the session |
 | `/upload` (GET/POST) | `UploadController` | Folder tree page; file upload as `application/octet-stream` |

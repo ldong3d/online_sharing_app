@@ -95,3 +95,22 @@ body {
 	font-family: Arial, Helvetica, sans-serif;
 	margin-left: 15px;
 }
+/* AngularJS registration page */
+[ng-cloak] {
+	display: none !important;
+}
+.page p.errors {
+	height: auto;
+	padding-bottom: 10px;
+}
+.registerlist .fielderror {
+	clear: left;
+	display: block;
+	margin-left: 195px;
+	padding-top: 3px;
+	color: #FF0000;
+	font-size: 11px;
+}
+.registerlist input.ng-invalid.ng-touched {
+	border: 1px solid #FF0000;
+}
