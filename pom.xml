@@ -44,6 +44,20 @@
       <version>4.13.1</version>
       <scope>test</scope>
     </dependency>
+    <!-- mockito-inline adds static and constructor mocking (Transport, SimpleMail, HttpClient) -->
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-inline</artifactId>
+      <version>4.11.0</version>
+      <scope>test</scope>
+    </dependency>
+    <!-- MockHttpServletRequest/Response, ReflectionTestUtils -->
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-test</artifactId>
+      <version>4.3.9.RELEASE</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
     <groupId>javax.servlet</groupId>
     <artifactId>javax.servlet-api</artifactId>
@@ -143,6 +157,15 @@
         </plugin>
       </plugins>
     </pluginManagement>
+    <plugins>
+      <plugin>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <!-- image tests use java.awt; run without a display, like the server does -->
+          <argLine>-Djava.awt.headless=true</argLine>
+        </configuration>
+      </plugin>
+    </plugins>
   </build>
   
   <repositories>
