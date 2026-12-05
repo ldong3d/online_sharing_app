@@ -116,7 +116,7 @@ Planned features:
   - One-to-one and group chat with friends, updating in real time (WebSocket).
   - Send files and pictures from your storage in a chat.
   - Unread message counts and notifications.
-- **Photo albums**: build albums from uploaded pictures and share them with friends or the public.
-- **Blog sharing**: make posts public, private, or friends-only, and let friends comment.
-- **Account management**: edit your profile, change or reset your password.
-- **Mobile-friendly pages**: a responsive layout for phones and tablets.
+- **Photo albums**: Build albums from uploaded pictures and share them with friends or the public.
+- **Blog sharing**: Make posts public, private, or friends-only, and let friends comment.
+- **Account management**: Edit your profile, change or reset your password.
+- **Mobile-friendly pages**: A responsive layout for phones and tablets.
