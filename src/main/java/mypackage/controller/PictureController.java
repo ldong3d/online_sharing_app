@@ -151,9 +151,6 @@ public class PictureController {
 
 				} else {
 
-					// statement =
-					// con.createStatement(ResultSet.TYPE_FORWARD_ONLY,ResultSet.CONCUR_READ_ONLY);
-					// statement.setFetchSize(Integer.MIN_VALUE);
 					BufferedInputStream input = null;
 					BufferedOutputStream output = null;
 					rs = statement.executeQuery("select file_" + picSize + " from user_file where user_name=\"" + user
@@ -162,7 +159,7 @@ public class PictureController {
 
 						try {
 							InputStream blobInputStream = rs.getBlob("file_" + picSize).getBinaryStream();
-							// response.setHeader("Content-length",rs.getBlob("file_small").length()+"");
+							
 							input = new BufferedInputStream(blobInputStream, DEFAULT_BUFFER_SIZE);
 							output = new BufferedOutputStream(response.getOutputStream(), DEFAULT_BUFFER_SIZE);
 							for (int length = 0; (length = input.read(buffer)) > 0;) {
