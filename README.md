@@ -20,11 +20,16 @@ AngularJS front end. Signed-in users get:
   writing, new posts, renames and deletes. Undo and Redo update other open blog
   pages live too, like any other change.
 - **Project boards**: Kanban boards of cards in columns (To do, Doing, Done, or
-  your own). The owner gives a board its own properties, each text or a number;
-  every card has a value for each, and a column adds up its numbers. Drag cards
+  your own). The owner gives a board its own properties, each text, a number, a
+  user or a date (e.g. Assignee and Due); every card has a value for each, and a
+  column adds up its numbers. A user property is set to one of the board's
+  members: its owner or anyone it is shared with. Drag cards
   between columns, or open one to change it. Share a board with other users so
   they can view it, or edit its cards; only the owner changes the columns,
-  properties and sharing, renames or deletes the board.
+  properties and sharing, renames or deletes the board. Boards update live for
+  everyone who can view them: cards, columns and properties change on every open
+  page as soon as anyone changes them, and a page is told at once if its board is
+  deleted or no longer shared with that user.
 - **Login page with current weather**, from the [Open-Meteo](https://open-meteo.com/) API.
 - **Registration** for new accounts.
 - **English / Chinese** text on the file pages.
@@ -89,10 +94,11 @@ src/test/java/mypackage/   unit tests per class, plus integration tests of the w
 | `/shared/list`, `/shared/files`, `/shared/pictures`, `/shared/picture`, `/shared/download` | `SharedController` | Folders shared with you as JSON, picture bytes and zips; checks access on every request |
 | `/blog/posts`, `/blog/post` | `BlogController` | Blog posts as JSON: list by date or title search; get, create (POST), change (PUT), delete. `?owner=` reads a blog shared with you |
 | `/blog/grants`, `/blog/grant`, `/blog/revoke` | `BlogController` | Share My Blog: who can read your blog; share it; stop sharing |
-| `/blog/events` | `BlogController`, `BlogEvents` | Live updates: a Server-Sent Events stream of each save, rename and delete on a blog (`?owner=` for a shared one) |
+| `/blog/events` | `BlogController`, `LiveEvents` | Live updates: a Server-Sent Events stream of each save, rename and delete on a blog (`?owner=` for a shared one) |
 | `/boards.do`, `/board.do?id=` | `BoardController` | Project boards: the list, and one board |
 | `/boards/list`, `/boards/board`, `/boards/column`, `/boards/property`, `/boards/card` | `BoardController`, `BoardStore` | Boards as JSON: list; get, create (POST), rename (PUT), delete a board, and its columns, properties and cards. Each change answers with the whole board |
 | `/boards/grants`, `/boards/grant`, `/boards/revoke` | `BoardController` | Share a board to view or to edit; stop sharing |
+| `/boards/events` | `BoardController`, `LiveEvents` | Live updates: a Server-Sent Events stream of every change to a board (`?board=`, for anyone who can view it), or of your list of boards |
 
 ## Data storage
 
@@ -105,8 +111,8 @@ There are two MySQL databases (see `src/main/resources/database.ddl`):
   `user_blog` (posts), `user_folder_grant` (folders shared with other users),
   `user_blog_grant` (blogs shared with other users); for project boards
   `user_board`, `board_column`, `board_property`, `board_card`, `board_value`
-  (a card's value for a property: `text_value` or `number_value`, kept with 4
-  decimals) and `board_grant` (who it is shared with, and whether they can edit).
+  (a card's value for a property: `number_value`, kept with 4 decimals, or
+  `text_value` for text, a user's login name or a `yyyy-mm-dd` date) and `board_grant` (who it is shared with, and whether they can edit).
 
 `user_folder_grant`, `user_blog_grant` and the board tables were added in
 December 2026. On an existing MySQL database, create them with their
@@ -147,9 +153,10 @@ With MySQL:
    The database URLs and other settings are in `application.properties`; any of
    them can be overridden on the command line, e.g. `--server.port=9090`.
 
-Live blog updates are kept in memory, so run one copy of the app. Behind a
-reverse proxy, turn off response buffering for `/oldwebapp/blog/events` (for
-nginx: `proxy_buffering off;`) so the updates are not held back.
+Live updates (blog and boards) are kept in memory, so run one copy of the app.
+Behind a reverse proxy, turn off response buffering for `/oldwebapp/blog/events`
+and `/oldwebapp/boards/events` (for nginx: `proxy_buffering off;`) so the
+updates are not held back.
 
 ## Tests
 

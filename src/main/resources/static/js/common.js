@@ -10,7 +10,7 @@
  *   a promise; confirm resolves to true or false. "\n" in a message starts a new line.
  * - Every change request carries X-Client-Id (a random id per page), so a page can
  *   recognise live updates caused by its own saves.
- * - liveEvents(url, handlers) opens a Server-Sent Events stream (see BlogEvents.java):
+ * - liveEvents(url, handlers) opens a Server-Sent Events stream (see LiveEvents.java):
  *   handlers.post(data) for each "post" event, handlers.ready(firstTime) when (re)connected.
  *   It returns {state: {connected}, close()}.
  */

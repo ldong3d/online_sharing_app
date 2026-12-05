@@ -48,6 +48,8 @@ public class BoardControllerTest {
 	private static final long DONE = 71;
 	private static final long OWNER_PROP = 80;
 	private static final long HOURS = 81;
+	private static final long ASSIGNEE = 82;
+	private static final long DUE = 83;
 	private static final long CARD = 90;
 
 	private BoardStore store;
@@ -74,6 +76,11 @@ public class BoardControllerTest {
 		board.getColumns().add(new Board.Column(DONE, "Done"));
 		board.getProperties().add(new Board.Property(OWNER_PROP, "Owner", Board.TEXT));
 		board.getProperties().add(new Board.Property(HOURS, "Hours", Board.NUMBER));
+		board.getProperties().add(new Board.Property(ASSIGNEE, "Assignee", Board.USER));
+		board.getProperties().add(new Board.Property(DUE, "Due", Board.DATE));
+		board.getMembers().add(new Board.Member("alice"));
+		board.getMembers().add(new Board.Member("bob"));
+		board.getMembers().add(new Board.Member("carol"));
 		board.getCards().add(new Board.Card(CARD, TODO, "Design", null));
 		when(store.load(BOARD)).thenReturn(board);
 		when(store.role(BOARD, "alice")).thenReturn(Role.OWNER);
@@ -254,8 +261,12 @@ public class BoardControllerTest {
 		assertEquals(200, status(send("alice", post("/boards/property").param("board", "7"), "{\"name\":\"Cost\",\"kind\":\"number\"}")));
 		verify(store).addProperty(BOARD, "Cost", Board.NUMBER);
 
-		assertEquals("A property is either text or a number",
-				error(send("alice", post("/boards/property").param("board", "7"), "{\"name\":\"Due\",\"kind\":\"date\"}")));
+		assertEquals("A property is text, a number, a user or a date",
+				error(send("alice", post("/boards/property").param("board", "7"), "{\"name\":\"Colour\",\"kind\":\"color\"}")));
+		send("alice", post("/boards/property").param("board", "7"), "{\"name\":\"Reviewer\",\"kind\":\"user\"}");
+		send("alice", post("/boards/property").param("board", "7"), "{\"name\":\"Start\",\"kind\":\"date\"}");
+		verify(store).addProperty(BOARD, "Reviewer", Board.USER);
+		verify(store).addProperty(BOARD, "Start", Board.DATE);
 		assertEquals("This board already has a property called hours",
 				error(send("alice", post("/boards/property").param("board", "7"), "{\"name\":\"hours\",\"kind\":\"text\"}")));
 		assertEquals("This board already has a property called Owner",
@@ -296,7 +307,7 @@ public class BoardControllerTest {
 		in.put("80", "  ");
 		in.put("81", "");
 
-		assertNull(BoardController.readValues(board, in, out));
+		assertNull(BoardController.readValues(board, null, in, out));
 		assertEquals(2, out.size());
 		assertNull(out.get(OWNER_PROP));
 		assertNull(out.get(HOURS));
@@ -336,5 +347,145 @@ public class BoardControllerTest {
 		assertEquals("This is your own board", error(send("alice", post("/boards/grant").param("board", "7"), "{\"user\":\"alice\"}")));
 		assertEquals("Please type in a username", error(send("alice", post("/boards/grant").param("board", "7"), "{\"user\":\"\"}")));
 		verify(store, never()).grant(anyLong(), anyString(), anyBoolean());
+	}
+
+	// ----- user and date properties -----
+
+	@Test
+	@SuppressWarnings("unchecked")
+	public void aCardIsAssignedToAMemberOfTheBoardWithADate() throws Exception {
+		send("bob", put("/boards/card").param("board", "7").param("card", "90"),
+				"{\"values\":{\"82\":\" carol \",\"83\":\"2026-12-20\"}}");
+
+		org.mockito.ArgumentCaptor<Map<Long, Object>> values = org.mockito.ArgumentCaptor.forClass(Map.class);
+		verify(store).updateCard(eq(BOARD), eq(CARD), isNull(), isNull(), isNull(), values.capture());
+		assertEquals("carol", values.getValue().get(ASSIGNEE)); // a viewer can be assigned too
+		assertEquals("2026-12-20", values.getValue().get(DUE));
+	}
+
+	@Test
+	public void onlyMembersCanBeAssigned() throws Exception {
+		MvcResult stranger = send("bob", put("/boards/card").param("board", "7").param("card", "90"), "{\"values\":{\"82\":\"mallory\"}}");
+		MvcResult newCard = send("bob", post("/boards/card").param("board", "7"),
+				"{\"columnId\":70,\"title\":\"x\",\"values\":{\"82\":\"mallory\"}}");
+
+		assertEquals(400, status(stranger));
+		assertEquals("Assignee must be someone this board is shared with", error(stranger));
+		assertEquals("Assignee must be someone this board is shared with", error(newCard));
+		verify(store, never()).updateCard(anyLong(), anyLong(), any(), any(), any(), any());
+		verify(store, never()).addCard(anyLong(), anyLong(), any(), any());
+	}
+
+	@Test
+	public void someoneNoLongerSharedWithStaysAssignedUntilChanged() {
+		board.getCards().get(0).putValue(ASSIGNEE, "dave", null); // dave had access once
+		Map<String, String> in = new LinkedHashMap<String, String>();
+		in.put("82", "dave");
+		Map<Long, Object> out = new LinkedHashMap<Long, Object>();
+
+		assertNull(BoardController.readValues(board, board.card(CARD), in, out)); // saving the card as it is
+		assertEquals("dave", out.get(ASSIGNEE));
+		assertEquals("Assignee must be someone this board is shared with", BoardController.readValues(board, null, in, out));
+	}
+
+	@Test
+	public void datesMustBeRealDays() {
+		Map<Long, Object> out = new LinkedHashMap<Long, Object>();
+		for (String bad : new String[] { "2026-13-01", "2026-02-30", "20/12/2026", "soon" }) {
+			assertEquals(bad, "Due must be a date (yyyy-mm-dd)", BoardController.readValues(board, null, Map.of("83", bad), out));
+		}
+		assertNull(BoardController.readValues(board, null, Map.of("83", " ", "82", ""), out));
+		assertNull(out.get(DUE));
+		assertNull(out.get(ASSIGNEE));
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	public void membersComeWithTheirNames() throws Exception {
+		Map<String, Object> read = (Map<String, Object>) body(mvc.perform(as("carol", get("/boards/board")).param("id", "7")).andReturn())
+				.get("board");
+
+		List<Map<String, Object>> members = (List<Map<String, Object>>) read.get("members");
+		assertEquals(List.of("alice", "bob", "carol"), members.stream().map(m -> m.get("user")).collect(java.util.stream.Collectors.toList()));
+		assertEquals("Smith  Alice", members.get(0).get("name"));
+	}
+
+	// ----- live updates -----
+
+	/** The stream's text once it contains what, waiting for the background sender. */
+	private static String streamed(MvcResult stream, String what) throws Exception {
+		for (int i = 0; i < 100 && !stream.getResponse().getContentAsString().contains(what); i++) {
+			Thread.sleep(20);
+		}
+		return stream.getResponse().getContentAsString();
+	}
+
+	private LiveEvents live(BoardController controller) throws Exception {
+		LiveEvents events = new LiveEvents();
+		ReflectionTestUtils.setField(controller, "events", events);
+		// like the real store: each load is a new board (an event is sent later, from another thread)
+		when(store.load(BOARD)).thenAnswer(i -> new Gson().fromJson(new Gson().toJson(board), Board.class));
+		return events;
+	}
+
+	@Test
+	public void everyoneWhoCanViewTheBoardSeesEachChange() throws Exception {
+		BoardController controller = new BoardController();
+		ReflectionTestUtils.setField(controller, "store", store);
+		ReflectionTestUtils.setField(controller, "authDs", auth.dataSource);
+		LiveEvents events = live(controller);
+		mvc = MockMvcBuilders.standaloneSetup(controller).build();
+		try {
+			MvcResult viewer = mvc.perform(as("carol", get("/boards/events")).param("board", "7")).andReturn();
+			MvcResult stranger = mvc.perform(as("mallory", get("/boards/events")).param("board", "7")).andReturn();
+			assertEquals(true, viewer.getRequest().isAsyncStarted());
+			assertEquals(404, status(stranger));
+			assertEquals(1, events.openStreams(LiveEvents.board(BOARD)));
+
+			mvc.perform(as("bob", put("/boards/card")).param("board", "7").param("card", "90").header("X-Client-Id", "bobs-page")
+					.contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Design v2\"}"));
+
+			String seen = streamed(viewer, "\"type\":\"board\"");
+			org.junit.Assert.assertTrue(seen, seen.contains("\"type\":\"board\""));
+			org.junit.Assert.assertTrue(seen, seen.contains("\"title\":\"Website\"")); // the whole board
+			org.junit.Assert.assertTrue(seen, seen.contains("\"client\":\"bobs-page\""));
+			org.junit.Assert.assertFalse("no role in what everyone gets", seen.contains("\"role\":\""));
+
+			// a refused change sends nothing
+			send("carol", put("/boards/card").param("board", "7").param("card", "90"), "{\"title\":\"x\"}");
+			Thread.sleep(200);
+			assertEquals(1, viewer.getResponse().getContentAsString().split("event:post", -1).length - 1);
+		} finally {
+			events.stop();
+		}
+	}
+
+	@Test
+	public void losingAccessIsToldAndEndsTheStream() throws Exception {
+		BoardController controller = new BoardController();
+		ReflectionTestUtils.setField(controller, "store", store);
+		ReflectionTestUtils.setField(controller, "authDs", auth.dataSource);
+		LiveEvents events = live(controller);
+		mvc = MockMvcBuilders.standaloneSetup(controller).build();
+		try {
+			MvcResult viewer = mvc.perform(as("carol", get("/boards/events")).param("board", "7")).andReturn();
+			MvcResult editor = mvc.perform(as("bob", get("/boards/events")).param("board", "7")).andReturn();
+			MvcResult carolsList = mvc.perform(as("carol", get("/boards/events"))).andReturn();
+
+			send("alice", post("/boards/revoke").param("board", "7"), "{\"user\":\"carol\"}");
+
+			org.junit.Assert.assertTrue(streamed(viewer, "revoked").contains("\"type\":\"revoked\""));
+			org.junit.Assert.assertTrue(streamed(editor, "access").contains("\"type\":\"access\"")); // look again: the members changed
+			org.junit.Assert.assertFalse(editor.getResponse().getContentAsString().contains("revoked"));
+			org.junit.Assert.assertTrue(streamed(carolsList, "boards").contains("\"type\":\"boards\""));
+			assertEquals("only bob's page is left", 1, events.openStreams(LiveEvents.board(BOARD)));
+
+			mvc.perform(as("alice", delete("/boards/board")).param("id", "7"));
+
+			org.junit.Assert.assertTrue(streamed(editor, "deleted").contains("\"type\":\"deleted\""));
+			assertEquals(0, events.openStreams(LiveEvents.board(BOARD)));
+		} finally {
+			events.stop();
+		}
 	}
 }

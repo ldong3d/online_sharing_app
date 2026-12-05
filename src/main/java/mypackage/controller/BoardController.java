@@ -6,6 +6,10 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,12 +36,21 @@ import mypackage.model.Board.Role;
 import mypackage.model.BoardForm;
 
 /**
- * Project boards: Kanban columns of cards, with the board's own text and number
- * properties (static/views/boards.html lists them, static/views/board.html shows one).
+ * Project boards: Kanban columns of cards, with the board's own text, number, user and
+ * date properties (static/views/boards.html lists them, static/views/board.html shows one).
+ * A user property is set to one of the board's members: its owner or someone it is shared
+ * with (to view or to edit).
  * <p>
  * Who may do what is checked on every request: the owner does everything; a user it is
  * shared with "can edit" adds, changes, moves and deletes cards; "can view" only looks.
  * Every change answers with the whole board as it now is: {"board": {...}}.
+ * <p>
+ * Live updates (LiveEvents): a board page listens on /boards/events?board=, and every
+ * change is pushed to everyone viewing the board: {"type":"board","board":{...},"client"}
+ * (the whole board, without the reader's role), "access" when its sharing changed (look
+ * again: your role or the members may differ), "revoked" to the user it is no longer
+ * shared with, "deleted" when the owner deleted it. The boards list listens on
+ * /boards/events and gets {"type":"boards"} when it should look again.
  */
 @Controller
 public class BoardController {
@@ -64,6 +77,9 @@ public class BoardController {
 	@Autowired
 	@Qualifier("authDataSource")
 	private DataSource authDs;
+
+	@Autowired(required = false)
+	private LiveEvents events;
 
 	// ------------------------------------------------------------------ pages
 
@@ -113,6 +129,24 @@ public class BoardController {
 		}
 	}
 
+	/** Live updates of a board (?board=, for anyone who may view it), or of your list of boards (no board). */
+	@RequestMapping(value = "/boards/events", method = RequestMethod.GET, produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+	@ResponseBody // also when the stream ends: no page to show
+	public Object events(@RequestParam(value = "board", required = false) Long boardId, HttpServletRequest request)
+			throws SQLException {
+		String me = request.getRemoteUser();
+		if (events == null) {
+			return ResponseEntity.notFound().build();
+		}
+		if (boardId == null) {
+			return events.subscribe(LiveEvents.boardsOf(me), me);
+		}
+		if (store.role(boardId, me) == null) {
+			return ResponseEntity.notFound().build(); // the page's EventSource gives up
+		}
+		return events.subscribe(LiveEvents.board(boardId), me);
+	}
+
 	@RequestMapping(value = "/boards/board", method = RequestMethod.POST, consumes = MediaType.APPLICATION_JSON_VALUE,
 			produces = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseBody
@@ -123,7 +157,10 @@ public class BoardController {
 			return respond(HttpStatus.BAD_REQUEST, error(problem));
 		}
 		try {
-			return boardResponse(HttpStatus.CREATED, store.create(request.getRemoteUser(), title), Role.OWNER);
+			ResponseEntity<Map<String, Object>> created = boardResponse(HttpStatus.CREATED, store.create(request.getRemoteUser(), title),
+					Role.OWNER);
+			listsChanged(List.of(request.getRemoteUser()));
+			return created;
 		} catch (SQLException e) {
 			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not create the board"));
 		}
@@ -141,6 +178,7 @@ public class BoardController {
 				return respond(HttpStatus.BAD_REQUEST, error(problem));
 			}
 			store.rename(board.getId(), title);
+			listsChanged(members(board));
 			return null;
 		});
 	}
@@ -151,6 +189,10 @@ public class BoardController {
 			HttpServletRequest request) {
 		return change(id, request, true, board -> {
 			store.delete(board.getId());
+			if (events != null) {
+				events.close(LiveEvents.board(board.getId()), event("deleted"));
+			}
+			listsChanged(members(board));
 			Map<String, Object> body = new LinkedHashMap<String, Object>();
 			body.put("deleted", board.getId());
 			return respond(HttpStatus.OK, body);
@@ -235,8 +277,8 @@ public class BoardController {
 		return change(boardId, request, true, board -> {
 			String name = trim(form.getName());
 			String problem = checkName(name, "property", MAX_NAME);
-			if (problem == null && !Board.TEXT.equals(form.getKind()) && !Board.NUMBER.equals(form.getKind())) {
-				problem = "A property is either text or a number";
+			if (problem == null && !Board.isKind(form.getKind())) {
+				problem = "A property is text, a number, a user or a date";
 			}
 			if (problem == null && sameName(board, name, -1)) {
 				problem = "This board already has a property called " + name;
@@ -308,12 +350,13 @@ public class BoardController {
 			}
 			Map<Long, Object> values = new LinkedHashMap<Long, Object>();
 			if (problem == null) {
-				problem = readValues(board, form.getValues(), values);
+				problem = readValues(board, null, form.getValues(), values);
 			}
 			if (problem != null) {
 				return respond(HttpStatus.BAD_REQUEST, error(problem));
 			}
 			store.addCard(board.getId(), form.getColumnId(), title, values);
+			listsChanged(List.of(board.getOwner())); // its card count
 			return null;
 		});
 	}
@@ -336,7 +379,7 @@ public class BoardController {
 			String problem = title == null ? null : checkName(title, "card", MAX_TITLE);
 			Map<Long, Object> values = form.getValues() == null ? null : new LinkedHashMap<Long, Object>();
 			if (problem == null && values != null) {
-				problem = readValues(board, form.getValues(), values);
+				problem = readValues(board, board.card(cardId), form.getValues(), values);
 			}
 			if (problem != null) {
 				return respond(HttpStatus.BAD_REQUEST, error(problem));
@@ -355,6 +398,7 @@ public class BoardController {
 				return respond(HttpStatus.NOT_FOUND, error("This card does not exist"));
 			}
 			store.deleteCard(board.getId(), cardId);
+			listsChanged(List.of(board.getOwner()));
 			return null;
 		});
 	}
@@ -391,6 +435,8 @@ public class BoardController {
 				return respond(HttpStatus.NOT_FOUND, error("There is no user called " + user));
 			}
 			store.grant(board.getId(), user, Boolean.TRUE.equals(form.getCanEdit()));
+			accessChanged(board.getId());
+			listsChanged(List.of(user));
 			return success();
 		});
 	}
@@ -405,6 +451,11 @@ public class BoardController {
 				return respond(HttpStatus.BAD_REQUEST, error("Invalid request"));
 			}
 			store.revoke(board.getId(), form.getUser());
+			if (events != null) {
+				events.drop(LiveEvents.board(board.getId()), form.getUser(), event("revoked")); // their open pages are told, then closed
+			}
+			accessChanged(board.getId());
+			listsChanged(List.of(form.getUser()));
 			return success();
 		});
 	}
@@ -432,9 +483,70 @@ public class BoardController {
 				return respond(HttpStatus.NOT_FOUND, error(NO_BOARD));
 			}
 			ResponseEntity<Map<String, Object>> answer = change.apply(board);
-			return answer != null ? answer : boardResponse(HttpStatus.OK, boardId, role);
+			if (answer != null) {
+				return answer;
+			}
+			boardChanged(boardId, request);
+			return boardResponse(HttpStatus.OK, boardId, role);
 		} catch (SQLException e) {
 			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not save the board"));
+		}
+	}
+
+	// ------------------------------------------------------------------ live updates
+
+	private static Map<String, Object> event(String type) {
+		Map<String, Object> event = new LinkedHashMap<String, Object>();
+		event.put("type", type);
+		return event;
+	}
+
+	/** Pushes the board as it now is to everyone viewing it ("client": the page that changed it). */
+	private void boardChanged(long boardId, HttpServletRequest request) throws SQLException {
+		if (events == null) {
+			return;
+		}
+		Board board = store.load(boardId); // its own copy: it is sent later, from another thread
+		if (board == null) {
+			return;
+		}
+		named(board);
+		Map<String, Object> event = event("board");
+		event.put("board", board);
+		if (request.getHeader("X-Client-Id") != null) {
+			event.put("client", request.getHeader("X-Client-Id"));
+		}
+		events.publish(LiveEvents.board(boardId), event);
+	}
+
+	private void accessChanged(long boardId) {
+		if (events != null) {
+			events.publish(LiveEvents.board(boardId), event("access"));
+		}
+	}
+
+	/** These users' lists of boards should look again. */
+	private void listsChanged(Collection<String> users) {
+		if (events != null) {
+			for (String user : users) {
+				events.publish(LiveEvents.boardsOf(user), event("boards"));
+			}
+		}
+	}
+
+	private static List<String> members(Board board) {
+		List<String> users = new ArrayList<String>();
+		for (Board.Member member : board.getMembers()) {
+			users.add(member.getUser());
+		}
+		return users;
+	}
+
+	/** Fills in the names of the owner and the members. */
+	private void named(Board board) {
+		board.setOwnerName(ownerName(board.getOwner()));
+		for (Board.Member member : board.getMembers()) {
+			member.setName(member.getUser().equals(board.getOwner()) ? board.getOwnerName() : ownerName(member.getUser()));
 		}
 	}
 
@@ -444,7 +556,7 @@ public class BoardController {
 			return respond(HttpStatus.NOT_FOUND, error(NO_BOARD));
 		}
 		board.setRole(role);
-		board.setOwnerName(ownerName(board.getOwner()));
+		named(board);
 		Map<String, Object> body = new LinkedHashMap<String, Object>();
 		body.put("board", board);
 		return respond(status, body);
@@ -453,8 +565,11 @@ public class BoardController {
 	/**
 	 * Checks the values against the board's properties and puts them, ready to store, in
 	 * out (property id -> String, BigDecimal, or null to clear). Returns a problem, or null.
+	 * A user must be a member of the board, unless the card (current, null for a new
+	 * card) already has them: someone the board is no longer shared with stays assigned
+	 * until it is changed.
 	 */
-	static String readValues(Board board, Map<String, String> values, Map<Long, Object> out) {
+	static String readValues(Board board, Board.Card current, Map<String, String> values, Map<Long, Object> out) {
 		if (values == null) {
 			return null;
 		}
@@ -469,6 +584,24 @@ public class BoardController {
 				return "This property does not exist";
 			}
 			String raw = value.getValue() == null ? "" : value.getValue();
+			if (Board.USER.equals(property.getKind())) {
+				String user = raw.trim();
+				boolean kept = current != null && user.equals(current.value(property.getId()));
+				if (!user.isEmpty() && !kept && !board.isMember(user)) {
+					return property.getName() + " must be someone this board is shared with";
+				}
+				out.put(property.getId(), user.isEmpty() ? null : user);
+				continue;
+			}
+			if (Board.DATE.equals(property.getKind())) {
+				String day = raw.trim();
+				try {
+					out.put(property.getId(), day.isEmpty() ? null : LocalDate.parse(day).toString());
+				} catch (DateTimeParseException e) {
+					return property.getName() + " must be a date (yyyy-mm-dd)";
+				}
+				continue;
+			}
 			if (!property.isNumber()) {
 				if (raw.length() > MAX_TEXT) {
 					return property.getName() + " can be at most " + MAX_TEXT + " characters";

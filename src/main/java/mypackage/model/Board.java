@@ -8,7 +8,9 @@ import java.util.Map;
 
 /**
  * A project board as the board page gets it (/boards/board): Kanban columns, the board's
- * own properties (each "text" or "number"), and the cards with their property values.
+ * own properties (each "text", "number", "user" or "date"), the cards with their property
+ * values, and the board's members (its owner and everyone it is shared with), who are the
+ * users a "user" property can be set to.
  */
 public class Board {
 
@@ -28,6 +30,14 @@ public class Board {
 
 	public static final String TEXT = "text";
 	public static final String NUMBER = "number";
+	/** a member of the board, kept as their login name */
+	public static final String USER = "user";
+	/** a day, kept as "yyyy-MM-dd" */
+	public static final String DATE = "date";
+
+	public static boolean isKind(String kind) {
+		return TEXT.equals(kind) || NUMBER.equals(kind) || USER.equals(kind) || DATE.equals(kind);
+	}
 
 	private long id;
 	private String title;
@@ -38,6 +48,29 @@ public class Board {
 	private List<Column> columns = new ArrayList<Column>();
 	private List<Property> properties = new ArrayList<Property>();
 	private List<Card> cards = new ArrayList<Card>();
+	private List<Member> members = new ArrayList<Member>();
+
+	/** Someone with access to the board: user (login name) and name (to show). */
+	public static class Member {
+		private String user;
+		private String name;
+
+		public Member(String user) {
+			this.user = user;
+		}
+
+		public String getUser() {
+			return user;
+		}
+
+		public String getName() {
+			return name;
+		}
+
+		public void setName(String name) {
+			this.name = name;
+		}
+	}
 
 	public static class Column {
 		private long id;
@@ -188,6 +221,20 @@ public class Board {
 
 	public List<Card> getCards() {
 		return cards;
+	}
+
+	/** The owner first, then everyone the board is shared with. */
+	public List<Member> getMembers() {
+		return members;
+	}
+
+	public boolean isMember(String user) {
+		for (Member member : members) {
+			if (member.getUser().equals(user)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public Property property(long propertyId) {

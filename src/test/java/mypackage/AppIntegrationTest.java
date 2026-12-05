@@ -467,6 +467,104 @@ class AppIntegrationTest {
 	}
 
 	@Test
+	@SuppressWarnings("unchecked")
+	void boardCardsAreAssignedToMembersWithADueDate() throws Exception {
+		String editor = me + "-assigner";
+		String viewer = me + "-assignee";
+		String stranger = me + "-outsider";
+		createUser(me);
+		createUser(editor);
+		createUser(viewer);
+		createUser(stranger);
+		Map<String, Object> board = (Map<String, Object>) json(send(post("/boards/board"), "{\"title\":\"Team\"}")).get("board");
+		String id = "" + ((Number) board.get("id")).longValue();
+		long todo = ((Number) ((List<Map<String, Object>>) board.get("columns")).get(0).get("id")).longValue();
+		send(post("/boards/property").param("board", id), "{\"name\":\"Assignee\",\"kind\":\"user\"}");
+		board = (Map<String, Object>) json(send(post("/boards/property").param("board", id), "{\"name\":\"Due\",\"kind\":\"date\"}")).get("board");
+		List<Map<String, Object>> properties = (List<Map<String, Object>>) board.get("properties");
+		assertThat(properties).extracting(p -> p.get("kind")).containsExactly("user", "date");
+		String assignee = "" + ((Number) properties.get(0).get("id")).longValue();
+		String due = "" + ((Number) properties.get(1).get("id")).longValue();
+		send(post("/boards/grant").param("board", id), "{\"user\":\"" + editor + "\",\"canEdit\":true}");
+		send(post("/boards/grant").param("board", id), "{\"user\":\"" + viewer + "\"}");
+
+		// the editor adds a card for the viewer (a member, even though they can only view)
+		MvcResult added = mvc.perform(post("/boards/card").param("board", id).with(as(editor)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"columnId\":" + todo + ",\"title\":\"Review\",\"values\":{\"" + assignee + "\":\"" + viewer + "\",\"" + due
+						+ "\":\"2026-12-20\"}}")).andReturn();
+		assertThat(added.getResponse().getStatus()).isEqualTo(200);
+		board = (Map<String, Object>) json(added).get("board");
+		assertThat((List<Map<String, Object>>) board.get("members")).extracting(m -> m.get("user")).containsExactly(me, viewer, editor); // owner, then the others by name
+		Map<String, Object> card = ((List<Map<String, Object>>) board.get("cards")).get(0);
+		assertThat((Map<String, Object>) card.get("values")).containsEntry(assignee, viewer).containsEntry(due, "2026-12-20");
+
+		// not to someone without access, and not a made-up date
+		MvcResult outsider = mvc.perform(post("/boards/card").param("board", id).with(as(editor)).with(csrf())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"columnId\":" + todo + ",\"title\":\"x\",\"values\":{\"" + assignee
+						+ "\":\"" + stranger + "\"}}")).andReturn();
+		assertThat(outsider.getResponse().getStatus()).isEqualTo(400);
+		assertThat(send(post("/boards/card").param("board", id), "{\"columnId\":" + todo + ",\"title\":\"x\",\"values\":{\"" + due
+				+ "\":\"2026-02-30\"}}").getResponse().getStatus()).isEqualTo(400);
+
+		// once the viewer loses access they are no longer a member, but stay on the card until it is changed
+		send(post("/boards/revoke").param("board", id), "{\"user\":\"" + viewer + "\"}");
+		String cardId = "" + ((Number) card.get("id")).longValue();
+		MvcResult kept = mvc.perform(put("/boards/card").param("board", id).param("card", cardId).with(loggedIn()).with(csrf())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Review now\",\"values\":{\"" + assignee + "\":\"" + viewer
+						+ "\"}}")).andReturn();
+		assertThat(kept.getResponse().getStatus()).isEqualTo(200);
+		board = (Map<String, Object>) json(kept).get("board");
+		assertThat((List<Map<String, Object>>) board.get("members")).extracting(m -> m.get("user")).containsExactly(me, editor);
+		assertThat((Map<String, Object>) ((List<Map<String, Object>>) board.get("cards")).get(0).get("values")).containsEntry(assignee, viewer);
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void everyoneViewingABoardSeesItsChangesLive() throws Exception {
+		String editor = me + "-liveeditor";
+		String viewer = me + "-liveviewer";
+		String stranger = me + "-livestranger";
+		createUser(me);
+		createUser(editor);
+		createUser(viewer);
+		createUser(stranger);
+		Map<String, Object> board = (Map<String, Object>) json(send(post("/boards/board"), "{\"title\":\"Live board\"}")).get("board");
+		String id = "" + ((Number) board.get("id")).longValue();
+		long todo = ((Number) ((List<Map<String, Object>>) board.get("columns")).get(0).get("id")).longValue();
+		send(post("/boards/grant").param("board", id), "{\"user\":\"" + editor + "\",\"canEdit\":true}");
+
+		// the viewer's list hears about the board being shared with them
+		MvcResult viewersList = mvc.perform(get("/boards/events").with(as(viewer))).andReturn();
+		send(post("/boards/grant").param("board", id), "{\"user\":\"" + viewer + "\"}");
+		assertThat(streamed(viewersList, "boards")).contains("\"type\":\"boards\"");
+
+		assertThat(status(get("/boards/events").param("board", id).with(as(stranger)))).isEqualTo(404);
+		MvcResult viewerStream = mvc.perform(get("/boards/events").param("board", id).with(as(viewer))).andReturn();
+		MvcResult ownerStream = mvc.perform(get("/boards/events").param("board", id).with(loggedIn())).andReturn();
+		assertThat(viewerStream.getResponse().getContentType()).startsWith("text/event-stream");
+
+		// the editor adds a card: the viewer and the owner see it at once, with the editor's page id
+		mvc.perform(post("/boards/card").param("board", id).with(as(editor)).with(csrf()).header("X-Client-Id", "editor-tab")
+				.contentType(MediaType.APPLICATION_JSON).content("{\"columnId\":" + todo + ",\"title\":\"Live card\"}")).andReturn();
+		assertThat(streamed(viewerStream, "Live card")).contains("\"type\":\"board\"").contains("\"title\":\"Live card\"")
+				.contains("\"client\":\"editor-tab\"").doesNotContain("\"role\"");
+		assertThat(streamed(ownerStream, "Live card")).contains("\"title\":\"Live card\"");
+
+		// the viewer loses access: told, and their stream ends; nothing more reaches them
+		send(post("/boards/revoke").param("board", id), "{\"user\":\"" + viewer + "\"}");
+		assertThat(streamed(viewerStream, "revoked")).contains("\"type\":\"revoked\"");
+		assertThat(streamed(ownerStream, "access")).contains("\"type\":\"access\"");
+		send(post("/boards/card").param("board", id), "{\"columnId\":" + todo + ",\"title\":\"Secret card\"}");
+		assertThat(streamed(ownerStream, "Secret card")).contains("Secret card");
+		assertThat(viewerStream.getResponse().getContentAsString()).doesNotContain("Secret card");
+
+		// the owner deletes the board: the editor's page is told
+		MvcResult editorStream = mvc.perform(get("/boards/events").param("board", id).with(as(editor))).andReturn();
+		mvc.perform(delete("/boards/board").param("id", id).with(loggedIn()).with(csrf())).andReturn();
+		assertThat(streamed(editorStream, "deleted")).contains("\"type\":\"deleted\"");
+	}
+
+	@Test
 	void boardPagesNeedLogin() throws Exception {
 		assertThat(status(get("/boards.do"))).isEqualTo(302);
 		assertThat(status(get("/board.do").param("id", "1"))).isEqualTo(302);

@@ -489,12 +489,12 @@ public class BlogControllerTest {
 
 	@Test
 	public void savesReturnTheStoredPostAndReachOpenPages() throws Exception {
-		BlogEvents events = new BlogEvents();
+		LiveEvents events = new LiveEvents();
 		ReflectionTestUtils.setField(controller, "events", events);
 		try {
 			MvcResult stream = mvc.perform(as(get("/blog/events"))).andReturn();
 			assertTrue(stream.getRequest().isAsyncStarted());
-			assertEquals(1, events.openStreams("alice"));
+			assertEquals(1, events.openStreams(LiveEvents.blog("alice")));
 			assertTrue(streamed(stream, "event:ready").contains("event:ready"));
 
 			// the title is free, then the saved post is read back
@@ -518,23 +518,23 @@ public class BlogControllerTest {
 
 	@Test
 	public void onlyReadersOfTheBlogGetItsStreamAndStoppingTheShareEndsIt() throws Exception {
-		BlogEvents events = new BlogEvents();
+		LiveEvents events = new LiveEvents();
 		ReflectionTestUtils.setField(controller, "events", events);
 		try {
 			MvcResult refused = mvc.perform(asUser(get("/blog/events").param("owner", "alice"), "carol")).andReturn();
 			assertEquals(404, refused.getResponse().getStatus());
 			assertFalse(refused.getRequest().isAsyncStarted());
-			assertEquals(0, events.openStreams("alice"));
+			assertEquals(0, events.openStreams(LiveEvents.blog("alice")));
 
 			when(grantExists.executeQuery()).thenReturn(resultSet(row("1", 1)));
 			MvcResult reader = mvc.perform(asUser(get("/blog/events").param("owner", "alice"), "bob")).andReturn();
 			mvc.perform(as(get("/blog/events")));
 			assertTrue(reader.getRequest().isAsyncStarted());
-			assertEquals(2, events.openStreams("alice"));
+			assertEquals(2, events.openStreams(LiveEvents.blog("alice")));
 
 			mvc.perform(json(post("/blog/revoke"), "{\"user\":\"bob\"}"));
 
-			assertEquals("bob's page is closed, alice's own stays", 1, events.openStreams("alice"));
+			assertEquals("bob's page is closed, alice's own stays", 1, events.openStreams(LiveEvents.blog("alice")));
 		} finally {
 			events.stop();
 		}

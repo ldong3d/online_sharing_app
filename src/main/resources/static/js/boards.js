@@ -1,13 +1,15 @@
 /*
  * Project boards list (static/views/boards.html): your boards, and the boards other
  * users shared with you, from /boards/list. A new board opens straight away.
+ * The list follows live updates (/boards/events): boards shared with you, renamed or
+ * deleted appear as it happens.
  */
 (function (angular) {
 	'use strict';
 
 	angular.module('boardsApp', ['oldwebapp.common'])
 
-		.controller('BoardsController', ['$http', '$window', 'dialog', function ($http, $window, dialog) {
+		.controller('BoardsController', ['$http', '$window', '$scope', 'dialog', 'liveEvents', function ($http, $window, $scope, dialog, liveEvents) {
 			var list = this;
 
 			list.mine = [];
@@ -65,6 +67,16 @@
 						});
 					});
 			};
+
+			var live = liveEvents('/oldwebapp/boards/events', {
+				post: load,
+				ready: function (firstTime) {
+					if (!firstTime) {
+						load(); // reconnected: catch up
+					}
+				}
+			});
+			$scope.$on('$destroy', live.close);
 
 			load();
 		}]);

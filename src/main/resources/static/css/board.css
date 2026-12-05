@@ -225,3 +225,21 @@
 	width: 90%;
 	margin: 4px 10px;
 }
+.cardfields select.user {
+	width: 256px;
+}
+.cardfields input.date {
+	width: 150px;
+}
+
+/* a card someone else just changed */
+.kanban .card {
+	transition: background-color 1.5s;
+}
+.kanban .card.updated {
+	background-color: #fff8d6;
+	transition: none;
+}
+#header .live {
+	margin-left: 12px;
+}

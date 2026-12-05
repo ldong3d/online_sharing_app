@@ -15,7 +15,8 @@
 <div id="page" class="board">
 	<div id="header">
 		<p class="pagetitle">{{view.board.title || 'Project Board'}}
-			<span class="boardowner" ng-if="view.board && !view.isOwner">{{view.board.ownerName}}'s board &middot; you can {{view.canEdit ? 'edit the cards' : 'view it'}}</span></p>
+			<span class="boardowner" ng-if="view.board && !view.isOwner">{{view.board.ownerName}}'s board &middot; you can {{view.canEdit ? 'edit the cards' : 'view it'}}</span>
+			<span class="live" ng-if="view.board" ng-class="{on: view.live.connected}" title="Changes made by others appear here as they happen">{{view.live.connected ? 'Live' : 'Not live'}}</span></p>
 	</div>
 
 	<div class="menu">
@@ -49,7 +50,7 @@
 			</div>
 			<div class="cards">
 				<div class="card" ng-repeat="item in entry.cards track by item.card.id" card-drag="{{item.card.id}}" drag-enabled="view.canEdit"
-					ng-click="view.openCard(item)">
+					ng-class="{updated: view.flash[item.card.id]}" ng-click="view.openCard(item)">
 					<div class="cardtitle">{{item.card.title}}</div>
 					<div class="prop" ng-repeat="line in item.lines" ng-class="line.kind"><span class="propname">{{line.name}}:</span> {{line.value}}</div>
 				</div>
@@ -71,10 +72,18 @@
 			<table class="cardfields">
 				<tr><td class="label">Title</td><td><input type="text" class="cardtitleinput" ng-model="view.cardDialog.title" ng-readonly="!view.canEdit" maxlength="255"></td></tr>
 				<tr><td class="label">Column</td><td><select class="cardcolumn" ng-model="view.cardDialog.columnId" ng-options="c.id as c.name for c in view.board.columns" ng-disabled="!view.canEdit"></select></td></tr>
-				<tr ng-repeat="p in view.board.properties">
+				<tr ng-repeat="p in view.board.properties" ng-switch="p.kind">
 					<td class="label">{{p.name}}</td>
-					<td><input type="text" class="propinput" ng-class="p.kind" ng-model="view.cardDialog.values[p.id]" ng-readonly="!view.canEdit"
-						ng-attr-inputmode="{{p.kind === 'number' ? 'decimal' : 'text'}}"> <span class="kind">{{p.kind}}</span></td>
+					<td ng-switch-when="user">
+						<select class="propinput user" ng-model="view.cardDialog.values[p.id]" ng-disabled="!view.canEdit"
+							ng-options="m.user as m.name for m in view.cardDialog.people"><option value="">(nobody)</option></select>
+						<span class="kind">user</span></td>
+					<td ng-switch-when="date">
+						<input type="date" class="propinput date" ng-model="view.cardDialog.values[p.id]" ng-readonly="!view.canEdit">
+						<span class="kind">date</span></td>
+					<td ng-switch-default>
+						<input type="text" class="propinput" ng-class="p.kind" ng-model="view.cardDialog.values[p.id]" ng-readonly="!view.canEdit"
+							ng-attr-inputmode="{{p.kind === 'number' ? 'decimal' : 'text'}}"> <span class="kind">{{p.kind}}</span></td>
 				</tr>
 			</table>
 			<p class="formerror" ng-if="view.cardDialog.error">{{view.cardDialog.error}}</p>
@@ -92,7 +101,7 @@
 	<div class="dialog propdialog" role="dialog">
 		<p>Properties every card on this board has:</p>
 		<ul class="proplist">
-			<li class="none" ng-if="!view.board.properties.length">None yet. Add one below, e.g. Owner (text) or Hours (number).</li>
+			<li class="none" ng-if="!view.board.properties.length">None yet. Add one below, e.g. Assignee (user), Due (date), Notes (text) or Hours (number).</li>
 			<li ng-repeat="p in view.board.properties">
 				<input type="text" ng-model="view.propDialog.names[p.id]" maxlength="100"> <span class="kind">{{p.kind}}</span>
 				<button type="button" class="renameprop" ng-click="view.renameProperty(p)" ng-disabled="view.propDialog.names[p.id] === p.name">Rename</button>
@@ -101,7 +110,7 @@
 		</ul>
 		<form class="addprop" ng-submit="view.addProperty()">
 			<input type="text" ng-model="view.propDialog.name" placeholder="New property" maxlength="100">
-			<select ng-model="view.propDialog.kind"><option value="text">Text</option><option value="number">Number</option></select>
+			<select ng-model="view.propDialog.kind"><option value="text">Text</option><option value="number">Number</option><option value="user">User</option><option value="date">Date</option></select>
 			<button type="submit">Add</button>
 		</form>
 		<p class="formerror" ng-if="view.propDialog.error">{{view.propDialog.error}}</p>

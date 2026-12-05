@@ -99,6 +99,20 @@ public class BoardStoreTest {
 	}
 
 	@Test
+	public void userAndDateValuesAreKeptAsText() throws Exception {
+		long id = store.create("alice", "Website");
+		long assignee = store.addProperty(id, "Assignee", Board.USER);
+		long due = store.addProperty(id, "Due", Board.DATE);
+		long card = store.addCard(id, store.load(id).getColumns().get(0).getId(), "Design", values(assignee, "bob", due, "2026-12-20"));
+
+		Board board = store.load(id);
+		assertEquals(Board.USER, board.getProperties().get(0).getKind());
+		assertEquals(Board.DATE, board.getProperties().get(1).getKind());
+		assertEquals("bob", board.card(card).value(assignee));
+		assertEquals("2026-12-20", board.card(card).value(due));
+	}
+
+	@Test
 	public void cardsMoveBetweenColumnsAndWithinOne() throws Exception {
 		long id = store.create("alice", "Website");
 		Board board = store.load(id);
@@ -186,6 +200,8 @@ public class BoardStoreTest {
 
 		store.grant(id, "bob", true);
 		store.grant(id, "carol", false);
+		assertEquals(List.of("alice", "bob", "carol"),
+				store.load(id).getMembers().stream().map(Board.Member::getUser).collect(Collectors.toList()));
 		assertEquals(Role.EDITOR, store.role(id, "bob"));
 		assertEquals(Role.VIEWER, store.role(id, "carol"));
 		assertEquals(List.of("bob", "carol"), store.grants(id).stream().map(g -> g.get("user")).collect(Collectors.toList()));
@@ -200,6 +216,8 @@ public class BoardStoreTest {
 
 		store.revoke(id, "bob");
 		assertNull(store.role(id, "bob"));
+		assertEquals(List.of("alice", "carol"),
+				store.load(id).getMembers().stream().map(Board.Member::getUser).collect(Collectors.toList()));
 		assertTrue(store.boardsSharedWith("bob").isEmpty());
 	}
 

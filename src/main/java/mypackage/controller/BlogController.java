@@ -75,7 +75,7 @@ public class BlogController {
 
 	/** Pushes saved changes to open blog pages (live updates). */
 	@Autowired(required = false)
-	private BlogEvents events;
+	private LiveEvents events;
 
 	@RequestMapping(value = "/blog.do", method = RequestMethod.GET)
 	public String getBlogPage() {
@@ -285,7 +285,7 @@ public class BlogController {
 		if (user == null || events == null) {
 			return ResponseEntity.notFound().build(); // the page's EventSource gives up
 		}
-		return events.subscribe(user, request.getRemoteUser());
+		return events.subscribe(LiveEvents.blog(user), request.getRemoteUser());
 	}
 
 	/**
@@ -321,7 +321,7 @@ public class BlogController {
 			if (client != null) {
 				event.put("client", client);
 			}
-			events.publish(user, event);
+			events.publish(LiveEvents.blog(user), event);
 		}
 		return saved;
 	}
@@ -409,7 +409,7 @@ public class BlogController {
 			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not stop sharing"));
 		}
 		if (events != null) {
-			events.drop(request.getRemoteUser(), form.get("user")); // their open pages stop updating now
+			events.drop(LiveEvents.blog(request.getRemoteUser()), form.get("user")); // their open pages stop updating now
 		}
 		Map<String, Object> body = new LinkedHashMap<String, Object>();
 		body.put("success", true);

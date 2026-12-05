@@ -1,12 +1,18 @@
 /*
  * A project board (static/views/board.html, ?id=N): Kanban columns of cards. Each card
- * has a title and a value for each of the board's properties (text or number); a
+ * has a title and a value for each of the board's properties: text, a number, a user
+ * (one of the board's members: its owner or someone it is shared with) or a date. A
  * column's header adds up its cards' numbers.
  *
  * What you can do depends on your role, which the board tells (BoardController checks it
  * again on every request): the owner does everything; "can edit" adds, changes, moves
  * (drag and drop, or the card's Column) and deletes cards; "can view" only looks.
  * Every change answers with the whole board, which replaces the one shown.
+ *
+ * Live updates (/boards/events?board=): changes made by anyone else viewing the board
+ * appear at once, the cards they touched briefly highlighted; a change to the sharing
+ * makes the page look again (your role may differ); if the board is deleted or no
+ * longer shared with you, the page says so.
  */
 (function (angular) {
 	'use strict';
@@ -21,6 +27,19 @@
 			return a + Math.round(Number(b) * 10000);
 		}, 0);
 		return total / 10000;
+	}
+
+	function pad(n) {
+		return (n < 10 ? '0' : '') + n;
+	}
+
+	/** "2026-12-20" <-> a Date (for input type=date) */
+	function toDate(day) {
+		var parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day || '');
+		return parts ? new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])) : null;
+	}
+	function toDay(date) {
+		return date instanceof Date && !isNaN(date) ? date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) : '';
 	}
 
 	angular.module('boardApp', ['oldwebapp.common'])
@@ -91,8 +110,8 @@
 			};
 		}])
 
-		.controller('BoardController', ['$http', '$location', '$window', '$q', '$scope', 'dialog',
-			function ($http, $location, $window, $q, $scope, dialog) {
+		.controller('BoardController', ['$http', '$location', '$window', '$q', '$scope', '$timeout', 'dialog', 'liveEvents', 'clientId',
+			function ($http, $location, $window, $q, $scope, $timeout, dialog, liveEvents, clientId) {
 				var view = this;
 				var boardId = parseInt($location.search().id, 10);
 
@@ -107,6 +126,26 @@
 				view.propDialog = null;
 				view.shareDialog = null;
 				view.prompt = null;
+				view.flash = {}; // card id -> true: just changed by someone else
+				view.live = { connected: false };
+
+				/** A card's value as shown: a member's name, a date as yyyy/MM/dd. */
+				function shown(property, value) {
+					if (property.kind === 'user') {
+						return view.memberName(value);
+					}
+					if (property.kind === 'date') {
+						return String(value).replace(/-/g, '/');
+					}
+					return String(value);
+				}
+
+				view.memberName = function (user) {
+					var member = (view.board.members || []).filter(function (m) {
+						return m.user === user;
+					})[0];
+					return member ? member.name : user + ' (no longer shared)';
+				};
 
 				function setBoard(board) {
 					view.board = board;
@@ -128,7 +167,7 @@
 										var value = card.values[p.id];
 										return value !== undefined && value !== null && value !== '';
 									}).map(function (p) {
-										return { name: p.name, value: String(card.values[p.id]), kind: p.kind };
+										return { name: p.name, value: shown(p, card.values[p.id]), kind: p.kind };
 									})
 								};
 							}),
@@ -277,18 +316,36 @@
 
 				view.openCard = function (item) {
 					var values = {};
+					// who a user property can be set to: the members, and anyone the card already has
+					var people = (view.board.members || []).map(function (m) {
+						return { user: m.user, name: m.name };
+					});
 					angular.forEach(view.board.properties, function (p) {
 						var value = item.card.values[p.id];
-						values[p.id] = value === undefined || value === null ? '' : String(value);
+						var empty = value === undefined || value === null;
+						if (p.kind === 'date') {
+							values[p.id] = empty ? null : toDate(value);
+						} else {
+							values[p.id] = empty ? '' : String(value);
+						}
+						if (p.kind === 'user' && !empty && !people.some(function (m) { return m.user === value; })) {
+							people.push({ user: value, name: view.memberName(value) });
+						}
 					});
-					view.cardDialog = { card: item.card, title: item.card.title, columnId: item.card.columnId, values: values, error: null };
+					view.cardDialog = { card: item.card, title: item.card.title, columnId: item.card.columnId, values: values,
+						people: people, error: null };
 				};
 				view.saveCard = function () {
 					var d = view.cardDialog;
 					if (!view.canEdit || !d) {
 						return;
 					}
-					var body = { title: d.title, values: d.values };
+					var values = {};
+					angular.forEach(view.board.properties, function (p) {
+						var value = d.values[p.id];
+						values[p.id] = p.kind === 'date' ? toDay(value) : (value === null || value === undefined ? '' : String(value));
+					});
+					var body = { title: d.title, values: values };
 					if (d.columnId !== d.card.columnId) {
 						body.columnId = d.columnId;
 					}
@@ -397,15 +454,78 @@
 					});
 				};
 
-				// someone you share with may have changed the board: look again when you come back to the tab
-				function refresh() {
-					if (view.board && !view.cardDialog && !view.propDialog && !view.prompt) {
-						load();
+				// ---- live updates ----
+
+				function cardState(card) {
+					return JSON.stringify([card.columnId, card.title, card.values]);
+				}
+
+				/** Highlights the cards that are new or changed in board compared with the one shown. */
+				function flashChanges(board) {
+					var before = {};
+					angular.forEach(view.board.cards, function (card) {
+						before[card.id] = cardState(card);
+					});
+					var changed = {};
+					angular.forEach(board.cards, function (card) {
+						if (before[card.id] !== cardState(card)) {
+							changed[card.id] = true;
+						}
+					});
+					view.flash = changed;
+					$timeout(function () {
+						if (view.flash === changed) {
+							view.flash = {};
+						}
+					}, 1500);
+				}
+
+				/** The board went away (deleted, or no longer shared with you). */
+				function gone(message) {
+					view.board = null;
+					view.columns = [];
+					view.isOwner = false;
+					view.canEdit = false;
+					view.cardDialog = view.propDialog = view.shareDialog = view.prompt = null;
+					view.error = message;
+				}
+
+				function onLiveChange(event) {
+					if (event.client === clientId) {
+						return; // our own change: its answer is shown already
+					}
+					if (event.type === 'board' && event.board && view.board) {
+						event.board.role = view.board.role; // the same for us as before
+						flashChanges(event.board);
+						setBoard(event.board);
+						if (view.cardDialog && !view.board.cards.some(function (card) { return card.id === view.cardDialog.card.id; })) {
+							view.cardDialog.error = 'Someone else deleted this card';
+						}
+					} else if (event.type === 'access') {
+						load(); // your role, or the members, may have changed
+					} else if (event.type === 'revoked') {
+						gone('This board is no longer shared with you');
+						live.close();
+					} else if (event.type === 'deleted') {
+						gone('This board has been deleted by its owner');
+						live.close();
 					}
 				}
-				$window.addEventListener('focus', refresh);
+
+				var live = { state: view.live, close: angular.noop };
+				if (boardId) {
+					live = liveEvents('/oldwebapp/boards/events?board=' + boardId, {
+						post: onLiveChange,
+						ready: function (firstTime) {
+							if (!firstTime && view.board) {
+								load(); // reconnected: catch up on anything missed
+							}
+						}
+					});
+					view.live = live.state;
+				}
 				$scope.$on('$destroy', function () {
-					$window.removeEventListener('focus', refresh);
+					live.close();
 				});
 
 				load();

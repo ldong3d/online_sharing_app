@@ -172,6 +172,15 @@ public class BoardStore {
 					board.setOwner(rs.getString("owner_name"));
 					board.setTitle(rs.getString("title"));
 					board.setModifyDate(iso(rs.getTimestamp("modify_date")));
+					board.getMembers().add(new Board.Member(board.getOwner()));
+				}
+			}
+			try (PreparedStatement ps = con.prepareStatement("select shared_with from board_grant where board_id=? order by shared_with")) {
+				ps.setLong(1, boardId);
+				try (ResultSet rs = ps.executeQuery()) {
+					while (rs.next()) {
+						board.getMembers().add(new Board.Member(rs.getString(1)));
+					}
 				}
 			}
 			try (PreparedStatement ps = con.prepareStatement(
@@ -369,7 +378,7 @@ public class BoardStore {
 	// ------------------------------------------------------------------ cards
 
 	/**
-	 * values: property id -> a String (text), a BigDecimal (number) or null (clear),
+	 * values: property id -> a String (text, user, date), a BigDecimal (number) or null (clear),
 	 * already checked against the board's properties.
 	 */
 	public long addCard(final long boardId, final long columnId, final String title, final Map<Long, Object> values)
