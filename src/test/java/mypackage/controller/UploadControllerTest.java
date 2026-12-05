@@ -3,18 +3,22 @@ package mypackage.controller;
 import static mypackage.controller.JdbcMocks.resultSet;
 import static mypackage.controller.JdbcMocks.row;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Map;
 
+import org.junit.After;
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -27,6 +31,7 @@ public class UploadControllerTest {
 	private UploadController controller;
 	private JdbcMocks db;
 	private MockHttpServletRequest request;
+	private final UploadDirFixture uploads = new UploadDirFixture();
 
 	@Before
 	public void setUp() throws SQLException {
@@ -39,6 +44,11 @@ public class UploadControllerTest {
 				row("folder_path", "home", "folder_name", "pics")));
 		request = new MockHttpServletRequest("GET", "/upload");
 		request.setRemoteUser("alice");
+	}
+
+	@After
+	public void removeTestFiles() throws Exception {
+		uploads.cleanUp();
 	}
 
 	private static ArrayList<Map<String, String>> folders(String... pathAndName) {
@@ -180,6 +190,67 @@ public class UploadControllerTest {
 
 		controller.doUploadPost(new byte[] { 1 }, post, response);
 
+		assertEquals(400, response.getStatus());
+		assertEquals("{upload:failed}", response.getContentAsString().trim());
+	}
+
+	@Test
+	public void englishParameterOverridesChineseInSession() throws Exception {
+		request.getSession().setAttribute("lang", "ch");
+		request.addParameter("lang", "en");
+		ExtendedModelMap model = new ExtendedModelMap();
+
+		controller.getUploadPage(request, model);
+
+		assertEquals("en", model.get("lang"));
+		assertEquals("en", request.getSession().getAttribute("lang"));
+		assertTrue(((String) model.get("folderList")).contains(">Root Folder</a>"));
+	}
+
+	@Ignore("Known bug: getUploadPage never closes its connection, statement or result set, so every visit "
+			+ "to the upload page leaks a database connection. Remove @Ignore once they are closed.")
+	@Test
+	public void uploadPageClosesItsConnection() throws Exception {
+		controller.getUploadPage(request, new ExtendedModelMap());
+
+		verify(db.connection).close();
+	}
+
+	private MockHttpServletRequest bigUpload() {
+		MockHttpServletRequest post = new MockHttpServletRequest("POST", "/upload");
+		post.setRemoteUser(uploads.user);
+		post.addParameter("folderpath", "home");
+		post.addHeader("X-File-Name", "big.bin");
+		return post;
+	}
+
+	@Test
+	public void uploadsOf20MbAndOverGoToDiskAndOnlyThePathIsStored() throws Exception {
+		byte[] data = new byte[20000000];
+		data[0] = 42;
+		data[data.length - 1] = 7;
+		MockHttpServletResponse response = new MockHttpServletResponse();
+
+		controller.doUploadPost(data, bigUpload(), response);
+
+		File onDisk = uploads.file("home", "big.bin");
+		assertTrue(onDisk.isFile());
+		assertEquals(20000000L, onDisk.length());
+		verify(db.preparedStatement).setString(1, onDisk.getPath());
+		verify(db.preparedStatement).execute();
+		verify(db.connection).commit();
+		assertEquals(200, response.getStatus());
+		assertEquals("{success:true}", response.getContentAsString().trim());
+	}
+
+	@Test
+	public void bigUploadIsRemovedFromDiskWhenTheDatabaseFails() throws Exception {
+		when(db.connection.prepareStatement(anyString())).thenThrow(new SQLException("duplicate"));
+		MockHttpServletResponse response = new MockHttpServletResponse();
+
+		controller.doUploadPost(new byte[20000000], bigUpload(), response);
+
+		assertFalse(uploads.file("home", "big.bin").exists());
 		assertEquals(400, response.getStatus());
 		assertEquals("{upload:failed}", response.getContentAsString().trim());
 	}

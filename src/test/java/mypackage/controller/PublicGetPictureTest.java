@@ -3,9 +3,13 @@ package mypackage.controller;
 import static mypackage.controller.JdbcMocks.resultSet;
 import static mypackage.controller.JdbcMocks.row;
 import static mypackage.controller.PictureControllerTest.decode;
+import static mypackage.controller.PictureControllerTest.isBlue;
+import static mypackage.controller.PictureControllerTest.isRed;
 import static mypackage.controller.PictureControllerTest.jpeg;
+import static mypackage.controller.PictureControllerTest.leftRedRightBlue;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -63,13 +67,15 @@ public class PublicGetPictureTest {
 		request.addParameter("size", "small");
 		when(db.statement.executeQuery(anyString()))
 				.thenReturn(resultSet(row("file_small", null)))
-				.thenReturn(resultSet(row("file", jpeg(600, 400))));
+				.thenReturn(resultSet(row("file", leftRedRightBlue(600, 400))));
 
 		new PublicGetPicture().doGet(request, response);
 
 		BufferedImage served = decode(response.getContentAsByteArray());
 		assertEquals(150, served.getWidth());
 		assertEquals(100, served.getHeight());
+		assertTrue(isRed(served, 20, 50));
+		assertTrue(isBlue(served, 130, 50));
 		verify(db.connection).prepareStatement("UPDATE user_file SET file_small = ? WHERE user_name=\"alice\""
 				+ " and folder_path=\"home/shared\"and file_name=\"cat.jpg\"");
 		verify(db.preparedStatement).execute();
@@ -82,13 +88,15 @@ public class PublicGetPictureTest {
 		request.addParameter("size", "small");
 		when(db.statement.executeQuery(anyString()))
 				.thenReturn(resultSet(row("file_small", null)))
-				.thenReturn(resultSet(row("file", jpeg(224, 448))));
+				.thenReturn(resultSet(row("file", leftRedRightBlue(224, 448))));
 
 		new PublicGetPicture().doGet(request, response);
 
 		BufferedImage served = decode(response.getContentAsByteArray());
 		assertEquals(112, served.getHeight());
 		assertEquals(56, served.getWidth());
+		assertTrue(isRed(served, 10, 56));
+		assertTrue(isBlue(served, 46, 56));
 	}
 
 	@Test

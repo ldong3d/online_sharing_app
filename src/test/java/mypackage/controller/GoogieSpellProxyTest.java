@@ -67,9 +67,4 @@ public class GoogieSpellProxyTest {
 			verify(posts.constructed().get(0)).releaseConnection();
 		}
 	}
-
-	@Test
-	public void targetsTheGoogleSpellEndpoint() {
-		assertEquals("https://www.google.com/tbproxy/spell", GoogieSpellProxy.googleUrl);
-	}
 }

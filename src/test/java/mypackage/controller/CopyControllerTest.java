@@ -24,10 +24,23 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 public class CopyControllerTest {
 
+	/** Random, so the file-copy/move code can never find real files under c:/mywebdb/upload. */
+	private static final String USER = "unittest-" + java.util.UUID.randomUUID();
+
 	private CopyController controller;
 	private JdbcMocks db;
 	private MockHttpServletRequest request;
 	private MockHttpServletResponse response;
+
+
+	/** The "is it already in the destination folder?" queries; they must look in the destination. */
+	private static String fileCheck(String file) {
+		return "select file_size,file_name from user_file where user_name=\"" + USER + "\" and folder_path=\"home/backup\"and file_name=\"" + file + "\"";
+	}
+
+	private static String folderCheck(String folder) {
+		return "select folder_name from user_folder where user_name=\"" + USER + "\" and folder_path=\"home/backup\"and folder_name=\"" + folder + "\"";
+	}
 
 	@Before
 	public void setUp() throws SQLException {
@@ -36,7 +49,7 @@ public class CopyControllerTest {
 		ReflectionTestUtils.setField(controller, "ds", db.dataSource);
 		when(db.statement.executeQuery(anyString())).thenReturn(emptyResultSet());
 		request = new MockHttpServletRequest("GET", "/copy.do");
-		request.setRemoteUser("alice");
+		request.setRemoteUser(USER);
 		request.addParameter("folderpath", "home");
 		request.addParameter("destfolder", "home/backup");
 		response = new MockHttpServletResponse();
@@ -52,8 +65,9 @@ public class CopyControllerTest {
 		verify(db.statement).executeUpdate(sql.capture());
 		assertTrue(sql.getValue().startsWith("insert into user_file (user_name,folder_path,file_name,file_size,modify_date,"
 				+ "file,file_small,file_big) select user_name,\"home/backup\",file_name"));
-		assertTrue(sql.getValue().endsWith("where user_name=\"alice\" and folder_path=\"home\" and file_name=\"a.txt\""));
+		assertTrue(sql.getValue().endsWith("where user_name=\"" + USER + "\" and folder_path=\"home\" and file_name=\"a.txt\""));
 		assertEquals("File: a.txt copyed! </br>", response.getContentAsString());
+		verify(db.statement).executeQuery(fileCheck("a.txt"));
 	}
 
 	@Test
@@ -69,7 +83,7 @@ public class CopyControllerTest {
 	@Test
 	public void doesNotOverwriteFileAlreadyInDestination() throws Exception {
 		request.addParameter("copyfile", "a.txt");
-		when(db.statement.executeQuery(contains("from user_file"))).thenReturn(resultSet(row("file_name", "a.txt")));
+		when(db.statement.executeQuery(fileCheck("a.txt"))).thenReturn(resultSet(row("file_name", "a.txt")));
 
 		controller.doGet(request, response);
 
@@ -92,15 +106,16 @@ public class CopyControllerTest {
 		ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
 		verify(db.statement, times(4)).executeUpdate(sql.capture());
 		List<String> updates = sql.getAllValues();
-		assertEquals("insert into user_folder(user_name,folder_path,folder_name) values(\"alice\",\"home/backup\",\"docs\")",
+		assertEquals("insert into user_folder(user_name,folder_path,folder_name) values(\"" + USER + "\",\"home/backup\",\"docs\")",
 				updates.get(0));
-		assertEquals("insert into user_folder(user_name,folder_path,folder_name) values(\"alice\",\"home/backup/docs\",\"2024\")",
+		assertEquals("insert into user_folder(user_name,folder_path,folder_name) values(\"" + USER + "\",\"home/backup/docs\",\"2024\")",
 				updates.get(1));
 		assertTrue(updates.get(2).contains("select user_name,\"home/backup/docs\",file_name"));
 		assertTrue(updates.get(2).endsWith("folder_path=\"home/docs\" and file_name=\"a.txt\""));
 		assertTrue(updates.get(3).contains("select user_name,\"home/backup/docs/2024\",file_name"));
 		assertTrue(updates.get(3).endsWith("folder_path=\"home/docs/2024\" and file_name=\"b.txt\""));
 		assertEquals("Folder: docs copyed! </br>", response.getContentAsString());
+		verify(db.statement).executeQuery(folderCheck("docs"));
 	}
 
 	@Test
@@ -117,8 +132,7 @@ public class CopyControllerTest {
 	@Test
 	public void doesNotOverwriteFolderAlreadyInDestination() throws Exception {
 		request.addParameter("copyfolder", "docs");
-		when(db.statement.executeQuery(contains("select folder_name from user_folder")))
-				.thenReturn(resultSet(row("folder_name", "docs")));
+		when(db.statement.executeQuery(folderCheck("docs"))).thenReturn(resultSet(row("folder_name", "docs")));
 
 		controller.doGet(request, response);
 

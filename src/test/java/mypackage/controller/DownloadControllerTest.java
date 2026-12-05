@@ -11,11 +11,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.Map;
 
+import org.apache.commons.io.FileUtils;
+import org.junit.After;
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -27,6 +31,7 @@ public class DownloadControllerTest {
 	private JdbcMocks db;
 	private MockHttpServletRequest request;
 	private MockHttpServletResponse response;
+	private final UploadDirFixture uploads = new UploadDirFixture();
 
 	@Before
 	public void setUp() throws SQLException {
@@ -38,6 +43,11 @@ public class DownloadControllerTest {
 		request.setRemoteUser("alice");
 		request.addParameter("folderpath", "home/docs");
 		response = new MockHttpServletResponse();
+	}
+
+	@After
+	public void removeTestFiles() throws Exception {
+		uploads.cleanUp();
 	}
 
 	private static byte[] bytes(String s) {
@@ -101,5 +111,54 @@ public class DownloadControllerTest {
 
 		assertEquals(0, ZipContents.read(response.getContentAsByteArray()).size());
 		verifyNoInteractions(db.dataSource);
+	}
+
+	@Test
+	public void chineseFileNamesSurviveInTheZip() throws Exception {
+		request.addParameter("file", "照片.txt");
+		when(db.statement.executeQuery(contains("file_name=\"照片.txt\"")))
+				.thenReturn(resultSet(row("file_size", 2, "file", bytes("hi"))));
+
+		controller.doGet(request, response);
+
+		assertEquals("hi", ZipContents.read(response.getContentAsByteArray()).get("照片.txt"));
+	}
+
+	@Test
+	public void nonMozillaBrowsersGetUrlEncodedZipName() throws Exception {
+		request.setParameter("folderpath", "home/照片");
+		request.addHeader("user-agent", "Opera/9.80");
+
+		controller.doGet(request, response);
+
+		assertEquals("attachment; filename=\"%E7%85%A7%E7%89%87.zip\"", response.getHeader("Content-Disposition"));
+	}
+
+	@Test
+	public void filesOf20MbAndOverAreReadFromDisk() throws Exception {
+		request.setRemoteUser(uploads.user);
+		request.setParameter("folderpath", "home");
+		request.addParameter("file", "big.bin");
+		File onDisk = uploads.file("home", "big.bin");
+		FileUtils.writeStringToFile(onDisk, "stored on disk", StandardCharsets.UTF_8);
+		// the database row only holds the size; the content lives on disk
+		when(db.statement.executeQuery(contains("file_name=\"big.bin\"")))
+				.thenReturn(resultSet(row("file_size", 20000000, "file", bytes("c:/path/in/db"))));
+
+		controller.doGet(request, response);
+
+		assertEquals("stored on disk", ZipContents.read(response.getContentAsByteArray()).get("big.bin"));
+	}
+
+	@Ignore("Known bug: when a query fails, DownloadController's catch block never closes the connection, "
+			+ "so it leaks. Remove @Ignore once the connection is closed in a finally block.")
+	@Test
+	public void closesConnectionWhenDatabaseFails() throws Exception {
+		request.addParameter("file", "a.txt");
+		when(db.statement.executeQuery(anyString())).thenThrow(new SQLException("down"));
+
+		controller.doGet(request, response);
+
+		verify(db.connection).close();
 	}
 }

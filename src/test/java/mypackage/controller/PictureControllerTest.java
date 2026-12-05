@@ -14,6 +14,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -59,6 +61,47 @@ public class PictureControllerTest {
 		return ImageIO.read(new ByteArrayInputStream(bytes));
 	}
 
+	/** Left half red, right half blue: survives a resize only if it is really drawn. */
+	static byte[] leftRedRightBlue(int width, int height) throws IOException {
+		BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+		Graphics2D g = image.createGraphics();
+		g.setColor(Color.BLUE);
+		g.fillRect(0, 0, width, height);
+		g.setColor(Color.RED);
+		g.fillRect(0, 0, width / 2, height);
+		g.dispose();
+		return encode(image);
+	}
+
+	/** Top-left quarter red, the rest blue: shows which way a picture was turned. */
+	static byte[] redTopLeftCorner(int width, int height) throws IOException {
+		BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+		Graphics2D g = image.createGraphics();
+		g.setColor(Color.BLUE);
+		g.fillRect(0, 0, width, height);
+		g.setColor(Color.RED);
+		g.fillRect(0, 0, width / 2, height / 2);
+		g.dispose();
+		return encode(image);
+	}
+
+	private static byte[] encode(BufferedImage image) throws IOException {
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		ImageIO.write(image, "jpg", out);
+		return out.toByteArray();
+	}
+
+	/** JPEG is lossy, so compare by the dominant channel rather than exact values. */
+	static boolean isRed(BufferedImage image, int x, int y) {
+		Color c = new Color(image.getRGB(x, y));
+		return c.getRed() > 200 && c.getBlue() < 60;
+	}
+
+	static boolean isBlue(BufferedImage image, int x, int y) {
+		Color c = new Color(image.getRGB(x, y));
+		return c.getBlue() > 200 && c.getRed() < 60;
+	}
+
 	@Test
 	public void servesCachedResizedPictureAsIs() throws Exception {
 		request.addParameter("size", "small");
@@ -79,13 +122,15 @@ public class PictureControllerTest {
 		request.addParameter("size", "small");
 		when(db.statement.executeQuery(anyString()))
 				.thenReturn(resultSet(row("file_small", null)))
-				.thenReturn(resultSet(row("file", jpeg(600, 400))));
+				.thenReturn(resultSet(row("file", leftRedRightBlue(600, 400))));
 
 		controller.doGet(request, response);
 
 		BufferedImage served = decode(response.getContentAsByteArray());
 		assertEquals(150, served.getWidth());
 		assertEquals(100, served.getHeight());
+		assertTrue("picture content was drawn, left side", isRed(served, 20, 50));
+		assertTrue("picture content was drawn, right side", isBlue(served, 130, 50));
 		assertEquals(String.valueOf(response.getContentAsByteArray().length), response.getHeader("Content-length"));
 		verify(db.connection).prepareStatement("UPDATE user_file SET file_small = ? WHERE user_name=\"alice\""
 				+ " and folder_path=\"home/pics\"and file_name=\"cat.jpg\"");
@@ -98,26 +143,32 @@ public class PictureControllerTest {
 		request.addParameter("size", "big");
 		when(db.statement.executeQuery(anyString()))
 				.thenReturn(resultSet(row("file_big", null)))
-				.thenReturn(resultSet(row("file", jpeg(1600, 1200))));
+				.thenReturn(resultSet(row("file", leftRedRightBlue(1600, 1200))));
 
 		controller.doGet(request, response);
 
 		BufferedImage served = decode(response.getContentAsByteArray());
 		assertEquals(800, served.getWidth());
 		assertEquals(600, served.getHeight());
+		assertTrue(isRed(served, 100, 300));
+		assertTrue(isBlue(served, 700, 300));
 	}
 
 	@Test
 	public void rotateTurnsTheCachedPicture90DegreesAndSavesIt() throws Exception {
 		request.addParameter("size", "big");
 		request.addParameter("rotate", "true");
-		when(db.statement.executeQuery(anyString())).thenReturn(resultSet(row("file_big", jpeg(800, 600))));
+		when(db.statement.executeQuery(anyString())).thenReturn(resultSet(row("file_big", redTopLeftCorner(800, 600))));
 
 		controller.doGet(request, response);
 
 		BufferedImage served = decode(response.getContentAsByteArray());
 		assertEquals(600, served.getWidth());
 		assertEquals(800, served.getHeight());
+		// turned clockwise: the red top-left corner is now the top-right corner
+		assertTrue("red corner moved to top-right", isRed(served, 450, 200));
+		assertTrue(isBlue(served, 150, 200));
+		assertTrue(isBlue(served, 450, 600));
 		verify(db.connection).prepareStatement(
 				"UPDATE user_file SET file_big = ? WHERE user_name=\"alice\" and folder_path=\"home/pics\"and file_name=\"cat.jpg\"");
 		verify(db.preparedStatement).setBinaryStream(eq(1), any(InputStream.class), anyInt());

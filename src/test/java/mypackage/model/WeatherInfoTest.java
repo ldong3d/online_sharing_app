@@ -11,7 +11,9 @@ import java.nio.charset.StandardCharsets;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.Timeout;
 
 import com.sun.net.httpserver.HttpServer;
 
@@ -21,7 +23,12 @@ import com.sun.net.httpserver.HttpServer;
  */
 public class WeatherInfoTest {
 
+	/** WeatherInfo has no network timeouts, so stop any test that hangs instead of blocking the build. */
+	@Rule
+	public final Timeout timeout = Timeout.seconds(10);
+
 	private HttpServer server;
+	private volatile int status = 200;
 	private volatile String body;
 	private volatile String lastQuery;
 
@@ -31,7 +38,7 @@ public class WeatherInfoTest {
 		server.createContext("/v1/forecast", exchange -> {
 			lastQuery = exchange.getRequestURI().getQuery();
 			byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
-			exchange.sendResponseHeaders(200, bytes.length);
+			exchange.sendResponseHeaders(status, bytes.length);
 			try (OutputStream out = exchange.getResponseBody()) {
 				out.write(bytes);
 			}
@@ -111,8 +118,10 @@ public class WeatherInfoTest {
 	}
 
 	@Test
-	public void unreachableServiceLeavesWeatherEmptyWithoutThrowing() {
-		server.stop(0);
+	public void serviceErrorLeavesWeatherEmptyWithoutThrowing() {
+		// an error status, rather than a stopped server, so no other program can grab the port
+		status = 503;
+		body = "{\"error\":true,\"reason\":\"Service unavailable\"}";
 
 		WeatherInfo info = new WeatherInfo(url());
 
