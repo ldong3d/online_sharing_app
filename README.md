@@ -20,7 +20,7 @@ moved to Maven and Spring MVC in 2025. Signed-in users get:
 | Web | Spring MVC 4.3 (XML config), JSP + JSTL, Servlet 4.0 API |
 | Server | Apache Tomcat; login is container-managed FORM auth |
 | Database | MySQL, through raw JDBC and JSTL `<sql:*>` tags in JSPs |
-| Front end | jQuery 1.4, jquery.treeview, AngularJS 1.8 (login, registration, upload, thumbnail and picture pages), legacy Flex `.swf` |
+| Front end | jQuery 1.4, jquery.treeview, AngularJS 1.8 (login, registration, upload, picture and blog pages), legacy Flex `.swf` |
 | Other libraries | Gson (weather JSON), commons-fileupload, JavaMail, commons-httpclient 3, JAI |
 | Build and tests | Maven (WAR), JUnit 4, Mockito 4, spring-test |
 
@@ -61,7 +61,8 @@ src/test/java/mypackage/ unit tests for every controller and model class
 | `/getpicture.do` | `PictureController` | Resized or rotated picture bytes |
 | `/viewthumbnail.do`, `/viewpicture.do` | `ViewThumbnailController`, `ViewPictureController` | Thumbnail and picture pages (AngularJS) |
 | `/pictures` | `ViewThumbnailController` | A folder's subfolders and `.jpg` pictures as JSON |
-| `/blog.do`, `/blogpost.do` | `BlogController` → JSP | Blog list and post (the SQL runs in the JSP) |
+| `/blog.do`, `/blogpost.do` | `BlogController` | Blog list and post pages (AngularJS) |
+| `/blog/posts`, `/blog/post` | `BlogController` | Blog posts as JSON: list by date or title search; get, create (POST), change (PUT), delete |
 
 ## Data storage
 

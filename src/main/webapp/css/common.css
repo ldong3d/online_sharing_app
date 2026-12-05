@@ -1,0 +1,55 @@
+/* Shared by the AngularJS pages */
+[ng-cloak] {
+	display: none !important;
+}
+
+/* <app-dialog> from js/common.js */
+.dialog-overlay {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 100;
+	background-color: rgba(170, 170, 170, 0.6);
+}
+.dialog {
+	width: 400px;
+	margin: 120px auto 0;
+	padding: 7px;
+	background-color: #ffffff;
+	border: solid 1px #eeeeee;
+	border-radius: 10px;
+	font-family: Verdana, Geneva, Arial, Helvetica, sans-serif;
+	font-size: 11px;
+	color: #444444;
+}
+.dialog p {
+	margin: 0;
+	padding: 3px 10px;
+	line-height: 20px;
+	font-weight: bold;
+}
+.dialog .dialog-buttons {
+	margin-top: 10px;
+	padding: 5px 0;
+	text-align: right;
+	background-color: #f4f4f4;
+	border: solid 1px #eeeeee;
+}
+.dialog button {
+	margin: 0 10px;
+	padding: 3px 10px;
+	background-color: #2F6073;
+	border: solid 1px #f4f4f4;
+	color: #ffffff;
+	font-weight: bold;
+	font-size: 12px;
+	cursor: pointer;
+}
+.dialog button:first-child {
+	background-color: #BF5E26;
+}
+.dialog button:hover {
+	background-color: #728A8C;
+}

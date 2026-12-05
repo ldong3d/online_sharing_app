@@ -96,6 +96,9 @@ final class JdbcMocks {
 				Object v = current().get(args[0]);
 				return v == null ? 0L : Long.parseLong(v.toString());
 			}
+			if (name.equals("getTimestamp")) {
+				return (java.sql.Timestamp) current().get(args[0]);
+			}
 			if (name.equals("getBlob")) {
 				Object v = current().get(args[0]);
 				return v == null ? null : new SerialBlob((byte[]) v);
