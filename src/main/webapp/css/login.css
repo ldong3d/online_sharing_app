@@ -344,3 +344,42 @@ div.jqi button.jqidefaultbutton{
 .jqiwarning .jqi .jqibuttons{
 	background-color: #BF5E26;
 } 
+/* AngularJS login page */
+[ng-cloak] {
+	display: none !important;
+}
+#slideshow .slide {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 450px;
+	height: 300px;
+	border: 2px solid white;
+	opacity: 0;
+	transition: opacity 1s ease-in-out;
+}
+#slideshow .slide.visible {
+	opacity: 1;
+}
+.notice-overlay {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 10;
+	background-color: rgba(0, 0, 0, 0.4);
+}
+.notice {
+	width: 300px;
+	margin: 150px auto 0;
+	padding: 15px;
+	background-color: #eeeeee;
+	color: #333333;
+	text-align: center;
+	border: 2px solid #999999;
+}
+.notice p {
+	margin: 0 0 10px;
+	font-weight: bold;
+}
