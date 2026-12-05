@@ -10,7 +10,7 @@
   <packaging>war</packaging>
 
   <name>oldwebapp Maven Webapp</name>
-  <!-- FIXME change it to the project's website -->
+  
   <url>http://www.example.com</url>
 
   <properties>
@@ -89,12 +89,6 @@
 			<artifactId>commons-fileupload</artifactId>
 			<version>1.5</version>
 		</dependency>
-
-		<!--<dependency>
-			<groupId>org.apache.commons</groupId>
-			<artifactId>commons-fileupload2-jakarta</artifactId>
-			<version>2.0.0-M1</version>
-		</dependency>-->
 
 		<dependency>
 			<groupId>javax.media</groupId>
