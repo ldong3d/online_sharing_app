@@ -119,4 +119,3 @@ Planned features:
 - **Photo albums**: Build albums from uploaded pictures and share them with friends or the public.
 - **Blog sharing**: Make posts public, private, or friends-only, and let friends comment.
 - **Account management**: Edit your profile, change or reset your password.
-- **Mobile-friendly pages**: A responsive layout for phones and tablets.
