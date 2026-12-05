@@ -76,6 +76,9 @@ public class BlogControllerTest {
 		insertGrant = statementFor(BlogController.INSERT_BLOG_GRANT);
 		deleteGrant = statementFor(BlogController.DELETE_BLOG_GRANT);
 		when(grantExists.executeQuery()).thenReturn(emptyResultSet());
+		directGrant = statementFor(BlogController.DIRECT_BLOG_GRANT_EXISTS);
+		when(directGrant.executeQuery()).thenReturn(emptyResultSet());
+		when(statementFor(BlogController.LIST_BLOG_GROUP_GRANTS).executeQuery()).thenReturn(emptyResultSet());
 		when(listGrants.executeQuery()).thenReturn(emptyResultSet());
 		userExists = mock(PreparedStatement.class);
 		when(auth.connection.prepareStatement(BlogController.USER_EXISTS)).thenReturn(userExists);
@@ -86,6 +89,7 @@ public class BlogControllerTest {
 
 	private JdbcMocks auth;
 	private PreparedStatement grantExists;
+	private PreparedStatement directGrant;
 	private PreparedStatement listGrants;
 	private PreparedStatement insertGrant;
 	private PreparedStatement deleteGrant;
@@ -436,7 +440,7 @@ public class BlogControllerTest {
 		verify(insertGrant).setString(2, "bob");
 		verify(insertGrant).setTimestamp(eq(3), any(Timestamp.class));
 
-		when(grantExists.executeQuery()).thenReturn(resultSet(row("1", 1)));
+		when(directGrant.executeQuery()).thenReturn(resultSet(row("1", 1)));
 		mvc.perform(json(post("/blog/grant"), "{\"user\":\"bob\"}"));
 		verify(insertGrant).executeUpdate(); // still only the first time
 	}
@@ -558,5 +562,54 @@ public class BlogControllerTest {
 		assertEquals(now, BlogController.postedOn("yesterday", now));
 		assertEquals(now, BlogController.postedOn("2030-01-01T00:00:00", now));
 		assertEquals(Timestamp.valueOf("2026-12-04 09:00:00"), BlogController.postedOn("2026-12-04T09:00:00", now));
+	}
+
+	// ----- sharing with a group of friends -----
+
+	@Test
+	@SuppressWarnings("unchecked")
+	public void theBlogIsSharedWithAGroupOfYours() throws Exception {
+		FriendGroups groups = mock(FriendGroups.class);
+		ReflectionTestUtils.setField(controller, "groups", groups);
+		when(groups.nameOf("alice", 5)).thenReturn("Family");
+		PreparedStatement groupExists = statementFor(BlogController.BLOG_GROUP_GRANT_EXISTS);
+		when(groupExists.executeQuery()).thenReturn(emptyResultSet());
+		PreparedStatement insertGroup = statementFor(BlogController.INSERT_BLOG_GROUP_GRANT);
+		when(statementFor(BlogController.LIST_BLOG_GROUP_GRANTS).executeQuery())
+				.thenReturn(resultSet(row("group_id", 5L, "name", "Family", "share_date", EDITED)));
+
+		MvcResult shared = mvc.perform(json(post("/blog/grant"), "{\"group\":\"5\"}")).andReturn();
+		MvcResult notMine = mvc.perform(json(post("/blog/grant"), "{\"group\":\"6\"}")).andReturn();
+		Map<String, Object> grants = body(mvc.perform(as(get("/blog/grants"))).andReturn());
+
+		assertEquals(200, shared.getResponse().getStatus());
+		verify(insertGroup).setString(1, "alice");
+		verify(insertGroup).setLong(2, 5);
+		verify(insertGroup).executeUpdate(); // not for group 6
+		assertEquals(404, notMine.getResponse().getStatus());
+		assertEquals("There is no such group of yours", body(notMine).get("error"));
+		assertEquals("Family", ((List<Map<String, Object>>) grants.get("groups")).get(0).get("name"));
+	}
+
+	@Test
+	public void stoppingAGroupShareClosesTheBlogPagesOfThoseWhoLostIt() throws Exception {
+		FriendGroups groups = mock(FriendGroups.class);
+		LiveEvents events = mock(LiveEvents.class);
+		ReflectionTestUtils.setField(controller, "groups", groups);
+		ReflectionTestUtils.setField(controller, "events", events);
+		when(groups.members("alice", 5)).thenReturn(List.of("bob", "carol"));
+		PreparedStatement deleteGroup = statementFor(BlogController.DELETE_BLOG_GROUP_GRANT);
+		// carol can still read it (shared with her directly), bob cannot
+		when(grantExists.executeQuery()).thenAnswer(i -> emptyResultSet());
+		org.mockito.Mockito.doAnswer(i -> {
+			when(grantExists.executeQuery()).thenAnswer(j -> "carol".equals(i.getArgument(1)) ? resultSet(row("1", 1)) : emptyResultSet());
+			return null;
+		}).when(grantExists).setString(org.mockito.ArgumentMatchers.eq(2), org.mockito.ArgumentMatchers.anyString());
+
+		mvc.perform(json(post("/blog/revoke"), "{\"group\":\"5\"}"));
+
+		verify(deleteGroup).setLong(2, 5);
+		verify(events).drop(LiveEvents.blog("alice"), "bob");
+		verify(events, never()).drop(LiveEvents.blog("alice"), "carol");
 	}
 }

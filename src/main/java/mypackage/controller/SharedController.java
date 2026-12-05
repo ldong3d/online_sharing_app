@@ -38,11 +38,17 @@ import org.springframework.web.bind.annotation.ResponseBody;
 @Controller
 public class SharedController {
 
-	static final String SHARED_WITH_ME = "select owner_name,folder_path,share_date from user_folder_grant"
-			+ " where shared_with=? order by owner_name,folder_path";
-	static final String BLOGS_SHARED_WITH_ME = "select owner_name,share_date from user_blog_grant"
-			+ " where shared_with=? order by owner_name";
-	static final String GRANTED_PATHS = "select folder_path from user_folder_grant where owner_name=? and shared_with=?";
+	// shared with me directly, or with a group of friends the owner put me in (a folder or blog
+	// shared both ways comes twice: list() keeps the first)
+	static final String SHARED_WITH_ME = "select owner_name,folder_path,share_date from user_folder_grant where shared_with=?"
+			+ " union select g.owner_name,g.folder_path,g.share_date from user_folder_group_grant g" + FriendGroups.MEMBERS_OF_GRANT
+			+ " where m.member_name=? order by owner_name,folder_path,share_date";
+	static final String BLOGS_SHARED_WITH_ME = "select owner_name,share_date from user_blog_grant where shared_with=?"
+			+ " union select g.owner_name,g.share_date from user_blog_group_grant g" + FriendGroups.MEMBERS_OF_GRANT
+			+ " where m.member_name=? order by owner_name,share_date";
+	static final String GRANTED_PATHS = "select folder_path from user_folder_grant where owner_name=? and shared_with=?"
+			+ " union select g.folder_path from user_folder_group_grant g" + FriendGroups.MEMBERS_OF_GRANT
+			+ " where g.owner_name=? and m.member_name=?";
 	static final String OWNER_NAME = "select firstname,lastname from users where user_name=?";
 
 	private static final String NOT_SHARED = "This folder is not shared with you";
@@ -103,11 +109,16 @@ public class SharedController {
 		body.put("lang", Language.remember(request));
 		SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss");
 		List<Map<String, Object>> shares = new ArrayList<Map<String, Object>>();
+		java.util.Set<String> seen = new java.util.HashSet<String>(); // shared directly and through a group: once
 		try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(SHARED_WITH_ME)) {
 			ps.setString(1, request.getRemoteUser());
+			ps.setString(2, request.getRemoteUser());
 			try (ResultSet rs = ps.executeQuery()) {
 				while (rs.next()) {
 					String path = rs.getString("folder_path");
+					if (!seen.add(rs.getString("owner_name") + "/" + path)) {
+						continue;
+					}
 					Timestamp date = rs.getTimestamp("share_date");
 					Map<String, Object> share = new LinkedHashMap<String, Object>();
 					share.put("owner", rs.getString("owner_name"));
@@ -119,9 +130,13 @@ public class SharedController {
 			}
 			try (PreparedStatement blogs = con.prepareStatement(BLOGS_SHARED_WITH_ME)) {
 				blogs.setString(1, request.getRemoteUser());
+				blogs.setString(2, request.getRemoteUser());
 				try (ResultSet rs = blogs.executeQuery()) {
 					List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
 					while (rs.next()) {
+						if (!seen.add("blog:" + rs.getString("owner_name"))) {
+							continue;
+						}
 						Timestamp date = rs.getTimestamp("share_date");
 						Map<String, Object> blog = new LinkedHashMap<String, Object>();
 						blog.put("owner", rs.getString("owner_name"));
@@ -208,6 +223,8 @@ public class SharedController {
 		try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(GRANTED_PATHS)) {
 			ps.setString(1, owner);
 			ps.setString(2, me);
+			ps.setString(3, owner);
+			ps.setString(4, me);
 			try (ResultSet rs = ps.executeQuery()) {
 				while (rs.next()) {
 					String granted = rs.getString("folder_path");

@@ -405,6 +405,7 @@
 					d.loading = true;
 					$http.get('/oldwebapp/blog/grants').then(function (response) {
 						d.grants = response.data.grants || [];
+						d.groupGrants = response.data.groups || [];
 					}, function (response) {
 						d.error = (response.data && response.data.error) || 'Could not load the sharing';
 					}).finally(function () {
@@ -412,8 +413,15 @@
 					});
 				}
 				blog.openShareDialog = function () {
-					blog.shareDialog = { grants: [], user: '', error: null, loading: true };
+					blog.shareDialog = { grants: [], groupGrants: [], user: '', group: null, myGroups: null, error: null, loading: true };
 					loadGrants();
+					var d = blog.shareDialog;
+					$http.get('/oldwebapp/friends/groups').then(function (response) {
+						d.myGroups = response.data.groups || [];
+						d.group = d.myGroups.length ? d.myGroups[0].id : null;
+					}, function () {
+						d.myGroups = null; // no group part then: sharing with a user still works
+					});
 				};
 				blog.shareWith = function () {
 					var d = blog.shareDialog;
@@ -428,6 +436,24 @@
 						loadGrants();
 					}, function (response) {
 						d.error = (response.data && response.data.error) || 'Could not share the blog';
+					});
+				};
+				/** Shares the blog with everyone in one of your groups of friends. */
+				blog.shareWithGroup = function () {
+					var d = blog.shareDialog;
+					if (!d.group) {
+						d.error = 'Please choose a group';
+						return;
+					}
+					d.error = null;
+					$http.post('/oldwebapp/blog/grant', { group: String(d.group) }).then(loadGrants, function (response) {
+						d.error = (response.data && response.data.error) || 'Could not share the blog';
+					});
+				};
+				blog.stopSharingWithGroup = function (grant) {
+					var d = blog.shareDialog;
+					$http.post('/oldwebapp/blog/revoke', { group: String(grant.id) }).then(loadGrants, function (response) {
+						d.error = (response.data && response.data.error) || 'Could not stop sharing';
 					});
 				};
 				blog.stopSharing = function (user) {

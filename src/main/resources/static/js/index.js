@@ -27,12 +27,12 @@
 			shareFolderWith: function (name) { return 'Share "' + name + '" with'; },
 			notSharedYet: 'Not shared with anyone yet.', username: 'Username', shareButton: 'Share',
 			stopSharing: 'Stop Sharing', close: 'Close', typeUsername: 'Please type in a username',
+			orGroup: 'Or a group of friends:', noGroups: 'To share with a whole group of friends at once, make one on', chooseGroup: 'Please choose a group',
 			users: function (n) { return n === 1 ? '1 user' : n + ' users'; },
 			shareLink: 'Get Share Link', shareTo: 'Share To', Public: 'Public', Friend: 'Friend', No: 'No',
 			shareLinkIs: 'The Public Share Link is', manageAccount: 'Manage Account', root: 'Root Folder',
 			listAlbums: 'List Albums', newAlbum: 'New Album', downloadAlbums: 'Download Albums',
-			renameAlbum: 'Rename Album', deleteAlbum: 'Delete An Album', listFriends: 'List Friends',
-			searchFriends: 'Search Friends', removeFriend: 'Remove A Friend',
+			renameAlbum: 'Rename Album', deleteAlbum: 'Delete An Album',
 			notAvailable: 'This feature is not available yet.', empty: 'This folder is empty.',
 			loadFailed: 'Could not load this folder.', invalidName: 'Names cannot contain / or \\',
 			results: {
@@ -59,11 +59,12 @@
 			sharedWithMe: '与我共享', selectOneFolder: '请选择一个要共享的文件夹。',
 			shareFolderWith: function (name) { return '把 "' + name + '" 共享给'; },
 			notSharedYet: '还没有共享给任何人。', username: '用户名', shareButton: '共享', stopSharing: '停止共享',
-			close: '关闭', typeUsername: '请输入用户名', users: function (n) { return n + ' 个用户'; },
+			close: '关闭', typeUsername: '请输入用户名', orGroup: '或者共享给好友组：', noGroups: '要一次共享给一组好友，请先建立好友组：',
+			chooseGroup: '请选择一个好友组', users: function (n) { return n + ' 个用户'; },
 			shareCancel: '取消共享', shareLink: '复制共享链接', shareTo: '共享给', Public: '每个人', Friend: '朋友',
 			No: '无', shareLinkIs: '请复制下面的共享链接', manageAccount: '管理帐户', root: '根目录',
 			listAlbums: '相册列表', newAlbum: '新建相册', downloadAlbums: '下载相册', renameAlbum: '修改相册名',
-			deleteAlbum: '删除相册', listFriends: '好友列表', searchFriends: '查找好友', removeFriend: '删除好友',
+			deleteAlbum: '删除相册',
 			notAvailable: '这个功能还没有开放。', empty: '这个文件夹是空的。', loadFailed: '无法读取这个文件夹。',
 			invalidName: '名字里不能有 / 或 \\',
 			results: {
@@ -390,6 +391,7 @@
 					$http.get('/oldwebapp/files/grants', { params: { folderpath: home.folderPath, name: d.folder.name } })
 						.then(function (response) {
 							d.grants = response.data.grants || [];
+							d.groupGrants = response.data.groups || [];
 						}, function (response) {
 							d.error = errorOf(response, 'Could not load the sharing');
 						}).finally(function () {
@@ -402,8 +404,16 @@
 						dialog.alert(home.text.selectOneFolder);
 						return;
 					}
-					home.grantDialog = { folder: s.folders[0], grants: [], user: '', error: null, loading: true };
+					home.grantDialog = { folder: s.folders[0], grants: [], groupGrants: [], user: '', group: null, myGroups: null,
+						error: null, loading: true };
 					loadGrants();
+					var d = home.grantDialog;
+					$http.get('/oldwebapp/friends/groups').then(function (response) {
+						d.myGroups = response.data.groups || [];
+						d.group = d.myGroups.length ? d.myGroups[0].id : null;
+					}, function () {
+						d.myGroups = null; // no group part then: sharing with a user still works
+					});
 				};
 				home.grantTo = function () {
 					var d = home.grantDialog;
@@ -418,6 +428,23 @@
 						loadGrants();
 					}, function (response) {
 						d.error = errorOf(response, 'Could not share the folder');
+					});
+				};
+				home.grantToGroup = function () {
+					var d = home.grantDialog;
+					if (!d.group) {
+						d.error = home.text.chooseGroup;
+						return;
+					}
+					d.error = null;
+					post('grant', { name: d.folder.name, group: d.group }).then(loadGrants, function (response) {
+						d.error = errorOf(response, 'Could not share the folder');
+					});
+				};
+				home.revokeFromGroup = function (grant) {
+					var d = home.grantDialog;
+					post('revoke', { name: d.folder.name, group: grant.id }).then(loadGrants, function (response) {
+						d.error = errorOf(response, 'Could not stop sharing');
 					});
 				};
 				home.revokeFrom = function (user) {

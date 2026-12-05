@@ -572,6 +572,88 @@ class AppIntegrationTest {
 	}
 
 	@Test
+	@SuppressWarnings("unchecked")
+	void aFolderAndTheBlogSharedWithAGroupReachExactlyItsFriends() throws Exception {
+		String bob = me + "-gbob";
+		String carol = me + "-gcarol";
+		String dave = me + "-gdave";
+		createUser(me);
+		createUser(bob);
+		createUser(carol);
+		createUser(dave);
+		send(post("/files/folder"), "{\"folderPath\":\"home\",\"name\":\"family\"}");
+		mvc.perform(post("/upload").with(loggedIn()).with(csrf()).param("folderpath", "home/family").header("X-File-Name", "photo.txt")
+				.contentType("application/octet-stream").content("hi".getBytes(StandardCharsets.UTF_8))).andReturn();
+		send(post("/blog/post"), "{\"topic\":\"Family news\",\"text\":\"hello all\"}");
+
+		// a group with bob and carol
+		Map<String, Object> made = json(send(post("/friends/group"), "{\"name\":\"Family\"}"));
+		long family = ((Number) ((List<Map<String, Object>>) made.get("groups")).get(0).get("id")).longValue();
+		send(post("/friends/member").param("group", "" + family), "{\"user\":\"" + bob + "\"}");
+		Map<String, Object> groups = json(send(post("/friends/member").param("group", "" + family), "{\"user\":\"" + carol + "\"}"));
+		assertThat((List<Map<String, Object>>) ((List<Map<String, Object>>) groups.get("groups")).get(0).get("members"))
+				.extracting(m -> m.get("user")).containsExactly(bob, carol);
+		assertThat(send(post("/friends/member").param("group", "" + family), "{\"user\":\"nobody-" + me + "\"}").getResponse().getStatus())
+				.isEqualTo(404);
+
+		// share the folder and the blog with the group
+		assertThat(send(post("/files/grant"), "{\"folderPath\":\"home\",\"name\":\"family\",\"group\":" + family + "}")
+				.getResponse().getStatus()).isEqualTo(200);
+		assertThat(send(post("/blog/grant"), "{\"group\":\"" + family + "\"}").getResponse().getStatus()).isEqualTo(200);
+		Map<String, Object> folderGrants = json(mvc.perform(get("/files/grants").param("folderpath", "home").param("name", "family")
+				.with(loggedIn())).andReturn());
+		assertThat((List<Map<String, Object>>) folderGrants.get("groups")).extracting(g -> g.get("name")).containsExactly("Family");
+		Map<String, Object> home = json(mvc.perform(get("/files/list").with(loggedIn())).andReturn());
+		assertThat((List<Map<String, Object>>) home.get("folders")).filteredOn(f -> "family".equals(f.get("name")))
+				.extracting(f -> f.get("sharedWith")).containsExactly(1.0);
+
+		// bob and carol see them; dave does not
+		String today = java.time.LocalDate.now().toString();
+		for (String friend : new String[] { bob, carol }) {
+			Map<String, Object> shared = json(mvc.perform(get("/shared/list").with(as(friend))).andReturn());
+			assertThat((List<Map<String, Object>>) shared.get("shares")).extracting(x -> x.get("folderPath")).containsExactly("home/family");
+			assertThat((List<Map<String, Object>>) shared.get("blogs")).extracting(x -> x.get("owner")).containsExactly(me);
+			assertThat(status(get("/shared/download").param("user", me).param("folderpath", "home/family").param("file", "photo.txt")
+					.with(as(friend)))).isEqualTo(200);
+			assertThat(status(get("/blog/posts").param("owner", me).param("from", today).param("to", today).with(as(friend)))).isEqualTo(200);
+		}
+		assertThat(status(get("/shared/download").param("user", me).param("folderpath", "home/family").param("file", "photo.txt")
+				.with(as(dave)))).isEqualTo(404);
+		assertThat(status(get("/blog/posts").param("owner", me).param("from", today).with(as(dave)))).isEqualTo(404);
+
+		// dave joins later: he gets both; bob leaves: he loses both
+		send(post("/friends/member").param("group", "" + family), "{\"user\":\"" + dave + "\"}");
+		assertThat(status(get("/blog/posts").param("owner", me).param("from", today).with(as(dave)))).isEqualTo(200);
+		mvc.perform(delete("/friends/member").param("group", "" + family).param("user", bob).with(loggedIn()).with(csrf())).andReturn();
+		assertThat(status(get("/shared/download").param("user", me).param("folderpath", "home/family").param("file", "photo.txt")
+				.with(as(bob)))).isEqualTo(404);
+		assertThat(status(get("/blog/posts").param("owner", me).param("from", today).with(as(bob)))).isEqualTo(404);
+		assertThat((List<Object>) json(mvc.perform(get("/shared/list").with(as(bob))).andReturn()).get("shares")).isEmpty();
+
+		// a folder shared with carol directly AND through the group shows once
+		send(post("/files/grant"), "{\"folderPath\":\"home\",\"name\":\"family\",\"user\":\"" + carol + "\"}");
+		assertThat((List<Object>) json(mvc.perform(get("/shared/list").with(as(carol))).andReturn()).get("shares")).hasSize(1);
+
+		// renaming the folder keeps the group's share; deleting the group ends it (carol keeps her own share)
+		send(post("/files/rename"), "{\"folderPath\":\"home\",\"type\":\"folder\",\"oldName\":\"family\",\"newName\":\"relatives\"}");
+		assertThat(status(get("/shared/download").param("user", me).param("folderpath", "home/relatives").param("file", "photo.txt")
+				.with(as(dave)))).isEqualTo(200);
+		mvc.perform(delete("/friends/group").param("id", "" + family).with(loggedIn()).with(csrf())).andReturn();
+		assertThat(status(get("/shared/download").param("user", me).param("folderpath", "home/relatives").param("file", "photo.txt")
+				.with(as(dave)))).isEqualTo(404);
+		assertThat(status(get("/blog/posts").param("owner", me).param("from", today).with(as(dave)))).isEqualTo(404);
+		assertThat(status(get("/shared/download").param("user", me).param("folderpath", "home/relatives").param("file", "photo.txt")
+				.with(as(carol)))).isEqualTo(200);
+		assertThat((List<Object>) json(mvc.perform(get("/friends/groups").with(loggedIn())).andReturn()).get("groups")).isEmpty();
+	}
+
+	@Test
+	void theFriendsPageNeedsLogin() throws Exception {
+		assertThat(status(get("/friends.do"))).isEqualTo(302);
+		assertThat(mvc.perform(get("/friends.do").with(loggedIn())).andReturn().getResponse().getForwardedUrl()).isEqualTo("/views/friends.html");
+	}
+
+	@Test
 	void sharedWithMePagesNeedLogin() throws Exception {
 		assertThat(mvc.perform(get("/shared.do")).andReturn().getResponse().getRedirectedUrl()).endsWith("/login");
 		assertThat(mvc.perform(get("/shared.do").with(loggedIn())).andReturn().getResponse().getForwardedUrl())

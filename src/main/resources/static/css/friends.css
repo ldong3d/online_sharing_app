@@ -1,0 +1,73 @@
+/* My Friends (friends.html). Builds on blog.css and board.css. */
+
+.friendgroups {
+	padding: 6px 16px 20px;
+}
+.friendgroups .intro {
+	color: #666666;
+	font-size: 11px;
+}
+.friendgroups p.none, .friendgroups li.none {
+	color: #888888;
+	font-style: italic;
+}
+.newgroup {
+	margin: 10px 0 14px;
+}
+.newgroup input {
+	width: 260px;
+}
+.group {
+	margin: 0 0 12px;
+	padding: 8px 10px;
+	background-color: #eef3f4;
+	border: 1px solid #d5dfe2;
+	border-radius: 6px;
+}
+.grouphead {
+	margin-bottom: 4px;
+}
+.groupname {
+	font-size: 13px;
+	font-weight: bold;
+}
+.grouphead .count {
+	margin-left: 8px;
+	color: #777777;
+	font-size: 11px;
+}
+.grouptools {
+	float: right;
+}
+.grouptools button, .addfriend button, .renamegroup button {
+	margin-left: 4px;
+	font-size: 11px;
+}
+.renamegroup {
+	display: inline;
+}
+ul.members {
+	list-style: none;
+	margin: 4px 0;
+	padding: 0;
+}
+ul.members li {
+	padding: 2px 0;
+	font-size: 12px;
+}
+.memberuser {
+	color: #888888;
+}
+.removefriend {
+	margin-left: 6px;
+	padding: 0 4px;
+	border: none;
+	background: none;
+	color: #a33;
+	cursor: pointer;
+}
+.grouperror {
+	margin: 4px 0 0;
+	color: #c62828;
+	font-size: 11px;
+}

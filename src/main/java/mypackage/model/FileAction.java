@@ -19,6 +19,8 @@ public class FileAction {
 	private String newName;
 	private String shareType;
 	private String user;
+	/** one of the user's groups of friends, for sharing a folder with everyone in it */
+	private Long group;
 	private List<String> folders = new ArrayList<String>();
 	private List<String> files = new ArrayList<String>();
 
@@ -81,6 +83,14 @@ public class FileAction {
 	/** Share With User: the other user's login name. */
 	public String getUser() {
 		return user;
+	}
+
+	public Long getGroup() {
+		return group;
+	}
+
+	public void setGroup(Long group) {
+		this.group = group;
 	}
 
 	public void setUser(String user) {

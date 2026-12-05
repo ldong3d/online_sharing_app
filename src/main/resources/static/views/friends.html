@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html ng-app="friendsApp">
+<head>
+<meta charset="UTF-8">
+<title>My Friends</title>
+<link rel="stylesheet" href="/oldwebapp/css/common.css" type="text/css"/>
+<link rel="stylesheet" href="/oldwebapp/css/blog.css" type="text/css"/>
+<link rel="stylesheet" href="/oldwebapp/css/board.css" type="text/css"/>
+<link rel="stylesheet" href="/oldwebapp/css/friends.css" type="text/css"/>
+<script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
+<script type="text/javascript" src="/oldwebapp/js/common.js"></script>
+<script type="text/javascript" src="/oldwebapp/js/friends.js"></script>
+</head>
+<body ng-controller="FriendsController as view" ng-cloak>
+<app-dialog></app-dialog>
+<div id="page" class="boards friends">
+	<div id="header"><p class="pagetitle">My Friends</p></div>
+
+	<div class="menu">
+		<ul class="menu1list">
+			<li class="menu1"><a href="/oldwebapp/index"><strong>Home</strong></a></li>
+			<li class="menu1"><a href="/oldwebapp/blog.do"><strong>My Blog</strong></a></li>
+			<li class="menu1"><a href="/oldwebapp/shared.do"><strong>Shared With Me</strong></a></li>
+		</ul>
+	</div>
+
+	<div class="friendgroups">
+		<p class="intro">Put your friends in groups, then share a folder (Share With User on the home page) or your blog
+			(Share My Blog) with a whole group. Friends you add to the group later can see it too; friends you remove can't any more.</p>
+		<p class="error" ng-if="view.error">{{view.error}}</p>
+
+		<form class="newgroup" ng-submit="view.create()">
+			<input type="text" ng-model="view.newName" placeholder="New group, e.g. Family" maxlength="100">
+			<button type="submit">Create Group</button>
+		</form>
+
+		<p class="none" ng-if="!view.loading && !view.groups.length">You have no groups yet.</p>
+
+		<div class="group" ng-repeat="group in view.groups track by group.id">
+			<div class="grouphead">
+				<span class="groupname" ng-if="!view.ui(group).renaming">{{group.name}}</span>
+				<form class="renamegroup" ng-if="view.ui(group).renaming" ng-submit="view.rename(group)">
+					<input type="text" ng-model="view.ui(group).name" maxlength="100">
+					<button type="submit">Save</button><button type="button" ng-click="view.ui(group).renaming = false">Cancel</button>
+				</form>
+				<span class="count">{{group.members.length}} {{group.members.length === 1 ? 'friend' : 'friends'}}</span>
+				<span class="grouptools" ng-if="!view.ui(group).renaming">
+					<button type="button" class="renamebutton" ng-click="view.startRename(group)">Rename</button>
+					<button type="button" class="deletegroup" ng-click="view.remove(group)">Delete Group</button>
+				</span>
+			</div>
+			<ul class="members">
+				<li class="none" ng-if="!group.members.length">No friends in this group yet.</li>
+				<li ng-repeat="member in group.members">
+					<span class="membername">{{member.name}}</span> <span class="memberuser">({{member.user}})</span>
+					<button type="button" class="removefriend" title="Remove from {{group.name}}" ng-click="view.removeFriend(group, member)">&#10005;</button>
+				</li>
+			</ul>
+			<form class="addfriend" ng-submit="view.addFriend(group)">
+				<input type="text" ng-model="view.ui(group).user" placeholder="Username" autocomplete="off">
+				<button type="submit">Add Friend</button>
+			</form>
+			<p class="grouperror" ng-if="view.ui(group).error">{{view.ui(group).error}}</p>
+		</div>
+	</div>
+</div>
+</body>
+</html>

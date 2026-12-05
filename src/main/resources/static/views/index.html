@@ -43,13 +43,7 @@
 					<li class="menu2"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.deleteAlbum}}</strong></a></li>
 				</ul>
 			</li>
-			<li class="menu1"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.friends}}</strong></a>
-				<ul class="menu2list">
-					<li class="menu2"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.listFriends}}</strong></a></li>
-					<li class="menu2"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.searchFriends}}</strong></a></li>
-					<li class="menu2"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.removeFriend}}</strong></a></li>
-				</ul>
-			</li>
+			<li class="menu1"><a href="/oldwebapp/friends.do"><strong>{{home.text.friends}}</strong></a></li>
 			<li class="menu1"><a href=""><strong>{{home.text.shareFiles}}</strong></a>
 				<ul class="menu2list">
 					<li class="menu2"><a href="" ng-click="home.share('Public')"><strong>{{home.text.sharePublic}}</strong></a></li>
@@ -158,6 +152,11 @@
 		<p>{{home.text.shareFolderWith(home.grantDialog.folder.name)}}:</p>
 		<ul class="grantlist">
 			<li ng-if="!home.grantDialog.loading && !home.grantDialog.grants.length" class="none">{{home.text.notSharedYet}}</li>
+			<li ng-repeat="grant in home.grantDialog.groupGrants">
+				<span class="grantuser grantgroup">{{grant.name}}</span>
+				<span class="grantdate">{{grant.date | date:'yyyy/MM/dd'}}</span>
+				<button type="button" class="revoke" ng-click="home.revokeFromGroup(grant)">{{home.text.stopSharing}}</button>
+			</li>
 			<li ng-repeat="grant in home.grantDialog.grants">
 				<span class="grantuser">{{grant.user}}</span>
 				<span class="grantdate">{{grant.date | date:'yyyy/MM/dd'}}</span>
@@ -168,6 +167,13 @@
 			<input type="text" ng-model="home.grantDialog.user" placeholder="{{home.text.username}}" autocomplete="off">
 			<button type="submit">{{home.text.shareButton}}</button>
 		</form>
+		<form class="groupform" ng-if="home.grantDialog.myGroups.length" ng-submit="home.grantToGroup()">
+			{{home.text.orGroup}}
+			<select ng-model="home.grantDialog.group" ng-options="g.id as g.name for g in home.grantDialog.myGroups"></select>
+			<button type="submit">{{home.text.shareButton}}</button>
+		</form>
+		<p class="nogroups" ng-if="home.grantDialog.myGroups && !home.grantDialog.myGroups.length">{{home.text.noGroups}}
+			<a href="/oldwebapp/friends.do">{{home.text.friends}}</a></p>
 		<p class="granterror" ng-if="home.grantDialog.error">{{home.grantDialog.error}}</p>
 		<div class="dialog-buttons"><button type="button" ng-click="home.closeGrantDialog()">{{home.text.close}}</button></div>
 	</div>

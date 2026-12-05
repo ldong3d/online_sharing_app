@@ -77,7 +77,7 @@ public class FileControllerTest {
 		for (String sql : new String[] { FileController.LIST_FOLDERS, FileController.LIST_FILES,
 				FileController.FOLDER_EXISTS, FileController.FILE_EXISTS, FileController.LIST_SUBTREE_FOLDERS,
 				FileController.LIST_SUBTREE_FILES, FileController.COUNT_GRANTS, FileController.LIST_GRANTS,
-				FileController.GRANT_EXISTS }) {
+				FileController.GRANT_EXISTS, FileController.LIST_GROUP_GRANTS, FileController.GROUP_GRANT_EXISTS }) {
 			when(ps(sql).executeQuery()).thenReturn(emptyResultSet());
 		}
 		when(auth.preparedStatement.executeQuery()).thenReturn(resultSet(
@@ -561,5 +561,26 @@ public class FileControllerTest {
 		verify(db.connection, never()).createStatement();
 		verify(db.connection, never()).prepareStatement(org.mockito.ArgumentMatchers.contains("1\"=\""));
 		verify(db.connection, never()).prepareStatement(anyString(), org.mockito.ArgumentMatchers.anyInt());
+	}
+
+	// ----- sharing a folder with a group of friends -----
+
+	@Test
+	public void aFolderIsSharedWithAGroupOfYoursOnly() throws Exception {
+		FriendGroups groups = mock(FriendGroups.class);
+		org.springframework.test.util.ReflectionTestUtils.setField(controller, "groups", groups);
+		when(groups.nameOf(user, 5)).thenReturn("Family");
+		when(ps(FileController.FOLDER_EXISTS).executeQuery()).thenReturn(resultSet(row("1", 1)));
+
+		MvcResult shared = postJson("grant", "{\"folderPath\":\"home\",\"name\":\"docs\",\"group\":5}");
+		MvcResult notMine = postJson("grant", "{\"folderPath\":\"home\",\"name\":\"docs\",\"group\":6}");
+		postJson("revoke", "{\"folderPath\":\"home\",\"name\":\"docs\",\"group\":5}");
+
+		assertEquals(200, shared.getResponse().getStatus());
+		verify(ps(FileController.INSERT_GROUP_GRANT)).setObject(2, "home/docs");
+		verify(ps(FileController.INSERT_GROUP_GRANT)).setObject(3, 5L);
+		assertEquals(404, notMine.getResponse().getStatus());
+		verify(ps(FileController.DELETE_GROUP_GRANT)).setObject(3, 5L);
+		verify(ps(FileController.DELETE_GRANT), never()).executeUpdate();
 	}
 }

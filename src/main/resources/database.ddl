@@ -186,3 +186,48 @@ create index board_column_board on board_column (board_id);
 create index board_property_board on board_property (board_id);
 create index board_card_board on board_card (board_id);
 create index board_grant_user on board_grant (shared_with);
+
+# groups of friends (My Friends on the home page); a folder or the blog shared with a group
+# is shared with everyone in it at the time. Added December 2026.
+create table friend_group (
+
+group_id bigint not null auto_increment,
+owner_name varchar(255) not null,
+name varchar(100) not null,
+create_date timestamp,
+primary key (group_id)
+
+);
+
+create table friend_group_member (
+
+group_id bigint not null,
+member_name varchar(255) not null,
+add_date timestamp,
+primary key (group_id, member_name)
+
+);
+
+create table user_folder_group_grant (
+
+owner_name varchar(255) not null,
+folder_path varchar(255) not null,
+group_id bigint not null,
+share_date timestamp,
+primary key (owner_name, folder_path, group_id)
+
+);
+
+create table user_blog_group_grant (
+
+owner_name varchar(255) not null,
+group_id bigint not null,
+share_date timestamp,
+primary key (owner_name, group_id)
+
+);
+
+create index friend_group_owner on friend_group (owner_name);
+create index friend_group_member_name on friend_group_member (member_name);
+create index user_folder_group_grant_group on user_folder_group_grant (group_id);
+create index user_blog_group_grant_group on user_blog_group_grant (group_id);

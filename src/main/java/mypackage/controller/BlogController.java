@@ -53,7 +53,15 @@ public class BlogController {
 	static final String DELETE_POST = "delete from user_blog where user_name=? and post_topic=?";
 
 	// blogs shared with other users (Share My Blog): they can read the posts, not change them
-	static final String BLOG_GRANT_EXISTS = "select 1 from user_blog_grant where owner_name=? and shared_with=?";
+	/** Whether the blog of ?1 is shared with ?2, directly or through a group of ?1's (?3 = ?1, ?4 = ?2). */
+	static final String BLOG_GRANT_EXISTS = "select 1 from user_blog_grant where owner_name=? and shared_with=?"
+			+ " union select 1 from user_blog_group_grant g" + FriendGroups.MEMBERS_OF_GRANT + " where g.owner_name=? and m.member_name=?";
+	static final String DIRECT_BLOG_GRANT_EXISTS = "select 1 from user_blog_grant where owner_name=? and shared_with=?";
+	static final String LIST_BLOG_GROUP_GRANTS = "select g.group_id,f.name,g.share_date from user_blog_group_grant g"
+			+ " join friend_group f on f.group_id=g.group_id and f.owner_name=g.owner_name where g.owner_name=? order by f.name";
+	static final String BLOG_GROUP_GRANT_EXISTS = "select 1 from user_blog_group_grant where owner_name=? and group_id=?";
+	static final String INSERT_BLOG_GROUP_GRANT = "insert into user_blog_group_grant(owner_name,group_id,share_date) values(?,?,?)";
+	static final String DELETE_BLOG_GROUP_GRANT = "delete from user_blog_group_grant where owner_name=? and group_id=?";
 	static final String LIST_BLOG_GRANTS = "select shared_with,share_date from user_blog_grant where owner_name=?"
 			+ " order by shared_with";
 	static final String INSERT_BLOG_GRANT = "insert into user_blog_grant(owner_name,shared_with,share_date) values(?,?,?)";
@@ -76,6 +84,10 @@ public class BlogController {
 	/** Pushes saved changes to open blog pages (live updates). */
 	@Autowired(required = false)
 	private LiveEvents events;
+
+	/** Sharing the blog with a group of friends. */
+	@Autowired(required = false)
+	private FriendGroups groups;
 
 	@RequestMapping(value = "/blog.do", method = RequestMethod.GET)
 	public String getBlogPage() {
@@ -348,17 +360,60 @@ public class BlogController {
 		} catch (SQLException e) {
 			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not load the sharing"));
 		}
+		List<Map<String, Object>> groupGrants = new ArrayList<Map<String, Object>>();
+		try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(LIST_BLOG_GROUP_GRANTS)) {
+			ps.setString(1, request.getRemoteUser());
+			try (ResultSet rs = ps.executeQuery()) {
+				while (rs.next()) {
+					Map<String, Object> grant = new LinkedHashMap<String, Object>();
+					Timestamp date = rs.getTimestamp("share_date");
+					grant.put("id", rs.getLong("group_id"));
+					grant.put("name", rs.getString("name"));
+					grant.put("date", date == null ? null : iso.format(date));
+					groupGrants.add(grant);
+				}
+			}
+		} catch (SQLException e) {
+			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not load the sharing"));
+		}
 		Map<String, Object> body = new LinkedHashMap<String, Object>();
 		body.put("grants", grants);
+		body.put("groups", groupGrants);
 		return respond(HttpStatus.OK, body);
 	}
 
-	/** Shares your whole blog with {"user": ...}: they can read your posts, not change them. */
+	/**
+	 * Shares your whole blog with {"user": ...}, or with everyone in one of your groups of
+	 * friends ({"group": id}): they can read your posts, not change them.
+	 */
 	@RequestMapping(value = "/blog/grant", method = RequestMethod.POST, consumes = MediaType.APPLICATION_JSON_VALUE,
 			produces = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseBody
 	public ResponseEntity<Map<String, Object>> grant(@RequestBody Map<String, String> form, HttpServletRequest request) {
 		String me = request.getRemoteUser();
+		Long group = groupOf(form);
+		if (group != null) {
+			try {
+				if (groups == null || groups.nameOf(me, group) == null) {
+					return respond(HttpStatus.NOT_FOUND, error("There is no such group of yours"));
+				}
+				try (Connection con = ds.getConnection()) {
+					if (!exists(con, BLOG_GROUP_GRANT_EXISTS, me, group)) {
+						try (PreparedStatement ps = con.prepareStatement(INSERT_BLOG_GROUP_GRANT)) {
+							ps.setString(1, me);
+							ps.setLong(2, group);
+							ps.setTimestamp(3, new Timestamp(System.currentTimeMillis()));
+							ps.executeUpdate();
+						}
+					}
+				}
+			} catch (SQLException e) {
+				return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not share the blog"));
+			}
+			Map<String, Object> body = new LinkedHashMap<String, Object>();
+			body.put("success", true);
+			return respond(HttpStatus.OK, body);
+		}
 		String other = form.get("user") == null ? "" : form.get("user").trim();
 		if (other.isEmpty()) {
 			return respond(HttpStatus.BAD_REQUEST, error("Please type in a username"));
@@ -377,7 +432,7 @@ public class BlogController {
 			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not share the blog"));
 		}
 		try (Connection con = ds.getConnection()) {
-			if (!sharedWith(con, me, other)) {
+			if (!exists(con, DIRECT_BLOG_GRANT_EXISTS, me, other)) { // a share through a group stays separate
 				try (PreparedStatement ps = con.prepareStatement(INSERT_BLOG_GRANT)) {
 					ps.setString(1, me);
 					ps.setString(2, other);
@@ -393,23 +448,41 @@ public class BlogController {
 		return respond(HttpStatus.OK, body);
 	}
 
-	/** Stops sharing your blog with {"user": ...}. */
+	/** Stops sharing your blog with {"user": ...} or {"group": id}. */
 	@RequestMapping(value = "/blog/revoke", method = RequestMethod.POST, consumes = MediaType.APPLICATION_JSON_VALUE,
 			produces = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseBody
 	public ResponseEntity<Map<String, Object>> revoke(@RequestBody Map<String, String> form, HttpServletRequest request) {
-		if (form.get("user") == null) {
+		String me = request.getRemoteUser();
+		Long group = groupOf(form);
+		if (form.get("user") == null && group == null) {
 			return respond(HttpStatus.BAD_REQUEST, error("Invalid request"));
 		}
-		try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(DELETE_BLOG_GRANT)) {
-			ps.setString(1, request.getRemoteUser());
-			ps.setString(2, form.get("user"));
-			ps.executeUpdate();
+		try {
+			List<String> lost = new ArrayList<String>();
+			try (Connection con = ds.getConnection()) {
+				if (group != null) {
+					try (PreparedStatement ps = con.prepareStatement(DELETE_BLOG_GROUP_GRANT)) {
+						ps.setString(1, me);
+						ps.setLong(2, group);
+						ps.executeUpdate();
+					}
+					if (groups != null) {
+						lost.addAll(groups.members(me, group));
+					}
+				} else {
+					try (PreparedStatement ps = con.prepareStatement(DELETE_BLOG_GRANT)) {
+						ps.setString(1, me);
+						ps.setString(2, form.get("user"));
+						ps.executeUpdate();
+					}
+					lost.add(form.get("user"));
+				}
+			}
+			// their open pages stop updating now, unless they can still read it (another share)
+			dropReadersWhoLostAccess(me, lost);
 		} catch (SQLException e) {
 			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not stop sharing"));
-		}
-		if (events != null) {
-			events.drop(LiveEvents.blog(request.getRemoteUser()), form.get("user")); // their open pages stop updating now
 		}
 		Map<String, Object> body = new LinkedHashMap<String, Object>();
 		body.put("success", true);
@@ -435,13 +508,50 @@ public class BlogController {
 		}
 	}
 
+	/** Directly, or through one of owner's groups. */
 	private static boolean sharedWith(Connection con, String owner, String reader) throws SQLException {
 		try (PreparedStatement ps = con.prepareStatement(BLOG_GRANT_EXISTS)) {
 			ps.setString(1, owner);
 			ps.setString(2, reader);
+			ps.setString(3, owner);
+			ps.setString(4, reader);
 			try (ResultSet rs = ps.executeQuery()) {
 				return rs.next();
 			}
+		}
+	}
+
+	private static boolean exists(Connection con, String sql, Object... params) throws SQLException {
+		try (PreparedStatement ps = con.prepareStatement(sql)) {
+			for (int i = 0; i < params.length; i++) {
+				ps.setObject(i + 1, params[i]);
+			}
+			try (ResultSet rs = ps.executeQuery()) {
+				return rs.next();
+			}
+		}
+	}
+
+	/** Closes the live blog streams of those who can no longer read owner's blog. */
+	private void dropReadersWhoLostAccess(String owner, List<String> users) throws SQLException {
+		if (events == null) {
+			return;
+		}
+		try (Connection con = ds.getConnection()) {
+			for (String user : users) {
+				if (!sharedWith(con, owner, user)) {
+					events.drop(LiveEvents.blog(owner), user);
+				}
+			}
+		}
+	}
+
+	/** The group id in a share request ({"group": "12"}), or null. */
+	private static Long groupOf(Map<String, String> form) {
+		try {
+			return form.get("group") == null ? null : Long.valueOf(form.get("group").trim());
+		} catch (NumberFormatException e) {
+			return -1L;
 		}
 	}
 

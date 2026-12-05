@@ -75,8 +75,9 @@ public class FileController {
 	// folders shared with other users (Share With User); folder_path is the shared folder's full path
 	static final String LIST_GRANTS = "select shared_with,share_date from user_folder_grant"
 			+ " where owner_name=? and folder_path=? order by shared_with";
-	static final String COUNT_GRANTS = "select folder_path,count(*) as shares from user_folder_grant"
-			+ " where owner_name=? and folder_path like ? group by folder_path";
+	static final String COUNT_GRANTS = "select folder_path,count(*) as shares from (select folder_path from user_folder_grant"
+			+ " where owner_name=? and folder_path like ? union all select folder_path from user_folder_group_grant"
+			+ " where owner_name=? and folder_path like ?) s group by folder_path";
 	static final String GRANT_EXISTS = "select 1 from user_folder_grant where owner_name=? and folder_path=? and shared_with=?";
 	static final String INSERT_GRANT = "insert into user_folder_grant(owner_name,folder_path,shared_with,share_date)"
 			+ " values(?,?,?,?)";
@@ -84,6 +85,18 @@ public class FileController {
 	static final String DELETE_GRANTS_INSIDE = "delete from user_folder_grant"
 			+ " where owner_name=? and (folder_path=? or folder_path like ?)";
 	static final String REPATH_GRANTS = "update user_folder_grant set folder_path=concat(?,substring(folder_path,?))"
+			+ " where owner_name=? and (folder_path=? or folder_path like ?)";
+	// folders shared with a group of friends (everyone in the group)
+	static final String LIST_GROUP_GRANTS = "select g.group_id,f.name,g.share_date from user_folder_group_grant g"
+			+ " join friend_group f on f.group_id=g.group_id and f.owner_name=g.owner_name where g.owner_name=? and g.folder_path=?"
+			+ " order by f.name";
+	static final String GROUP_GRANT_EXISTS = "select 1 from user_folder_group_grant where owner_name=? and folder_path=? and group_id=?";
+	static final String INSERT_GROUP_GRANT = "insert into user_folder_group_grant(owner_name,folder_path,group_id,share_date)"
+			+ " values(?,?,?,?)";
+	static final String DELETE_GROUP_GRANT = "delete from user_folder_group_grant where owner_name=? and folder_path=? and group_id=?";
+	static final String DELETE_GROUP_GRANTS_INSIDE = "delete from user_folder_group_grant"
+			+ " where owner_name=? and (folder_path=? or folder_path like ?)";
+	static final String REPATH_GROUP_GRANTS = "update user_folder_group_grant set folder_path=concat(?,substring(folder_path,?))"
 			+ " where owner_name=? and (folder_path=? or folder_path like ?)";
 	static final String USER_EXISTS = "select 1 from users where user_name=?";
 
@@ -109,6 +122,10 @@ public class FileController {
 	@Autowired
 	@Qualifier("authDataSource")
 	private DataSource authDs;
+
+	/** Sharing a folder with a group of friends. */
+	@Autowired(required = false)
+	private FriendGroups groups;
 
 	// ------------------------------------------------------------------ list
 
@@ -145,9 +162,11 @@ public class FileController {
 				}
 			}
 			Map<String, Long> grants = new java.util.HashMap<String, Long>();
-			try (PreparedStatement ps = con.prepareStatement(COUNT_GRANTS)) {
+			try (PreparedStatement ps = con.prepareStatement(COUNT_GRANTS)) { // shares with users and with groups
 				ps.setString(1, user);
 				ps.setString(2, likeInside(folderPath));
+				ps.setString(3, user);
+				ps.setString(4, likeInside(folderPath));
 				try (ResultSet rs = ps.executeQuery()) {
 					while (rs.next()) {
 						grants.put(rs.getString("folder_path"), rs.getLong("shares"));
@@ -316,6 +335,7 @@ public class FileController {
 					update(con, DELETE_SUBFOLDERS, user, path, likeInside(path));
 					update(con, DELETE_FOLDER_FILES, user, path, likeInside(path));
 					update(con, DELETE_GRANTS_INSIDE, user, path, likeInside(path));
+					update(con, DELETE_GROUP_GRANTS_INSIDE, user, path, likeInside(path));
 				}
 				for (String name : action.getFiles()) {
 					update(con, DELETE_FILE, user, folderPath, name);
@@ -532,12 +552,31 @@ public class FileController {
 		} catch (SQLException e) {
 			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not load the sharing"));
 		}
+		List<Map<String, Object>> groupGrants = new ArrayList<Map<String, Object>>();
+		try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(LIST_GROUP_GRANTS)) {
+			bind(ps, request.getRemoteUser(), child(folderPath, name));
+			try (ResultSet rs = ps.executeQuery()) {
+				while (rs.next()) {
+					Map<String, Object> grant = new LinkedHashMap<String, Object>();
+					grant.put("id", rs.getLong("group_id"));
+					grant.put("name", rs.getString("name"));
+					grant.put("date", format(iso, rs.getTimestamp("share_date")));
+					groupGrants.add(grant);
+				}
+			}
+		} catch (SQLException e) {
+			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not load the sharing"));
+		}
 		Map<String, Object> body = ok();
 		body.put("grants", grants);
+		body.put("groups", groupGrants);
 		return respond(HttpStatus.OK, body);
 	}
 
-	/** Shares folder {folderPath}/{name} with {user}: they can browse and download it, not change it. */
+	/**
+	 * Shares folder {folderPath}/{name} with {user}, or with everyone in one of your groups of
+	 * friends ({group}): they can browse and download it, not change it.
+	 */
 	@RequestMapping(value = "/files/grant", method = RequestMethod.POST, consumes = MediaType.APPLICATION_JSON_VALUE,
 			produces = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseBody
@@ -548,6 +587,9 @@ public class FileController {
 		String me = request.getRemoteUser();
 		if (folderPath == null || !UploadController.isSafeName(name)) {
 			return respond(HttpStatus.BAD_REQUEST, error("Invalid request"));
+		}
+		if (action.getGroup() != null) {
+			return grantGroup(folderPath, name, action.getGroup(), me);
 		}
 		if (other == null || other.isEmpty()) {
 			return respond(HttpStatus.BAD_REQUEST, error("Please type in a username"));
@@ -576,17 +618,41 @@ public class FileController {
 		}
 	}
 
-	/** Stops sharing folder {folderPath}/{name} with {user}. */
+	private ResponseEntity<Map<String, Object>> grantGroup(String folderPath, String name, long group, String me) {
+		String path = child(folderPath, name);
+		try {
+			if (groups == null || groups.nameOf(me, group) == null) {
+				return respond(HttpStatus.NOT_FOUND, error("There is no such group of yours"));
+			}
+			try (Connection con = ds.getConnection()) {
+				if (!exists(con, FOLDER_EXISTS, me, folderPath, name)) {
+					return respond(HttpStatus.NOT_FOUND, error("It does not exist any more"));
+				}
+				if (!exists(con, GROUP_GRANT_EXISTS, me, path, group)) {
+					update(con, INSERT_GROUP_GRANT, me, path, group, now());
+				}
+				return respond(HttpStatus.OK, ok());
+			}
+		} catch (SQLException e) {
+			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not share the folder"));
+		}
+	}
+
+	/** Stops sharing folder {folderPath}/{name} with {user}, or with {group}. */
 	@RequestMapping(value = "/files/revoke", method = RequestMethod.POST, consumes = MediaType.APPLICATION_JSON_VALUE,
 			produces = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseBody
 	public ResponseEntity<Map<String, Object>> revoke(@RequestBody FileAction action, HttpServletRequest request) {
 		String folderPath = folder(action.getFolderPath());
-		if (folderPath == null || !UploadController.isSafeName(action.getName()) || action.getUser() == null) {
+		if (folderPath == null || !UploadController.isSafeName(action.getName()) || (action.getUser() == null && action.getGroup() == null)) {
 			return respond(HttpStatus.BAD_REQUEST, error("Invalid request"));
 		}
 		try (Connection con = ds.getConnection()) {
-			update(con, DELETE_GRANT, request.getRemoteUser(), child(folderPath, action.getName()), action.getUser());
+			if (action.getGroup() != null) {
+				update(con, DELETE_GROUP_GRANT, request.getRemoteUser(), child(folderPath, action.getName()), action.getGroup());
+			} else {
+				update(con, DELETE_GRANT, request.getRemoteUser(), child(folderPath, action.getName()), action.getUser());
+			}
 			return respond(HttpStatus.OK, ok());
 		} catch (SQLException e) {
 			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not stop sharing"));
@@ -601,6 +667,7 @@ public class FileController {
 		update(con, REPATH_SUBFOLDERS, newPath, rest, user, oldPath, likeInside(oldPath));
 		update(con, REPATH_FILES, newPath, rest, user, oldPath, likeInside(oldPath));
 		update(con, REPATH_GRANTS, newPath, rest, user, oldPath, likeInside(oldPath));
+		update(con, REPATH_GROUP_GRANTS, newPath, rest, user, oldPath, likeInside(oldPath));
 	}
 
 	/** LIKE pattern for everything below path; escapes \ % _ so names can't act as wildcards. */

@@ -9,6 +9,10 @@ AngularJS front end. Signed-in users get:
 - **Sharing**: share files and folders publicly with a link, or share a folder
   with another user, who finds it under "Shared With Me" and can browse, view
   and download it (but not change it).
+- **My Friends**: put other users in groups of friends (Family, Work, ...), add
+  and remove friends, and share a folder or your blog with a whole group. A
+  share follows the group: friends added later get access, friends removed lose
+  it (and a removed friend's open blog page stops updating at once).
 - **Picture viewing**: thumbnails and full-size views of uploaded pictures,
   resized on demand and cached in the database, with 90° rotation.
 - **Blog**: write, edit, search, and delete posts, and share the whole blog
@@ -90,6 +94,7 @@ src/test/java/mypackage/   unit tests per class, plus integration tests of the w
 | `/public/files`, `/public/pictures`, `/public/picture`, `/public/download` | `PublicController` | Shared files as JSON, picture bytes and zip downloads; only items marked Public |
 | `/files/grants`, `/files/grant`, `/files/revoke` | `FileController` | Share With User: who a folder is shared with; share it; stop sharing |
 | `/shared.do` | `SharedController` | Shared With Me page (AngularJS, `js/shared.js`) |
+| `/friends.do`, `/friends/groups`, `/friends/group`, `/friends/member` | `FriendsController`, `FriendGroups` | My Friends: your groups; create, rename (PUT), delete a group; add and remove friends. `/files/grant` and `/blog/grant` (and revoke) take `group` instead of `user` to share with a group |
 | `/shared/browse.do`, `/shared/viewthumbnail.do`, `/shared/viewpicture.do` | `SharedController` | Browse a folder shared with you (the share and picture pages in "shared" mode) |
 | `/shared/list`, `/shared/files`, `/shared/pictures`, `/shared/picture`, `/shared/download` | `SharedController` | Folders shared with you as JSON, picture bytes and zips; checks access on every request |
 | `/blog/posts`, `/blog/post` | `BlogController` | Blog posts as JSON: list by date or title search; get, create (POST), change (PUT), delete. `?owner=` reads a blog shared with you |
@@ -112,9 +117,12 @@ There are two MySQL databases (see `src/main/resources/database.ddl`):
   `user_blog_grant` (blogs shared with other users); for project boards
   `user_board`, `board_column`, `board_property`, `board_card`, `board_value`
   (a card's value for a property: `number_value`, kept with 4 decimals, or
-  `text_value` for text, a user's login name or a `yyyy-mm-dd` date) and `board_grant` (who it is shared with, and whether they can edit).
+  `text_value` for text, a user's login name or a `yyyy-mm-dd` date) and `board_grant` (who it is shared with, and whether they can edit);
+  for groups of friends `friend_group`, `friend_group_member`,
+  `user_folder_group_grant` and `user_blog_group_grant` (a folder or blog
+  shared with a group).
 
-`user_folder_grant`, `user_blog_grant` and the board tables were added in
+`user_folder_grant`, `user_blog_grant`, the board tables and the friend group tables were added in
 December 2026. On an existing MySQL database, create them with their
 `create table` and `create index` statements in `database.ddl`.
 A share follows the folder when it is renamed or moved, and is removed when the
@@ -188,8 +196,8 @@ Planned features:
   - Let people a folder is shared with upload or edit too (today they can view and download).
   - Set an expiry date on a share, or revoke it at any time.
 - **Friends**
-  - Send, accept, and decline friend requests; manage a friends list.
-  - See what friends have shared with you in one place.
+  - Friend requests, so people agree before they are added to a group.
+  - Share project boards with a group of friends too.
 - **Chat with friends**
   - One-to-one and group chat with friends, updating in real time (WebSocket).
   - Send files and pictures from your storage in a chat.

@@ -101,7 +101,12 @@
 	<div class="dialog grants" role="dialog">
 		<p>Share my blog with:</p>
 		<ul class="grantlist">
-			<li ng-if="!blog.shareDialog.loading && !blog.shareDialog.grants.length" class="none">Not shared with anyone yet.</li>
+			<li ng-if="!blog.shareDialog.loading && !blog.shareDialog.grants.length && !blog.shareDialog.groupGrants.length" class="none">Not shared with anyone yet.</li>
+			<li ng-repeat="grant in blog.shareDialog.groupGrants">
+				<span class="grantuser grantgroup">{{grant.name}}</span>
+				<span class="grantdate">{{grant.date | date:'yyyy/MM/dd'}}</span>
+				<button type="button" class="revoke" ng-click="blog.stopSharingWithGroup(grant)">Stop Sharing</button>
+			</li>
 			<li ng-repeat="grant in blog.shareDialog.grants">
 				<span class="grantuser">{{grant.user}}</span>
 				<span class="grantdate">{{grant.date | date:'yyyy/MM/dd'}}</span>
@@ -112,6 +117,13 @@
 			<input type="text" ng-model="blog.shareDialog.user" placeholder="Username" autocomplete="off">
 			<button type="submit">Share</button>
 		</form>
+		<form class="groupform" ng-if="blog.shareDialog.myGroups.length" ng-submit="blog.shareWithGroup()">
+			Or a group of friends:
+			<select ng-model="blog.shareDialog.group" ng-options="g.id as g.name for g in blog.shareDialog.myGroups"></select>
+			<button type="submit">Share</button>
+		</form>
+		<p class="nogroups" ng-if="blog.shareDialog.myGroups && !blog.shareDialog.myGroups.length">To share with a whole group of friends at once,
+			make one on <a href="/oldwebapp/friends.do">My Friends</a></p>
 		<p class="granterror" ng-if="blog.shareDialog.error">{{blog.shareDialog.error}}</p>
 		<div class="dialog-buttons"><button type="button" ng-click="blog.closeShareDialog()">Close</button></div>
 	</div>

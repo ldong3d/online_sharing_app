@@ -130,3 +130,19 @@
 p.historynote {
 	margin: 4px 0;
 }
+
+/* the group part of the share dialogs (home page folders, blog) */
+.dialog .groupform {
+	margin: 4px 10px;
+}
+.dialog .grantgroup {
+	font-weight: bold;
+}
+.dialog .grantgroup:before {
+	content: "\1F465  ";
+}
+.dialog .nogroups {
+	margin: 4px 10px;
+	font-weight: normal;
+	color: #777777;
+}
