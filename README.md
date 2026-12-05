@@ -6,6 +6,9 @@ AngularJS front end. Signed-in users get:
 
 - **File storage**: upload files into a folder tree, then copy, move, rename,
   delete, share, and download them as a zip.
+- **Sharing**: share files and folders publicly with a link, or share a folder
+  with another user, who finds it under "Shared With Me" and can browse, view
+  and download it (but not change it).
 - **Picture viewing**: thumbnails and full-size views of uploaded pictures,
   resized on demand and cached in the database, with 90° rotation.
 - **Blog**: write, edit, search, and delete posts.
@@ -67,6 +70,10 @@ src/test/java/mypackage/   unit tests per class, plus integration tests of the w
 | `/blog.do`, `/blogpost.do` | `BlogController` | Blog list and post pages (AngularJS) |
 | `/public/publicshare.do`, `/public/publicviewthumbnail.do`, `/public/publicviewpicture.do` | `PublicController` | Public share pages, open without login (`?p1=` folder, `?p2=` owner) |
 | `/public/files`, `/public/pictures`, `/public/picture`, `/public/download` | `PublicController` | Shared files as JSON, picture bytes and zip downloads; only items marked Public |
+| `/files/grants`, `/files/grant`, `/files/revoke` | `FileController` | Share With User: who a folder is shared with; share it; stop sharing |
+| `/shared.do` | `SharedController` | Shared With Me page (AngularJS, `js/shared.js`) |
+| `/shared/browse.do`, `/shared/viewthumbnail.do`, `/shared/viewpicture.do` | `SharedController` | Browse a folder shared with you (the share and picture pages in "shared" mode) |
+| `/shared/list`, `/shared/files`, `/shared/pictures`, `/shared/picture`, `/shared/download` | `SharedController` | Folders shared with you as JSON, picture bytes and zips; checks access on every request |
 | `/blog/posts`, `/blog/post` | `BlogController` | Blog posts as JSON: list by date or title search; get, create (POST), change (PUT), delete |
 
 ## Data storage
@@ -77,7 +84,12 @@ There are two MySQL databases (see `src/main/resources/database.ddl`):
   Every registered user gets the role `tomcat`, which every page except the
   login, registration, weather and `/public/` ones requires.
 - **`mywebdb`**: `user_folder` (the folder tree), `user_file` (file contents),
-  `user_blog` (posts).
+  `user_blog` (posts), `user_folder_grant` (folders shared with other users).
+
+`user_folder_grant` was added in December 2026. On an existing MySQL database,
+create it with the `create table user_folder_grant` statement in `database.ddl`.
+A share follows the folder when it is renamed or moved, and is removed when the
+folder is deleted.
 
 Passwords are stored as BCrypt hashes (`{bcrypt}...`). Accounts from before the
 Spring Boot move have plain-text passwords; those still work, and each is
@@ -139,7 +151,7 @@ Planned features:
 
 - **File sharing**
   - Share files and folders publicly with a link anyone can open, no account needed.
-  - Share with selected friends only, with view or download permission.
+  - Let people a folder is shared with upload or edit too (today they can view and download).
   - Set an expiry date on a share, or revoke it at any time.
 - **Friends**
   - Send, accept, and decline friend requests; manage a friends list.

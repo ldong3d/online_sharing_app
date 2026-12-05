@@ -27,3 +27,10 @@ create table if not exists user_blog (
   post_text text,
   primary key (user_name, post_topic)
 );
+create table if not exists user_folder_grant (
+  owner_name varchar(255) not null,
+  folder_path varchar(255) not null,
+  shared_with varchar(255) not null,
+  share_date timestamp,
+  primary key (owner_name, folder_path, shared_with)
+);

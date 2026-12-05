@@ -76,7 +76,8 @@ public class FileControllerTest {
 		}
 		for (String sql : new String[] { FileController.LIST_FOLDERS, FileController.LIST_FILES,
 				FileController.FOLDER_EXISTS, FileController.FILE_EXISTS, FileController.LIST_SUBTREE_FOLDERS,
-				FileController.LIST_SUBTREE_FILES }) {
+				FileController.LIST_SUBTREE_FILES, FileController.COUNT_GRANTS, FileController.LIST_GRANTS,
+				FileController.GRANT_EXISTS }) {
 			when(ps(sql).executeQuery()).thenReturn(emptyResultSet());
 		}
 		when(auth.preparedStatement.executeQuery()).thenReturn(resultSet(
@@ -429,6 +430,121 @@ public class FileControllerTest {
 		assertEquals(400, postJson("copy", "{\"folderPath\":\"home\",\"files\":[\"a/b\"],\"destFolder\":\"home/x\"}")
 				.getResponse().getStatus());
 		verifyNoInteractions(db.dataSource);
+	}
+
+	// ------------------------------------------------------------------ share with user
+
+	private PreparedStatement userExists;
+
+	private void otherUserExists(boolean exists) throws SQLException {
+		userExists = mock(PreparedStatement.class);
+		when(auth.connection.prepareStatement(FileController.USER_EXISTS)).thenReturn(userExists);
+		when(userExists.executeQuery()).thenReturn(exists ? resultSet(row("1", 1)) : emptyResultSet());
+	}
+
+	@Test
+	public void sharingAFolderWithAnotherUserRecordsAGrant() throws Exception {
+		otherUserExists(true);
+		when(ps(FileController.FOLDER_EXISTS).executeQuery()).thenReturn(resultSet(row("1", 1)));
+
+		MvcResult result = postJson("grant", "{\"folderPath\":\"home\",\"name\":\"docs\",\"user\":\" bob \"}");
+
+		assertEquals(200, result.getResponse().getStatus());
+		verify(userExists).setObject(1, "bob");
+		PreparedStatement insert = ps(FileController.INSERT_GRANT);
+		verify(insert).setObject(1, user);
+		verify(insert).setObject(2, "home/docs");
+		verify(insert).setObject(3, "bob");
+		verify(insert).setObject(eq(4), any(Timestamp.class));
+		verify(insert).executeUpdate();
+	}
+
+	@Test
+	public void sharingTwiceIsHarmless() throws Exception {
+		otherUserExists(true);
+		when(ps(FileController.FOLDER_EXISTS).executeQuery()).thenReturn(resultSet(row("1", 1)));
+		when(ps(FileController.GRANT_EXISTS).executeQuery()).thenReturn(resultSet(row("1", 1)));
+
+		assertEquals(200, postJson("grant", "{\"folderPath\":\"home\",\"name\":\"docs\",\"user\":\"bob\"}").getResponse().getStatus());
+		verify(ps(FileController.INSERT_GRANT), never()).executeUpdate();
+	}
+
+	@Test
+	public void sharingChecksTheUserAndTheFolder() throws Exception {
+		otherUserExists(false);
+		MvcResult noUser = postJson("grant", "{\"folderPath\":\"home\",\"name\":\"docs\",\"user\":\"nobody\"}");
+		assertEquals(404, noUser.getResponse().getStatus());
+		assertEquals("There is no user called nobody", body(noUser).get("error"));
+
+		MvcResult self = postJson("grant", "{\"folderPath\":\"home\",\"name\":\"docs\",\"user\":\"" + user + "\"}");
+		assertEquals(400, self.getResponse().getStatus());
+		assertEquals("This is your own folder", body(self).get("error"));
+
+		assertEquals(400, postJson("grant", "{\"folderPath\":\"home\",\"name\":\"docs\",\"user\":\"  \"}").getResponse().getStatus());
+		assertEquals(400, postJson("grant", "{\"folderPath\":\"home\",\"name\":\"..\",\"user\":\"bob\"}").getResponse().getStatus());
+
+		otherUserExists(true);
+		MvcResult noFolder = postJson("grant", "{\"folderPath\":\"home\",\"name\":\"gone\",\"user\":\"bob\"}");
+		assertEquals(404, noFolder.getResponse().getStatus());
+		verify(ps(FileController.INSERT_GRANT), never()).executeUpdate();
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	public void listsWhoAFolderIsSharedWith() throws Exception {
+		when(ps(FileController.LIST_GRANTS).executeQuery()).thenReturn(resultSet(
+				row("shared_with", "bob", "share_date", Timestamp.valueOf("2026-12-01 10:00:00"))));
+
+		MvcResult result = mvc.perform(as(get("/files/grants")).param("folderpath", "home").param("name", "docs")).andReturn();
+
+		List<Map<String, Object>> grants = (List<Map<String, Object>>) body(result).get("grants");
+		assertEquals("bob", grants.get(0).get("user"));
+		assertEquals("2026-12-01T10:00:00", grants.get(0).get("date"));
+		verify(ps(FileController.LIST_GRANTS)).setObject(2, "home/docs");
+	}
+
+	@Test
+	public void stoppingASharingDeletesTheGrant() throws Exception {
+		assertEquals(200, postJson("revoke", "{\"folderPath\":\"home\",\"name\":\"docs\",\"user\":\"bob\"}").getResponse().getStatus());
+
+		verify(ps(FileController.DELETE_GRANT)).setObject(1, user);
+		verify(ps(FileController.DELETE_GRANT)).setObject(2, "home/docs");
+		verify(ps(FileController.DELETE_GRANT)).setObject(3, "bob");
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	public void theListShowsHowManyPeopleEachFolderIsSharedWith() throws Exception {
+		when(ps(FileController.LIST_FOLDERS).executeQuery()).thenReturn(resultSet(
+				row("folder_name", "docs", "folder_share", "No", "modify_date", null),
+				row("folder_name", "pics", "folder_share", "No", "modify_date", null)));
+		when(ps(FileController.COUNT_GRANTS).executeQuery()).thenReturn(resultSet(
+				row("folder_path", "home/docs", "shares", 2), row("folder_path", "home/docs/inner", "shares", 5)));
+
+		Map<String, Object> json = body(mvc.perform(as(get("/files/list"))).andReturn());
+
+		List<Map<String, Object>> folders = (List<Map<String, Object>>) json.get("folders");
+		assertEquals(2.0, folders.get(0).get("sharedWith"));
+		assertEquals("a grant deeper inside does not count", 0.0, folders.get(1).get("sharedWith"));
+		verify(ps(FileController.COUNT_GRANTS)).setString(2, "home/%");
+	}
+
+	@Test
+	public void grantsFollowRenamedAndMovedFoldersAndGoWithDeletedOnes() throws Exception {
+		when(ps(FileController.FOLDER_EXISTS).executeQuery()).thenReturn(resultSet(row("1", 1)), emptyResultSet());
+		postJson("rename", "{\"folderPath\":\"home\",\"type\":\"folder\",\"oldName\":\"docs\",\"newName\":\"papers\"}");
+		verify(ps(FileController.REPATH_GRANTS)).setObject(1, "home/papers");
+		verify(ps(FileController.REPATH_GRANTS)).setObject(3, user);
+		verify(ps(FileController.REPATH_GRANTS)).setObject(4, "home/docs");
+		verify(ps(FileController.REPATH_GRANTS)).setObject(5, "home/docs/%");
+
+		postJson("move", "{\"folderPath\":\"home\",\"destFolder\":\"home/archive\",\"folders\":[\"papers\"]}");
+		verify(ps(FileController.REPATH_GRANTS)).setObject(1, "home/archive/papers");
+
+		postJson("remove", "{\"folderPath\":\"home\",\"folders\":[\"old\"],\"files\":[]}");
+		verify(ps(FileController.DELETE_GRANTS_INSIDE)).setObject(1, user);
+		verify(ps(FileController.DELETE_GRANTS_INSIDE)).setObject(2, "home/old");
+		verify(ps(FileController.DELETE_GRANTS_INSIDE)).setObject(3, "home/old/%");
 	}
 
 	// ------------------------------------------------------------------ helpers

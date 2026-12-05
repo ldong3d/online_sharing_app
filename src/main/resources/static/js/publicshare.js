@@ -1,8 +1,9 @@
 /*
- * Public share page (WEB-INF/views/publicshare.jsp), open without logging in.
- * /public/publicshare.do?p1=folder&p2=owner[&root=shared folder] lists the files the
- * owner shared in that folder (from /public/files); visitors can open folders,
- * download, and view the pictures.
+ * Share page (static/views/publicshare.html), used two ways:
+ *   /public/publicshare.do?p1=folder&p2=owner[&root=..]  open to anyone; only files marked Public
+ *   /shared/browse.do?p1=folder&p2=owner[&root=..]       a folder the owner shared with you (login needed)
+ * Visitors can open folders, download, and view the pictures; js/picturesource.js
+ * knows which addresses to use.
  */
 (function (angular) {
 	'use strict';
@@ -15,14 +16,17 @@
 			shareLinkIs: 'The Public Share Link is', shareFiles: "'s Share Files",
 			selectToDownload: 'Please Select Files to Download',
 			bookmarkHow: 'Press Ctrl+D (Cmd+D on a Mac) to bookmark this page.',
-			empty: 'Nothing is shared in this folder.', loadFailed: 'This share link does not work.'
+			empty: 'Nothing is shared in this folder.', loadFailed: 'This share link does not work.',
+			sharedWithMe: 'Shared With Me', home: 'Home', emptyFolder: 'This folder is empty.',
+			notShared: 'This folder is not shared with you.'
 		},
 		ch: {
 			download: '下载文件', viewPictures: '浏览图片', selectAll: '全部选中', unselectAll: '取消选中',
 			shareLink: '复制共享链接', bookmark: '加入收藏夹', root: '根目录', name: '文件名', size: '大小',
 			modified: '修改日期', parent: '上级目录', shareLinkIs: '请复制下面的共享链接', shareFiles: '的共享文件',
 			selectToDownload: '请选择你要下载的文件和文件夹！', bookmarkHow: '请按 Ctrl+D (苹果电脑按 Cmd+D) 收藏这个页面。',
-			empty: '这个文件夹里没有共享的东西。', loadFailed: '这个共享链接无法打开。'
+			empty: '这个文件夹里没有共享的东西。', loadFailed: '这个共享链接无法打开。',
+			sharedWithMe: '与我共享', home: '主页', emptyFolder: '这个文件夹是空的。', notShared: '这个文件夹没有和你共享。'
 		}
 	};
 
@@ -44,6 +48,7 @@
 				share.loadError = false;
 				share.allChecked = false;
 				share.shareLinkUrl = null;
+				share.isShared = source.isShared;
 
 				function setLanguage(lang) {
 					share.lang = lang === 'ch' ? 'ch' : 'en';
@@ -57,7 +62,7 @@
 						params.lang = lang;
 					}
 					share.loading = true;
-					$http.get('/oldwebapp/public/files', { params: params }).then(function (response) {
+					$http.get(source.filesUrl, { params: params }).then(function (response) {
 						var data = response.data;
 						setLanguage(data.lang);
 						share.owner = data.owner;
@@ -146,7 +151,7 @@
 						dialog.alert(share.text.selectToDownload);
 						return;
 					}
-					var url = '/oldwebapp/public/download?user=' + encodeURIComponent(share.user) +
+					var url = source.downloadUrl + '?user=' + encodeURIComponent(share.user) +
 						'&folderpath=' + encodeURIComponent(share.folderPath);
 					files.forEach(function (f) {
 						url += '&file=' + encodeURIComponent(f.name);

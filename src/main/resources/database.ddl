@@ -77,6 +77,19 @@ primary key (user_name, post_topic)
 
 );
 
+# folders shared with other users ("Share With User" on the home page); added December 2026.
+# folder_path is the full path of the shared folder, e.g. home/docs; access covers everything inside it.
+create table user_folder_grant (
+
+owner_name varchar(255) not null,
+folder_path varchar(255) not null,
+shared_with varchar(255) not null,
+share_date timestamp,
+
+primary key (owner_name, folder_path, shared_with)
+
+);
+
 show tables;
 
 select * from roles;

@@ -22,7 +22,12 @@
 			defaultFolderName: 'New Folder', create: 'Create', cancel: 'Cancel', deleteButton: 'Delete',
 			justOne: 'Please Just Select One!', renameButton: 'Rename', move: 'Move',
 			selectDestination: 'Please Select Destination Folder!', folder: 'Folder', file: 'File', copy: 'Copy',
-			sharePublic: 'Share To Public', shareFriend: 'Share To Friend', shareCancel: 'Cancel Share',
+			sharePublic: 'Share To Public', shareWithUser: 'Share With User...', shareCancel: 'Cancel Share',
+			sharedWithMe: 'Shared With Me', selectOneFolder: 'Please select one folder to share.',
+			shareFolderWith: function (name) { return 'Share "' + name + '" with'; },
+			notSharedYet: 'Not shared with anyone yet.', username: 'Username', shareButton: 'Share',
+			stopSharing: 'Stop Sharing', close: 'Close', typeUsername: 'Please type in a username',
+			users: function (n) { return n === 1 ? '1 user' : n + ' users'; },
 			shareLink: 'Get Share Link', shareTo: 'Share To', Public: 'Public', Friend: 'Friend', No: 'No',
 			shareLinkIs: 'The Public Share Link is', manageAccount: 'Manage Account', root: 'Root Folder',
 			listAlbums: 'List Albums', newAlbum: 'New Album', downloadAlbums: 'Download Albums',
@@ -50,7 +55,11 @@
 			},
 			defaultFolderName: '新建文件夹', create: '创建', cancel: '取消', deleteButton: '删除',
 			justOne: '请只选择一个文件或文件夹！', renameButton: '更改', move: '移动', selectDestination: '请选择目标文件夹!',
-			folder: '文件夹', file: '文件', copy: '复制', sharePublic: '共享给每个人', shareFriend: '共享给朋友',
+			folder: '文件夹', file: '文件', copy: '复制', sharePublic: '共享给每个人', shareWithUser: '共享给用户...',
+			sharedWithMe: '与我共享', selectOneFolder: '请选择一个要共享的文件夹。',
+			shareFolderWith: function (name) { return '把 "' + name + '" 共享给'; },
+			notSharedYet: '还没有共享给任何人。', username: '用户名', shareButton: '共享', stopSharing: '停止共享',
+			close: '关闭', typeUsername: '请输入用户名', users: function (n) { return n + ' 个用户'; },
 			shareCancel: '取消共享', shareLink: '复制共享链接', shareTo: '共享给', Public: '每个人', Friend: '朋友',
 			No: '无', shareLinkIs: '请复制下面的共享链接', manageAccount: '管理帐户', root: '根目录',
 			listAlbums: '相册列表', newAlbum: '新建相册', downloadAlbums: '下载相册', renameAlbum: '修改相册名',
@@ -207,6 +216,15 @@
 				home.shareText = function (share) {
 					return home.text[share] || home.text.No;
 				};
+				// "Public", "2 users", or "Public + 2 users"
+				home.folderShareText = function (folder) {
+					var count = folder.sharedWith || 0;
+					if (!count) {
+						return home.shareText(folder.share);
+					}
+					var users = home.text.users(count);
+					return folder.share === 'Public' ? home.shareText('Public') + ' + ' + users : users;
+				};
 
 				// ---------- selection ----------
 				function selected() {
@@ -333,7 +351,7 @@
 				};
 				// coming back from the upload window: show the new files
 				angular.element($window).on('focus', function () {
-					if (home.folderPath && !home.loading && !home.renaming && !home.creating && !home.picker) {
+					if (home.folderPath && !home.loading && !home.renaming && !home.creating && !home.picker && !home.grantDialog) {
 						$scope.$apply(function () {
 							load(null);
 						});
@@ -361,6 +379,59 @@
 				};
 				home.closeShareLink = function () {
 					home.shareLink = null;
+				};
+
+				// ---------- share a folder with another user ----------
+				home.grantDialog = null; // {folder, grants, user, error, loading}
+
+				function loadGrants() {
+					var d = home.grantDialog;
+					d.loading = true;
+					$http.get('/oldwebapp/files/grants', { params: { folderpath: home.folderPath, name: d.folder.name } })
+						.then(function (response) {
+							d.grants = response.data.grants || [];
+						}, function (response) {
+							d.error = errorOf(response, 'Could not load the sharing');
+						}).finally(function () {
+							d.loading = false;
+						});
+				}
+				home.startShareWithUser = function () {
+					var s = selected();
+					if (s.files.length || s.folders.length !== 1) {
+						dialog.alert(home.text.selectOneFolder);
+						return;
+					}
+					home.grantDialog = { folder: s.folders[0], grants: [], user: '', error: null, loading: true };
+					loadGrants();
+				};
+				home.grantTo = function () {
+					var d = home.grantDialog;
+					var name = (d.user || '').trim();
+					if (!name) {
+						d.error = home.text.typeUsername;
+						return;
+					}
+					d.error = null;
+					post('grant', { name: d.folder.name, user: name }).then(function () {
+						d.user = '';
+						loadGrants();
+					}, function (response) {
+						d.error = errorOf(response, 'Could not share the folder');
+					});
+				};
+				home.revokeFrom = function (user) {
+					var d = home.grantDialog;
+					post('revoke', { name: d.folder.name, user: user }).then(loadGrants, function (response) {
+						d.error = errorOf(response, 'Could not stop sharing');
+					});
+				};
+				home.closeGrantDialog = function () {
+					home.grantDialog = null;
+					load(null); // the Share column shows the new count
+				};
+				home.sharedWithMe = function () {
+					$window.location.href = '/oldwebapp/shared.do';
 				};
 
 				// ---------- move / copy ----------

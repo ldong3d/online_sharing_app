@@ -6,7 +6,8 @@ import java.util.List;
 /**
  * JSON body for the home page's file actions. Each action uses the fields it needs:
  * new folder (folderPath, name), rename (folderPath, type, oldName, newName),
- * remove/share/move/copy (folderPath, folders, files; plus shareType or destFolder).
+ * remove/share/move/copy (folderPath, folders, files; plus shareType or destFolder),
+ * share with user (folderPath, name, user).
  */
 public class FileAction {
 
@@ -17,6 +18,7 @@ public class FileAction {
 	private String oldName;
 	private String newName;
 	private String shareType;
+	private String user;
 	private List<String> folders = new ArrayList<String>();
 	private List<String> files = new ArrayList<String>();
 
@@ -74,6 +76,15 @@ public class FileAction {
 
 	public void setShareType(String shareType) {
 		this.shareType = shareType;
+	}
+
+	/** Share With User: the other user's login name. */
+	public String getUser() {
+		return user;
+	}
+
+	public void setUser(String user) {
+		this.user = user;
 	}
 
 	public List<String> getFolders() {

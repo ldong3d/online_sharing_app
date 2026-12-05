@@ -229,6 +229,95 @@ class AppIntegrationTest {
 		}
 	}
 
+	// ------------------------------------------------------------------ sharing a folder with another user
+
+	private void createUser(String name) throws Exception {
+		try (Connection con = authDb.getConnection()) {
+			con.createStatement().executeUpdate("insert into users(user_name,user_pass,email,firstname,lastname)"
+					+ " values('" + name + "','{noop}x','" + name + "@example.com','First','Last')");
+			con.createStatement().executeUpdate("insert into user_roles(user_name,role_name) values('" + name + "','tomcat')");
+		}
+	}
+
+	private RequestPostProcessor as(String name) {
+		return user(name).authorities(() -> "tomcat");
+	}
+
+	private int status(MockHttpServletRequestBuilder request) throws Exception {
+		return mvc.perform(request).andReturn().getResponse().getStatus();
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void aFolderSharedWithAnotherUserCanBeBrowsedAndDownloadedByThemOnly() throws Exception {
+		String friend = me + "-friend";
+		String stranger = me + "-stranger";
+		createUser(me);
+		createUser(friend);
+		createUser(stranger);
+		send(post("/files/folder"), "{\"folderPath\":\"home\",\"name\":\"trip\"}");
+		send(post("/files/folder"), "{\"folderPath\":\"home/trip\",\"name\":\"day1\"}");
+		send(post("/files/folder"), "{\"folderPath\":\"home\",\"name\":\"secret\"}");
+		for (String[] f : new String[][] { { "home/trip", "plan.txt" }, { "home/trip/day1", "a.txt" }, { "home/secret", "s.txt" } }) {
+			mvc.perform(post("/upload").with(loggedIn()).with(csrf()).param("folderpath", f[0]).header("X-File-Name", f[1])
+					.contentType("application/octet-stream").content(f[1].getBytes(StandardCharsets.UTF_8))).andReturn();
+		}
+
+		// share home/trip with the friend (not with a made-up user)
+		assertThat(send(post("/files/grant"), "{\"folderPath\":\"home\",\"name\":\"trip\",\"user\":\"" + friend + "\"}")
+				.getResponse().getStatus()).isEqualTo(200);
+		assertThat(send(post("/files/grant"), "{\"folderPath\":\"home\",\"name\":\"trip\",\"user\":\"nobody-" + me + "\"}")
+				.getResponse().getStatus()).isEqualTo(404);
+		Map<String, Object> home = json(mvc.perform(get("/files/list").with(loggedIn())).andReturn());
+		assertThat((List<Map<String, Object>>) home.get("folders")).filteredOn(f -> "trip".equals(f.get("name")))
+				.extracting(f -> f.get("sharedWith")).containsExactly(1.0);
+
+		// the friend sees it in Shared With Me and can browse everything inside, not just Public items
+		Map<String, Object> mine = json(mvc.perform(get("/shared/list").with(as(friend))).andReturn());
+		assertThat((List<Map<String, Object>>) mine.get("shares")).extracting(s -> s.get("owner") + ":" + s.get("folderPath"))
+				.containsExactly(me + ":home/trip");
+		Map<String, Object> trip = json(mvc.perform(get("/shared/files").param("user", me).param("folderpath", "home/trip")
+				.with(as(friend))).andReturn());
+		assertThat((List<Map<String, Object>>) trip.get("files")).extracting(f -> f.get("name")).containsExactly("plan.txt");
+		assertThat((List<Map<String, Object>>) trip.get("folders")).extracting(f -> f.get("name")).containsExactly("day1");
+		assertThat(status(get("/shared/files").param("user", me).param("folderpath", "home/trip/day1").with(as(friend)))).isEqualTo(200);
+		MvcResult zip = mvc.perform(get("/shared/download").param("user", me).param("folderpath", "home/trip").param("folder", "day1")
+				.with(as(friend))).andReturn();
+		try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(zip.getResponse().getContentAsByteArray()))) {
+			assertThat(in.getNextEntry().getName()).isEqualTo("day1/a.txt");
+		}
+
+		// but nothing outside it, and nobody else
+		assertThat(status(get("/shared/files").param("user", me).param("folderpath", "home/secret").with(as(friend)))).isEqualTo(404);
+		assertThat(status(get("/shared/files").param("user", me).param("folderpath", "home").with(as(friend)))).isEqualTo(404);
+		assertThat(status(get("/shared/download").param("user", me).param("folderpath", "home/secret").param("file", "s.txt")
+				.with(as(friend)))).isEqualTo(404);
+		assertThat(status(get("/shared/files").param("user", me).param("folderpath", "home/trip").with(as(stranger)))).isEqualTo(404);
+		assertThat(status(get("/shared/files").param("user", me).param("folderpath", "home/trip"))).as("not logged in").isEqualTo(302);
+
+		// renaming the folder keeps it shared; stopping the share ends access
+		send(post("/files/rename"), "{\"folderPath\":\"home\",\"type\":\"folder\",\"oldName\":\"trip\",\"newName\":\"journey\"}");
+		assertThat(status(get("/shared/files").param("user", me).param("folderpath", "home/journey/day1").with(as(friend)))).isEqualTo(200);
+		assertThat(status(get("/shared/files").param("user", me).param("folderpath", "home/trip").with(as(friend)))).isEqualTo(404);
+		send(post("/files/revoke"), "{\"folderPath\":\"home\",\"name\":\"journey\",\"user\":\"" + friend + "\"}");
+		assertThat(status(get("/shared/files").param("user", me).param("folderpath", "home/journey").with(as(friend)))).isEqualTo(404);
+
+		// deleting a shared folder removes its sharing too
+		send(post("/files/grant"), "{\"folderPath\":\"home\",\"name\":\"journey\",\"user\":\"" + friend + "\"}");
+		send(post("/files/remove"), "{\"folderPath\":\"home\",\"folders\":[\"journey\"],\"files\":[]}");
+		Map<String, Object> after = json(mvc.perform(get("/shared/list").with(as(friend))).andReturn());
+		assertThat((List<Map<String, Object>>) after.get("shares")).isEmpty();
+	}
+
+	@Test
+	void sharedWithMePagesNeedLogin() throws Exception {
+		assertThat(mvc.perform(get("/shared.do")).andReturn().getResponse().getRedirectedUrl()).endsWith("/login");
+		assertThat(mvc.perform(get("/shared.do").with(loggedIn())).andReturn().getResponse().getForwardedUrl())
+				.isEqualTo("/views/shared.html");
+		assertThat(mvc.perform(get("/shared/browse.do").with(loggedIn())).andReturn().getResponse().getForwardedUrl())
+				.isEqualTo("/views/publicshare.html");
+	}
+
 	// ------------------------------------------------------------------ blog on real SQL
 
 	@Test

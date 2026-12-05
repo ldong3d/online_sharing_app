@@ -32,7 +32,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 /**
- * Public share pages and their data. Everything under /public/ is open without
+ * Public share pages and their data (SharedController reuses the data methods, without
+ * the Public filter, for folders shared with one user). Everything under /public/ is open without
  * logging in (see web.xml), so every query here only returns items marked Public.
  * A visitor names the owner (?user=, or p2 in the page URLs) and the folder.
  */
@@ -50,6 +51,15 @@ public class PublicController {
 	static final String SAVE_RESIZED = "update user_file set file_%s=? where user_name=? and folder_path=? and file_name=?";
 	static final String GET_FILE = "select file_size,file from user_file where user_name=? and folder_path=? and file_name=?"
 			+ " and " + String.format(PUBLIC, "file_share");
+	// the same queries without the Public filter, for folders shared with a user (SharedController)
+	static final String LIST_FOLDERS_ALL = "select folder_name,modify_date from user_folder where user_name=? and folder_path=?"
+			+ " order by folder_name";
+	static final String LIST_FILES_ALL = "select file_name,file_size,modify_date from user_file where user_name=? and folder_path=?"
+			+ " order by file_name";
+	static final String GET_PICTURE_ALL = "select file_%s,file from user_file where user_name=? and folder_path=? and file_name=?";
+	static final String GET_FILE_ALL = "select file_size,file from user_file where user_name=? and folder_path=? and file_name=?";
+	static final String LIST_SUBTREE_FILES_ALL = "select folder_path,file_name,file_size,file from user_file"
+			+ " where user_name=? and (folder_path=? or folder_path like ?) order by folder_path,file_name";
 	static final String LIST_SUBTREE_FILES = "select folder_path,file_name,file_size,file from user_file"
 			+ " where user_name=? and (folder_path=? or folder_path like ?) and " + String.format(PUBLIC, "file_share")
 			+ " order by folder_path,file_name";
@@ -89,6 +99,11 @@ public class PublicController {
 	@ResponseBody
 	public ResponseEntity<Map<String, Object>> files(@RequestParam(value = "user", required = false) String user,
 			@RequestParam(value = "folderpath", required = false) String folderPath, HttpServletRequest request) {
+		return files(user, folderPath, request, true);
+	}
+
+	/** publicOnly: only items marked Public; otherwise everything (the caller has checked access). */
+	ResponseEntity<Map<String, Object>> files(String user, String folderPath, HttpServletRequest request, boolean publicOnly) {
 		Map<String, Object> body = new LinkedHashMap<String, Object>();
 		body.put("lang", Language.remember(request));
 		folderPath = folderOrHome(folderPath);
@@ -100,7 +115,7 @@ public class PublicController {
 		List<Map<String, Object>> folders = new ArrayList<Map<String, Object>>();
 		List<Map<String, Object>> files = new ArrayList<Map<String, Object>>();
 		try (Connection con = ds.getConnection()) {
-			try (PreparedStatement ps = statement(con, LIST_FOLDERS, user, folderPath); ResultSet rs = ps.executeQuery()) {
+			try (PreparedStatement ps = statement(con, publicOnly ? LIST_FOLDERS : LIST_FOLDERS_ALL, user, folderPath); ResultSet rs = ps.executeQuery()) {
 				while (rs.next()) {
 					Map<String, Object> folder = new LinkedHashMap<String, Object>();
 					folder.put("name", rs.getString("folder_name"));
@@ -108,7 +123,7 @@ public class PublicController {
 					folders.add(folder);
 				}
 			}
-			try (PreparedStatement ps = statement(con, LIST_FILES, user, folderPath); ResultSet rs = ps.executeQuery()) {
+			try (PreparedStatement ps = statement(con, publicOnly ? LIST_FILES : LIST_FILES_ALL, user, folderPath); ResultSet rs = ps.executeQuery()) {
 				while (rs.next()) {
 					Map<String, Object> file = new LinkedHashMap<String, Object>();
 					file.put("name", rs.getString("file_name"));
@@ -134,7 +149,11 @@ public class PublicController {
 	@ResponseBody
 	public ResponseEntity<Map<String, Object>> pictures(@RequestParam(value = "user", required = false) String user,
 			@RequestParam(value = "folderpath", required = false) String folderPath, HttpServletRequest request) {
-		ResponseEntity<Map<String, Object>> listing = files(user, folderPath, request);
+		return pictures(user, folderPath, request, true);
+	}
+
+	ResponseEntity<Map<String, Object>> pictures(String user, String folderPath, HttpServletRequest request, boolean publicOnly) {
+		ResponseEntity<Map<String, Object>> listing = files(user, folderPath, request, publicOnly);
 		Map<String, Object> source = listing.getBody();
 		Map<String, Object> body = new LinkedHashMap<String, Object>();
 		body.put("lang", source.get("lang"));
@@ -155,6 +174,11 @@ public class PublicController {
 			@RequestParam(value = "pic", required = false) String pic,
 			@RequestParam(value = "size", required = false) String size, HttpServletResponse response)
 			throws IOException {
+		picture(user, folderPath, pic, size, response, true);
+	}
+
+	void picture(String user, String folderPath, String pic, String size, HttpServletResponse response, boolean publicOnly)
+			throws IOException {
 		folderPath = folderOrHome(folderPath);
 		if (!"big".equals(size)) {
 			size = "small";
@@ -165,7 +189,7 @@ public class PublicController {
 		}
 		byte[] image;
 		try (Connection con = ds.getConnection();
-				PreparedStatement ps = statement(con, String.format(GET_PICTURE, size), user, folderPath, pic);
+				PreparedStatement ps = statement(con, String.format(publicOnly ? GET_PICTURE : GET_PICTURE_ALL, size), user, folderPath, pic);
 				ResultSet rs = ps.executeQuery()) {
 			if (!rs.next()) {
 				response.sendError(HttpServletResponse.SC_NOT_FOUND);
@@ -200,6 +224,11 @@ public class PublicController {
 			@RequestParam(value = "file", required = false) List<String> files,
 			@RequestParam(value = "folder", required = false) List<String> folders, HttpServletResponse response)
 			throws IOException {
+		download(user, folderPath, files, folders, response, true);
+	}
+
+	void download(String user, String folderPath, List<String> files, List<String> folders, HttpServletResponse response,
+			boolean publicOnly) throws IOException {
 		folderPath = folderOrHome(folderPath);
 		files = files == null ? new ArrayList<String>() : files;
 		folders = folders == null ? new ArrayList<String>() : folders;
@@ -219,7 +248,7 @@ public class PublicController {
 		try (Connection con = ds.getConnection();
 				ZipOutputStream zip = new ZipOutputStream(response.getOutputStream(), Zips.ENTRY_NAMES)) {
 			for (String name : files) {
-				try (PreparedStatement ps = statement(con, GET_FILE, user, folderPath, name);
+				try (PreparedStatement ps = statement(con, publicOnly ? GET_FILE : GET_FILE_ALL, user, folderPath, name);
 						ResultSet rs = ps.executeQuery()) {
 					if (rs.next()) {
 						Zips.addEntry(zip, name, rs, user, folderPath, name);
@@ -228,7 +257,7 @@ public class PublicController {
 			}
 			for (String name : folders) {
 				String path = folderPath + "/" + name;
-				try (PreparedStatement ps = statement(con, LIST_SUBTREE_FILES, user, path, FileController.likeInside(path));
+				try (PreparedStatement ps = statement(con, publicOnly ? LIST_SUBTREE_FILES : LIST_SUBTREE_FILES_ALL, user, path, FileController.likeInside(path));
 						ResultSet rs = ps.executeQuery()) {
 					while (rs.next()) {
 						String rowPath = rs.getString("folder_path");
