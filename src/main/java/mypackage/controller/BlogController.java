@@ -50,11 +50,26 @@ public class BlogController {
 	static final String RENAME_POST = "update user_blog set post_topic=?,modify_date=? where user_name=? and post_topic=?";
 	static final String DELETE_POST = "delete from user_blog where user_name=? and post_topic=?";
 
+	// blogs shared with other users (Share My Blog): they can read the posts, not change them
+	static final String BLOG_GRANT_EXISTS = "select 1 from user_blog_grant where owner_name=? and shared_with=?";
+	static final String LIST_BLOG_GRANTS = "select shared_with,share_date from user_blog_grant where owner_name=?"
+			+ " order by shared_with";
+	static final String INSERT_BLOG_GRANT = "insert into user_blog_grant(owner_name,shared_with,share_date) values(?,?,?)";
+	static final String DELETE_BLOG_GRANT = "delete from user_blog_grant where owner_name=? and shared_with=?";
+	static final String USER_EXISTS = "select 1 from users where user_name=?";
+	static final String OWNER_NAME = "select firstname,lastname from users where user_name=?";
+
 	static final int MAX_TOPIC_LENGTH = 255;
+
+	private static final String NOT_SHARED = "This blog is not shared with you";
 
 	@Autowired
 	@Qualifier("webDataSource")
 	private DataSource ds;
+
+	@Autowired
+	@Qualifier("authDataSource")
+	private DataSource authDs;
 
 	@RequestMapping(value = "/blog.do", method = RequestMethod.GET)
 	public String getBlogPage() {
@@ -74,8 +89,12 @@ public class BlogController {
 	@ResponseBody
 	public ResponseEntity<Map<String, Object>> listPosts(@RequestParam(value = "search", required = false) String search,
 			@RequestParam(value = "from", required = false) String from,
-			@RequestParam(value = "to", required = false) String to, HttpServletRequest request) {
-		String user = request.getRemoteUser();
+			@RequestParam(value = "to", required = false) String to,
+			@RequestParam(value = "owner", required = false) String owner, HttpServletRequest request) {
+		String user = readableBlog(owner, request);
+		if (user == null) {
+			return respond(HttpStatus.NOT_FOUND, error(NOT_SHARED));
+		}
 		String sql;
 		Object[] params;
 		if (search != null && !search.trim().isEmpty()) {
@@ -111,14 +130,22 @@ public class BlogController {
 			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not load posts"));
 		}
 		Map<String, Object> body = new LinkedHashMap<String, Object>();
+		body.put("owner", user);
+		if (!user.equals(request.getRemoteUser())) {
+			body.put("ownerName", ownerName(user));
+		}
 		body.put("posts", posts);
 		return respond(HttpStatus.OK, body);
 	}
 
 	@RequestMapping(value = "/blog/post", method = RequestMethod.GET, produces = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseBody
-	public ResponseEntity<Map<String, Object>> getPost(@RequestParam("topic") String topic, HttpServletRequest request) {
-		String user = request.getRemoteUser();
+	public ResponseEntity<Map<String, Object>> getPost(@RequestParam("topic") String topic,
+			@RequestParam(value = "owner", required = false) String owner, HttpServletRequest request) {
+		String user = readableBlog(owner, request);
+		if (user == null) {
+			return respond(HttpStatus.NOT_FOUND, error(NOT_SHARED));
+		}
 		try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(GET_POST)) {
 			ps.setString(1, user);
 			ps.setString(2, BlogText.encode(topic));
@@ -219,6 +246,138 @@ public class BlogController {
 		} catch (SQLException e) {
 			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not delete the post"));
 		}
+	}
+
+	// ------------------------------------------------------------------ share my blog
+
+	/** Who your blog is shared with. */
+	@RequestMapping(value = "/blog/grants", method = RequestMethod.GET, produces = MediaType.APPLICATION_JSON_VALUE)
+	@ResponseBody
+	public ResponseEntity<Map<String, Object>> grants(HttpServletRequest request) {
+		SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss");
+		List<Map<String, Object>> grants = new ArrayList<Map<String, Object>>();
+		try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(LIST_BLOG_GRANTS)) {
+			ps.setString(1, request.getRemoteUser());
+			try (ResultSet rs = ps.executeQuery()) {
+				while (rs.next()) {
+					Map<String, Object> grant = new LinkedHashMap<String, Object>();
+					Timestamp date = rs.getTimestamp("share_date");
+					grant.put("user", rs.getString("shared_with"));
+					grant.put("date", date == null ? null : iso.format(date));
+					grants.add(grant);
+				}
+			}
+		} catch (SQLException e) {
+			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not load the sharing"));
+		}
+		Map<String, Object> body = new LinkedHashMap<String, Object>();
+		body.put("grants", grants);
+		return respond(HttpStatus.OK, body);
+	}
+
+	/** Shares your whole blog with {"user": ...}: they can read your posts, not change them. */
+	@RequestMapping(value = "/blog/grant", method = RequestMethod.POST, consumes = MediaType.APPLICATION_JSON_VALUE,
+			produces = MediaType.APPLICATION_JSON_VALUE)
+	@ResponseBody
+	public ResponseEntity<Map<String, Object>> grant(@RequestBody Map<String, String> form, HttpServletRequest request) {
+		String me = request.getRemoteUser();
+		String other = form.get("user") == null ? "" : form.get("user").trim();
+		if (other.isEmpty()) {
+			return respond(HttpStatus.BAD_REQUEST, error("Please type in a username"));
+		}
+		if (other.equals(me)) {
+			return respond(HttpStatus.BAD_REQUEST, error("This is your own blog"));
+		}
+		try (Connection auth = authDs.getConnection(); PreparedStatement ps = auth.prepareStatement(USER_EXISTS)) {
+			ps.setString(1, other);
+			try (ResultSet rs = ps.executeQuery()) {
+				if (!rs.next()) {
+					return respond(HttpStatus.NOT_FOUND, error("There is no user called " + other));
+				}
+			}
+		} catch (SQLException e) {
+			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not share the blog"));
+		}
+		try (Connection con = ds.getConnection()) {
+			if (!sharedWith(con, me, other)) {
+				try (PreparedStatement ps = con.prepareStatement(INSERT_BLOG_GRANT)) {
+					ps.setString(1, me);
+					ps.setString(2, other);
+					ps.setTimestamp(3, new Timestamp(System.currentTimeMillis()));
+					ps.executeUpdate();
+				}
+			}
+		} catch (SQLException e) {
+			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not share the blog"));
+		}
+		Map<String, Object> body = new LinkedHashMap<String, Object>();
+		body.put("success", true);
+		return respond(HttpStatus.OK, body);
+	}
+
+	/** Stops sharing your blog with {"user": ...}. */
+	@RequestMapping(value = "/blog/revoke", method = RequestMethod.POST, consumes = MediaType.APPLICATION_JSON_VALUE,
+			produces = MediaType.APPLICATION_JSON_VALUE)
+	@ResponseBody
+	public ResponseEntity<Map<String, Object>> revoke(@RequestBody Map<String, String> form, HttpServletRequest request) {
+		if (form.get("user") == null) {
+			return respond(HttpStatus.BAD_REQUEST, error("Invalid request"));
+		}
+		try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(DELETE_BLOG_GRANT)) {
+			ps.setString(1, request.getRemoteUser());
+			ps.setString(2, form.get("user"));
+			ps.executeUpdate();
+		} catch (SQLException e) {
+			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not stop sharing"));
+		}
+		Map<String, Object> body = new LinkedHashMap<String, Object>();
+		body.put("success", true);
+		return respond(HttpStatus.OK, body);
+	}
+
+	/**
+	 * Whose blog to read: your own (no ?owner=, or yourself), or the owner's when they
+	 * shared their blog with you; null when you may not read it.
+	 */
+	private String readableBlog(String owner, HttpServletRequest request) {
+		String me = request.getRemoteUser();
+		if (owner == null || owner.isEmpty() || owner.equals(me)) {
+			return me;
+		}
+		if (me == null || !UploadController.isSafeName(owner)) {
+			return null;
+		}
+		try (Connection con = ds.getConnection()) {
+			return sharedWith(con, owner, me) ? owner : null;
+		} catch (SQLException e) {
+			return null;
+		}
+	}
+
+	private static boolean sharedWith(Connection con, String owner, String reader) throws SQLException {
+		try (PreparedStatement ps = con.prepareStatement(BLOG_GRANT_EXISTS)) {
+			ps.setString(1, owner);
+			ps.setString(2, reader);
+			try (ResultSet rs = ps.executeQuery()) {
+				return rs.next();
+			}
+		}
+	}
+
+	private String ownerName(String owner) {
+		try (Connection con = authDs.getConnection(); PreparedStatement ps = con.prepareStatement(OWNER_NAME)) {
+			ps.setString(1, owner);
+			try (ResultSet rs = ps.executeQuery()) {
+				if (rs.next()) {
+					String name = ((rs.getString("lastname") == null ? "" : rs.getString("lastname")) + "  "
+							+ (rs.getString("firstname") == null ? "" : rs.getString("firstname"))).trim();
+					return name.isEmpty() ? owner : name;
+				}
+			}
+		} catch (SQLException e) {
+			// fall back to the login name
+		}
+		return owner;
 	}
 
 	private static String checkTopic(String topic) {

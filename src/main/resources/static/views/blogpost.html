@@ -17,12 +17,13 @@
 	<div class="menu">
 		<ul class="menu1list">
 			<li class="menu1"><a href="/oldwebapp/index"><strong>Home</strong></a></li>
-			<li class="menu1"><a href="/oldwebapp/blog.do"><strong>List Topics</strong></a></li>
-			<li class="menu1"><a href="" ng-click="page.newPost()"><strong>New Topic</strong></a></li>
-			<li class="menu1" ng-class="{disabled: page.mode !== 'view'}"><a href="" ng-click="page.edit()"><strong>Edit / Rename</strong></a></li>
-			<li class="menu1" ng-class="{disabled: page.mode !== 'view'}"><a href="" ng-click="page.remove()"><strong>Remove / Delete</strong></a></li>
-			<li class="menu1"><a href="/oldwebapp/blog.do?panel=search"><strong>Search Topics</strong></a></li>
-			<li class="menu1"><a href="/oldwebapp/blog.do?panel=date"><strong>Search By Date</strong></a></li>
+			<li class="menu1"><a ng-href="{{page.listUrl()}}"><strong>List Topics</strong></a></li>
+			<li class="menu1" ng-if="!page.readOnly"><a href="" ng-click="page.newPost()"><strong>New Topic</strong></a></li>
+			<li class="menu1" ng-if="!page.readOnly" ng-class="{disabled: page.mode !== 'view'}"><a href="" ng-click="page.edit()"><strong>Edit / Rename</strong></a></li>
+			<li class="menu1" ng-if="!page.readOnly" ng-class="{disabled: page.mode !== 'view'}"><a href="" ng-click="page.remove()"><strong>Remove / Delete</strong></a></li>
+			<li class="menu1"><a ng-href="{{page.listUrl('search')}}"><strong>Search Topics</strong></a></li>
+			<li class="menu1"><a ng-href="{{page.listUrl('date')}}"><strong>Search By Date</strong></a></li>
+			<li class="menu1" ng-if="page.readOnly"><a href="/oldwebapp/shared.do"><strong>Shared With Me</strong></a></li>
 		</ul>
 	</div>
 

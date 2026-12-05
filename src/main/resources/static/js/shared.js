@@ -1,6 +1,7 @@
 /*
- * "Shared With Me" page (static/views/shared.html): the folders other users shared
- * with you (from /shared/list). Each opens in the share page under /shared/browse.do.
+ * "Shared With Me" page (static/views/shared.html): the folders and blogs other users
+ * shared with you (from /shared/list). A folder opens in the share page under
+ * /shared/browse.do, a blog in the blog page with ?owner= (both read-only).
  */
 (function (angular) {
 	'use strict';
@@ -8,11 +9,15 @@
 	var TEXT = {
 		en: {
 			title: 'Shared With Me', home: 'Home', folder: 'Folder', owner: 'Shared By', date: 'Shared On',
-			empty: 'Nobody has shared a folder with you yet.', loadFailed: 'Could not load the shared folders.'
+			empty: 'Nobody has shared a folder with you yet.', loadFailed: 'Could not load the shared folders.',
+			folders: 'Folders', blogs: 'Blogs', blog: 'Blog', blogOf: function (name) { return name + "'s Blog"; },
+			noBlogs: 'Nobody has shared a blog with you yet.'
 		},
 		ch: {
 			title: '与我共享', home: '主页', folder: '文件夹', owner: '共享人', date: '共享日期',
-			empty: '还没有人和你共享文件夹。', loadFailed: '无法读取共享的文件夹。'
+			empty: '还没有人和你共享文件夹。', loadFailed: '无法读取共享的文件夹。',
+			folders: '文件夹', blogs: '博客', blog: '博客', blogOf: function (name) { return name + '的博客'; },
+			noBlogs: '还没有人和你共享博客。'
 		}
 	};
 
@@ -24,6 +29,7 @@
 			view.lang = 'en';
 			view.text = TEXT.en;
 			view.shares = [];
+			view.blogs = [];
 			view.loading = true;
 			view.loadError = false;
 
@@ -33,6 +39,7 @@
 					view.lang = response.data.lang === 'ch' ? 'ch' : 'en';
 					view.text = TEXT[view.lang];
 					view.shares = response.data.shares || [];
+					view.blogs = response.data.blogs || [];
 					view.loadError = false;
 				}, function () {
 					view.loadError = true;
@@ -48,6 +55,10 @@
 			view.browseUrl = function (share) {
 				return '/oldwebapp/shared/browse.do?p1=' + encodeURIComponent(share.folderPath) +
 					'&p2=' + encodeURIComponent(share.owner);
+			};
+
+			view.blogUrl = function (blog) {
+				return '/oldwebapp/blog.do?owner=' + encodeURIComponent(blog.owner);
 			};
 
 			view.pathText = function (share) {

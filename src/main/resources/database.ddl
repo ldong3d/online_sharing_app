@@ -90,6 +90,17 @@ primary key (owner_name, folder_path, shared_with)
 
 );
 
+# blogs shared with other users ("Share My Blog" on the blog page); added December 2026.
+create table user_blog_grant (
+
+owner_name varchar(255) not null,
+shared_with varchar(255) not null,
+share_date timestamp,
+
+primary key (owner_name, shared_with)
+
+);
+
 show tables;
 
 select * from roles;

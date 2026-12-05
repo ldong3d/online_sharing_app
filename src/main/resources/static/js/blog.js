@@ -3,6 +3,7 @@
  * Lists posts for a day (?day=yyyy-MM-dd, default today, picked on the calendar),
  * a date range (?from=&to=) or a title search (?search=), from /blog/posts.
  * Selected posts can be renamed in place or deleted.
+ * With ?owner=name it shows another user's blog that they shared with you, read-only.
  */
 (function (angular) {
 	'use strict';
@@ -78,6 +79,20 @@
 				blog.renaming = null; // the post being renamed
 				blog.newTopic = '';
 
+				// someone else's blog that they shared with you: ?owner=name, read-only
+				var ownerParam = $location.search().owner;
+				blog.owner = (typeof ownerParam === 'string' && ownerParam) ? ownerParam : null;
+				blog.readOnly = !!blog.owner;
+				blog.ownerName = null;
+
+				// change the address, keeping ?owner= when reading someone else's blog
+				function go(params) {
+					if (blog.owner) {
+						params.owner = blog.owner;
+					}
+					$location.search(params);
+				}
+
 				function readUrl() {
 					var params = $location.search();
 					blog.renaming = null;
@@ -110,8 +125,12 @@
 				function load(params) {
 					blog.loading = true;
 					blog.loadError = null;
+					if (blog.owner) {
+						params.owner = blog.owner;
+					}
 					$http.get('/oldwebapp/blog/posts', { params: params }).then(function (response) {
 						blog.posts = response.data.posts || [];
+						blog.ownerName = response.data.ownerName || blog.owner;
 					}, function (response) {
 						blog.posts = [];
 						blog.loadError = (response.data && response.data.error) || 'Could not load posts';
@@ -130,14 +149,14 @@
 
 				// ---- calendar ----
 				blog.pickDay = function (iso) {
-					$location.search({ day: iso });
+					go({ day: iso });
 				};
 				blog.moveMonths = function (months) {
 					blog.pickDay(isoDay(shiftMonths(blog.selectedDay, months)));
 				};
 				blog.listToday = function () {
 					blog.panel = null;
-					$location.search({});
+					go({});
 				};
 
 				// ---- search panels ----
@@ -155,7 +174,7 @@
 						return;
 					}
 					blog.panel = null;
-					$location.search({ search: text });
+					go({ search: text });
 				};
 				blog.searchDates = function () {
 					if (!blog.fromInput || !blog.toInput) {
@@ -167,7 +186,7 @@
 						return;
 					}
 					blog.panel = null;
-					$location.search({ from: isoDay(blog.fromInput), to: isoDay(blog.toInput) });
+					go({ from: isoDay(blog.fromInput), to: isoDay(blog.toInput) });
 				};
 
 				// ---- selection ----
@@ -255,7 +274,51 @@
 				};
 
 				blog.postUrl = function (post) {
-					return '/oldwebapp/blogpost.do?topic=' + encodeURIComponent(post.topic);
+					return '/oldwebapp/blogpost.do?topic=' + encodeURIComponent(post.topic) +
+						(blog.owner ? '&owner=' + encodeURIComponent(blog.owner) : '');
+				};
+
+				// ---- share my blog with other users ----
+				blog.shareDialog = null; // {grants, user, error, loading}
+
+				function loadGrants() {
+					var d = blog.shareDialog;
+					d.loading = true;
+					$http.get('/oldwebapp/blog/grants').then(function (response) {
+						d.grants = response.data.grants || [];
+					}, function (response) {
+						d.error = (response.data && response.data.error) || 'Could not load the sharing';
+					}).finally(function () {
+						d.loading = false;
+					});
+				}
+				blog.openShareDialog = function () {
+					blog.shareDialog = { grants: [], user: '', error: null, loading: true };
+					loadGrants();
+				};
+				blog.shareWith = function () {
+					var d = blog.shareDialog;
+					var name = (d.user || '').trim();
+					if (!name) {
+						d.error = 'Please type in a username';
+						return;
+					}
+					d.error = null;
+					$http.post('/oldwebapp/blog/grant', { user: name }).then(function () {
+						d.user = '';
+						loadGrants();
+					}, function (response) {
+						d.error = (response.data && response.data.error) || 'Could not share the blog';
+					});
+				};
+				blog.stopSharing = function (user) {
+					var d = blog.shareDialog;
+					$http.post('/oldwebapp/blog/revoke', { user: user }).then(loadGrants, function (response) {
+						d.error = (response.data && response.data.error) || 'Could not stop sharing';
+					});
+				};
+				blog.closeShareDialog = function () {
+					blog.shareDialog = null;
 				};
 
 				$scope.$on('$locationChangeSuccess', readUrl);

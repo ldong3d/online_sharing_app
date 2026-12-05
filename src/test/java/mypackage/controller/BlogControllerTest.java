@@ -69,7 +69,27 @@ public class BlogControllerTest {
 		when(byTopic.executeQuery()).thenReturn(emptyResultSet());
 		when(getPost.executeQuery()).thenReturn(emptyResultSet());
 		when(remove.executeUpdate()).thenReturn(1);
+		auth = new JdbcMocks();
+		ReflectionTestUtils.setField(controller, "authDs", auth.dataSource);
+		grantExists = statementFor(BlogController.BLOG_GRANT_EXISTS);
+		listGrants = statementFor(BlogController.LIST_BLOG_GRANTS);
+		insertGrant = statementFor(BlogController.INSERT_BLOG_GRANT);
+		deleteGrant = statementFor(BlogController.DELETE_BLOG_GRANT);
+		when(grantExists.executeQuery()).thenReturn(emptyResultSet());
+		when(listGrants.executeQuery()).thenReturn(emptyResultSet());
+		userExists = mock(PreparedStatement.class);
+		when(auth.connection.prepareStatement(BlogController.USER_EXISTS)).thenReturn(userExists);
+		when(userExists.executeQuery()).thenReturn(resultSet(row("1", 1)));
+		when(auth.connection.prepareStatement(BlogController.OWNER_NAME)).thenReturn(auth.preparedStatement);
+		when(auth.preparedStatement.executeQuery()).thenReturn(resultSet(row("firstname", "Bob", "lastname", "Jones")));
 	}
+
+	private JdbcMocks auth;
+	private PreparedStatement grantExists;
+	private PreparedStatement listGrants;
+	private PreparedStatement insertGrant;
+	private PreparedStatement deleteGrant;
+	private PreparedStatement userExists;
 
 	private PreparedStatement statementFor(String sql) throws SQLException {
 		PreparedStatement ps = mock(PreparedStatement.class);
@@ -343,5 +363,110 @@ public class BlogControllerTest {
 		verify(db.connection, never()).prepareStatement(org.mockito.ArgumentMatchers.contains("x\""));
 		verify(getPost).setString(2, "x&#034; or &#034;1&#034;=&#034;1");
 		assertTrue(BlogController.GET_POST.endsWith("post_topic=?"));
+	}
+
+	// ----- sharing the blog -----
+
+	@Test
+	public void anotherUsersBlogIsReadableOnlyWhenShared() throws Exception {
+		MvcResult refused = mvc.perform(as(get("/blog/posts")).param("owner", "bob")).andReturn();
+		assertEquals(404, refused.getResponse().getStatus());
+		assertEquals("This blog is not shared with you", body(refused).get("error"));
+		verify(byDate, never()).executeQuery();
+
+		when(grantExists.executeQuery()).thenReturn(resultSet(row("1", 1)));
+		when(byDate.executeQuery()).thenReturn(resultSet(storedPost("Bob's trip", "x")));
+
+		MvcResult allowed = mvc.perform(as(get("/blog/posts")).param("owner", "bob")).andReturn();
+
+		assertEquals(200, allowed.getResponse().getStatus());
+		verify(grantExists, org.mockito.Mockito.times(2)).setString(1, "bob"); // once per request
+		verify(grantExists, org.mockito.Mockito.times(2)).setString(2, "alice");
+		verify(byDate).setObject(1, "bob");
+		assertEquals("bob", body(allowed).get("owner"));
+		assertEquals("Jones  Bob", body(allowed).get("ownerName"));
+		assertEquals("bob", posts(allowed).get(0).get("author"));
+	}
+
+	@Test
+	public void aSharedPostCanBeReadButOthersNot() throws Exception {
+		assertEquals(404, mvc.perform(as(get("/blog/post")).param("topic", "Trip").param("owner", "bob")).andReturn()
+				.getResponse().getStatus());
+
+		when(grantExists.executeQuery()).thenReturn(resultSet(row("1", 1)));
+		when(getPost.executeQuery()).thenReturn(resultSet(storedPost("Trip", "day one")));
+		MvcResult result = mvc.perform(as(get("/blog/post")).param("topic", "Trip").param("owner", "bob")).andReturn();
+
+		assertEquals("day one", body(result).get("text"));
+		verify(getPost).setString(1, "bob");
+	}
+
+	@Test
+	public void readingYourOwnBlogNeedsNoShare() throws Exception {
+		mvc.perform(as(get("/blog/posts")).param("owner", "alice"));
+
+		verify(grantExists, never()).executeQuery();
+		verify(byDate).setObject(1, "alice");
+	}
+
+	@Test
+	public void unsafeOwnerNamesAreRefused() throws Exception {
+		assertEquals(404, mvc.perform(as(get("/blog/posts")).param("owner", "../bob")).andReturn().getResponse().getStatus());
+		verify(grantExists, never()).executeQuery();
+	}
+
+	@Test
+	public void writingAlwaysGoesToYourOwnBlog() throws Exception {
+		when(grantExists.executeQuery()).thenReturn(resultSet(row("1", 1)));
+
+		mvc.perform(json(post("/blog/post").param("owner", "bob"), "{\"topic\":\"Mine\",\"text\":\"x\"}"));
+		mvc.perform(as(delete("/blog/post")).param("topic", "Mine").param("owner", "bob"));
+
+		verify(insert).setString(1, "alice");
+		verify(remove).setString(1, "alice");
+	}
+
+	@Test
+	public void sharingTheBlogRecordsAGrantOnce() throws Exception {
+		MvcResult result = mvc.perform(json(post("/blog/grant"), "{\"user\":\" bob \"}")).andReturn();
+
+		assertEquals(200, result.getResponse().getStatus());
+		verify(userExists).setString(1, "bob");
+		verify(insertGrant).setString(1, "alice");
+		verify(insertGrant).setString(2, "bob");
+		verify(insertGrant).setTimestamp(eq(3), any(Timestamp.class));
+
+		when(grantExists.executeQuery()).thenReturn(resultSet(row("1", 1)));
+		mvc.perform(json(post("/blog/grant"), "{\"user\":\"bob\"}"));
+		verify(insertGrant).executeUpdate(); // still only the first time
+	}
+
+	@Test
+	public void sharingChecksTheUser() throws Exception {
+		when(userExists.executeQuery()).thenReturn(emptyResultSet());
+		MvcResult unknown = mvc.perform(json(post("/blog/grant"), "{\"user\":\"nobody\"}")).andReturn();
+		MvcResult self = mvc.perform(json(post("/blog/grant"), "{\"user\":\"alice\"}")).andReturn();
+		MvcResult blank = mvc.perform(json(post("/blog/grant"), "{\"user\":\" \"}")).andReturn();
+
+		assertEquals(404, unknown.getResponse().getStatus());
+		assertEquals("There is no user called nobody", body(unknown).get("error"));
+		assertEquals("This is your own blog", body(self).get("error"));
+		assertEquals("Please type in a username", body(blank).get("error"));
+		verify(insertGrant, never()).executeUpdate();
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	public void listsAndStopsTheSharing() throws Exception {
+		when(listGrants.executeQuery()).thenReturn(resultSet(row("shared_with", "bob", "share_date", EDITED)));
+
+		Map<String, Object> grants = body(mvc.perform(as(get("/blog/grants"))).andReturn());
+		mvc.perform(json(post("/blog/revoke"), "{\"user\":\"bob\"}"));
+
+		assertEquals("bob", ((List<Map<String, Object>>) grants.get("grants")).get(0).get("user"));
+		verify(listGrants).setString(1, "alice");
+		verify(deleteGrant).setString(1, "alice");
+		verify(deleteGrant).setString(2, "bob");
+		verify(deleteGrant).executeUpdate();
 	}
 }

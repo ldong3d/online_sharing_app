@@ -28,6 +28,7 @@
 	</div>
 
 	<div id="middlebar">
+		<h4 class="section">{{view.text.folders}}</h4>
 		<ul class="filelist">
 			<li class="desc"><strong class="label1">{{view.text.folder}}</strong><strong class="label2">{{view.text.owner}}</strong><strong class="label3">{{view.text.date}}</strong></li>
 		</ul>
@@ -40,6 +41,17 @@
 				</li>
 			</ul>
 		</div>
+
+		<h4 class="section">{{view.text.blogs}}</h4>
+		<ul class="filelist">
+			<li class="desc"><strong class="label1">{{view.text.blog}}</strong><strong class="label2">{{view.text.owner}}</strong><strong class="label3">{{view.text.date}}</strong></li>
+		</ul>
+		<ul class="filelist bloglist">
+			<li class="message" ng-if="!view.loading && !view.loadError && !view.blogs.length">{{view.text.noBlogs}}</li>
+			<li class="detaillist" ng-repeat="blog in view.blogs">
+				<a ng-href="{{view.blogUrl(blog)}}"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_book_open" />{{view.text.blogOf(blog.ownerName)}}</strong><strong class="label2">{{blog.ownerName}}</strong><strong class="label3">{{blog.date | date:'yyyy/MM/dd HH:mm a'}}</strong></a>
+			</li>
+		</ul>
 	</div>
 </div>
 </body>

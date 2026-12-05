@@ -20,14 +20,31 @@
 				page.error = null;
 				page.saving = false;
 
+				// a post from someone else's blog that they shared with you: ?owner=name, read-only
+				var ownerParam = $location.search().owner;
+				page.owner = (typeof ownerParam === 'string' && ownerParam) ? ownerParam : null;
+				page.readOnly = !!page.owner;
+
+				// the blog list, and its search panels, for the same blog
+				page.listUrl = function (panel) {
+					var query = [];
+					if (panel) {
+						query.push('panel=' + panel);
+					}
+					if (page.owner) {
+						query.push('owner=' + encodeURIComponent(page.owner));
+					}
+					return '/oldwebapp/blog.do' + (query.length ? '?' + query.join('&') : '');
+				};
+
 				function goToList() {
-					$window.location.href = '/oldwebapp/blog.do';
+					$window.location.href = page.listUrl();
 				}
 
 				function readUrl() {
 					var params = $location.search();
 					page.error = null;
-					if (params['new'] === 'true') {
+					if (params['new'] === 'true' && !page.readOnly) {
 						page.mode = 'new';
 						page.post = null;
 						page.form = { topic: '', text: '' };
@@ -38,12 +55,16 @@
 						goToList();
 						return;
 					}
-					page.mode = params.edit === 'true' ? 'edit' : 'view';
+					page.mode = params.edit === 'true' && !page.readOnly ? 'edit' : 'view';
 					if (page.post && page.post.topic === topic) {
 						startForm();
 						return;
 					}
-					$http.get('/oldwebapp/blog/post', { params: { topic: topic } }).then(function (response) {
+					var query = { topic: topic };
+					if (page.owner) {
+						query.owner = page.owner;
+					}
+					$http.get('/oldwebapp/blog/post', { params: query }).then(function (response) {
 						page.post = response.data;
 						startForm();
 					}, function (response) {
@@ -103,7 +124,7 @@
 				};
 
 				page.remove = function () {
-					if (!page.post || page.mode !== 'view') {
+					if (!page.post || page.mode !== 'view' || page.readOnly) {
 						return;
 					}
 					dialog.confirm('Do You Want to Delete This Post?', 'Delete').then(function (yes) {

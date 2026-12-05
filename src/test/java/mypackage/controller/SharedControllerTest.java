@@ -126,7 +126,13 @@ public class SharedControllerTest {
 		assertEquals("home/docs/trip", share.get("folderPath"));
 		assertEquals("trip", share.get("name"));
 		assertEquals("2026-12-01T10:00:00", share.get("date"));
-		verify(db.preparedStatement).setString(1, "bob");
+		// shared blogs come from the second query, with the owner's name too
+		Map<String, Object> blog = ((List<Map<String, Object>>) result.getBody().get("blogs")).get(0);
+		assertEquals("alice", blog.get("owner"));
+		assertEquals("Smith  Alice", blog.get("ownerName"));
+		verify(db.connection).prepareStatement(SharedController.SHARED_WITH_ME);
+		verify(db.connection).prepareStatement(SharedController.BLOGS_SHARED_WITH_ME);
+		verify(db.preparedStatement, org.mockito.Mockito.times(2)).setString(1, "bob");
 	}
 
 	@Test

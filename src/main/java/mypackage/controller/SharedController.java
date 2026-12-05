@@ -40,6 +40,8 @@ public class SharedController {
 
 	static final String SHARED_WITH_ME = "select owner_name,folder_path,share_date from user_folder_grant"
 			+ " where shared_with=? order by owner_name,folder_path";
+	static final String BLOGS_SHARED_WITH_ME = "select owner_name,share_date from user_blog_grant"
+			+ " where shared_with=? order by owner_name";
 	static final String GRANTED_PATHS = "select folder_path from user_folder_grant where owner_name=? and shared_with=?";
 	static final String OWNER_NAME = "select firstname,lastname from users where user_name=?";
 
@@ -85,9 +87,10 @@ public class SharedController {
 
 	// ------------------------------------------------------------------ data
 
-	/** {"lang":..,"shares":[{owner, ownerName, folderPath, name, date}]} */
+	/** {"lang":..,"shares":[{owner, ownerName, folderPath, name, date}],"blogs":[{owner, ownerName, date}]} */
 	@RequestMapping(value = "/shared/list", method = RequestMethod.GET, produces = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseBody
+	@SuppressWarnings("unchecked")
 	public ResponseEntity<Map<String, Object>> list(HttpServletRequest request) {
 		Map<String, Object> body = new LinkedHashMap<String, Object>();
 		body.put("lang", Language.remember(request));
@@ -107,12 +110,28 @@ public class SharedController {
 					shares.add(share);
 				}
 			}
+			try (PreparedStatement blogs = con.prepareStatement(BLOGS_SHARED_WITH_ME)) {
+				blogs.setString(1, request.getRemoteUser());
+				try (ResultSet rs = blogs.executeQuery()) {
+					List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
+					while (rs.next()) {
+						Timestamp date = rs.getTimestamp("share_date");
+						Map<String, Object> blog = new LinkedHashMap<String, Object>();
+						blog.put("owner", rs.getString("owner_name"));
+						blog.put("date", date == null ? null : iso.format(date));
+						list.add(blog);
+					}
+					body.put("blogs", list);
+				}
+			}
 		} catch (SQLException e) {
 			body.put("error", "Could not load the shared folders");
 			return new ResponseEntity<Map<String, Object>>(body, HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 		Map<String, String> names = new HashMap<String, String>();
-		for (Map<String, Object> share : shares) {
+		List<Map<String, Object>> everything = new ArrayList<Map<String, Object>>(shares);
+		everything.addAll((List<Map<String, Object>>) body.get("blogs"));
+		for (Map<String, Object> share : everything) {
 			String owner = (String) share.get("owner");
 			if (!names.containsKey(owner)) {
 				names.put(owner, ownerName(owner));

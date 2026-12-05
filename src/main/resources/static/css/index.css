@@ -531,44 +531,12 @@ ul.foldertree a.name.selected {
 	float: none;
 	margin: 10px auto;
 }
-/* Share With User dialog */
-.dialog.grants ul.grantlist {
-	list-style: none;
-	margin: 5px 10px;
-	padding: 0;
-	max-height: 200px;
-	overflow: auto;
+.sharedwithme h4.section {
+	margin: 12px 10px 4px;
+	color: #333333;
+	font-size: 13px;
 }
-.dialog.grants ul.grantlist li {
-	padding: 3px 0;
-	border-bottom: 1px solid #eeeeee;
-}
-.dialog.grants ul.grantlist li.none {
-	color: #888888;
-	font-weight: normal;
-}
-.dialog.grants .grantuser {
-	display: inline-block;
-	width: 140px;
-	font-weight: bold;
-}
-.dialog.grants .grantdate {
-	display: inline-block;
-	width: 90px;
-	color: #666666;
-}
-.dialog.grants button.revoke {
-	background-color: #728A8C;
-	padding: 1px 6px;
-	margin: 0;
-	font-size: 11px;
-}
-.dialog.grants .grantform {
-	margin: 8px 10px;
-}
-.dialog.grants .grantform input {
-	width: 220px;
-}
-.dialog.grants .granterror {
-	color: #CC0000;
+.sharedwithme #navdetail {
+	height: auto;
+	max-height: 300px;
 }

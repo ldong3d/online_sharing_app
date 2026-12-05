@@ -11,7 +11,8 @@ AngularJS front end. Signed-in users get:
   and download it (but not change it).
 - **Picture viewing**: thumbnails and full-size views of uploaded pictures,
   resized on demand and cached in the database, with 90° rotation.
-- **Blog**: write, edit, search, and delete posts.
+- **Blog**: write, edit, search, and delete posts, and share the whole blog
+  with other users, who can read it (but not change it) from "Shared With Me".
 - **Login page with current weather**, from the [Open-Meteo](https://open-meteo.com/) API.
 - **Registration** for new accounts.
 - **English / Chinese** text on the file pages.
@@ -74,7 +75,8 @@ src/test/java/mypackage/   unit tests per class, plus integration tests of the w
 | `/shared.do` | `SharedController` | Shared With Me page (AngularJS, `js/shared.js`) |
 | `/shared/browse.do`, `/shared/viewthumbnail.do`, `/shared/viewpicture.do` | `SharedController` | Browse a folder shared with you (the share and picture pages in "shared" mode) |
 | `/shared/list`, `/shared/files`, `/shared/pictures`, `/shared/picture`, `/shared/download` | `SharedController` | Folders shared with you as JSON, picture bytes and zips; checks access on every request |
-| `/blog/posts`, `/blog/post` | `BlogController` | Blog posts as JSON: list by date or title search; get, create (POST), change (PUT), delete |
+| `/blog/posts`, `/blog/post` | `BlogController` | Blog posts as JSON: list by date or title search; get, create (POST), change (PUT), delete. `?owner=` reads a blog shared with you |
+| `/blog/grants`, `/blog/grant`, `/blog/revoke` | `BlogController` | Share My Blog: who can read your blog; share it; stop sharing |
 
 ## Data storage
 
@@ -84,10 +86,12 @@ There are two MySQL databases (see `src/main/resources/database.ddl`):
   Every registered user gets the role `tomcat`, which every page except the
   login, registration, weather and `/public/` ones requires.
 - **`mywebdb`**: `user_folder` (the folder tree), `user_file` (file contents),
-  `user_blog` (posts), `user_folder_grant` (folders shared with other users).
+  `user_blog` (posts), `user_folder_grant` (folders shared with other users),
+  `user_blog_grant` (blogs shared with other users).
 
-`user_folder_grant` was added in December 2026. On an existing MySQL database,
-create it with the `create table user_folder_grant` statement in `database.ddl`.
+`user_folder_grant` and `user_blog_grant` were added in December 2026. On an
+existing MySQL database, create them with their `create table` statements in
+`database.ddl`.
 A share follows the folder when it is renamed or moved, and is removed when the
 folder is deleted.
 
@@ -161,5 +165,5 @@ Planned features:
   - Send files and pictures from your storage in a chat.
   - Unread message counts and notifications.
 - **Photo albums**: Build albums from uploaded pictures and share them with friends or the public.
-- **Blog sharing**: Make posts public, private, or friends-only, and let friends comment.
+- **Blog sharing**: Share single posts, make posts public, and let readers comment.
 - **Account management**: Edit your profile, change or reset your password.

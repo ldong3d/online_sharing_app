@@ -331,3 +331,10 @@ color: #CC6600;
 	color: #666666;
 	padding: 6px;
 }
+#header p.owner {
+	width: auto;
+	padding-top: 6px;
+	color: #333333;
+	font-size: 14px;
+	font-weight: bold;
+}

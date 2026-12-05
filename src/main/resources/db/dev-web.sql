@@ -34,3 +34,9 @@ create table if not exists user_folder_grant (
   share_date timestamp,
   primary key (owner_name, folder_path, shared_with)
 );
+create table if not exists user_blog_grant (
+  owner_name varchar(255) not null,
+  shared_with varchar(255) not null,
+  share_date timestamp,
+  primary key (owner_name, shared_with)
+);

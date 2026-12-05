@@ -310,6 +310,50 @@ class AppIntegrationTest {
 	}
 
 	@Test
+	@SuppressWarnings("unchecked")
+	void aSharedBlogCanBeReadButNotChangedByTheOtherUser() throws Exception {
+		String friend = me + "-reader";
+		String stranger = me + "-nosy";
+		createUser(me);
+		createUser(friend);
+		createUser(stranger);
+		send(post("/blog/post"), "{\"topic\":\"My trip\",\"text\":\"day one\"}");
+		String today = LocalDate.now().toString();
+
+		assertThat(status(get("/blog/posts").param("owner", me).param("from", today).with(as(friend)))).as("before sharing").isEqualTo(404);
+		assertThat(send(post("/blog/grant"), "{\"user\":\"" + friend + "\"}").getResponse().getStatus()).isEqualTo(200);
+		assertThat(send(post("/blog/grant"), "{\"user\":\"nobody-" + me + "\"}").getResponse().getStatus()).isEqualTo(404);
+		Map<String, Object> grants = json(mvc.perform(get("/blog/grants").with(loggedIn())).andReturn());
+		assertThat((List<Map<String, Object>>) grants.get("grants")).extracting(g -> g.get("user")).containsExactly(friend);
+
+		// the friend finds it in Shared With Me and reads it
+		Map<String, Object> shared = json(mvc.perform(get("/shared/list").with(as(friend))).andReturn());
+		assertThat((List<Map<String, Object>>) shared.get("blogs")).extracting(b -> b.get("owner")).containsExactly(me);
+		Map<String, Object> list = json(mvc.perform(get("/blog/posts").param("owner", me).param("from", today).param("to", today)
+				.with(as(friend))).andReturn());
+		assertThat((List<Map<String, Object>>) list.get("posts")).extracting(p -> p.get("topic")).containsExactly("My trip");
+		assertThat(list.get("ownerName")).isEqualTo("Last  First");
+		Map<String, Object> found = json(mvc.perform(get("/blog/posts").param("owner", me).param("search", "trip").with(as(friend))).andReturn());
+		assertThat((List<Map<String, Object>>) found.get("posts")).hasSize(1);
+		Map<String, Object> post = json(mvc.perform(get("/blog/post").param("owner", me).param("topic", "My trip").with(as(friend))).andReturn());
+		assertThat(post.get("text")).isEqualTo("day one");
+
+		// writing never reaches the owner's blog
+		mvc.perform(delete("/blog/post").param("topic", "My trip").param("owner", me).with(as(friend)).with(csrf())).andReturn();
+		mvc.perform(put("/blog/post").param("topic", "My trip").param("owner", me).with(as(friend)).with(csrf())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"topic\":\"Hacked\",\"text\":\"x\"}")).andReturn();
+		Map<String, Object> still = json(mvc.perform(get("/blog/post").param("topic", "My trip").with(loggedIn())).andReturn());
+		assertThat(still.get("text")).isEqualTo("day one");
+
+		// nobody else, and not after the owner stops sharing
+		assertThat(status(get("/blog/post").param("owner", me).param("topic", "My trip").with(as(stranger)))).isEqualTo(404);
+		send(post("/blog/revoke"), "{\"user\":\"" + friend + "\"}");
+		assertThat(status(get("/blog/posts").param("owner", me).param("from", today).with(as(friend)))).isEqualTo(404);
+		Map<String, Object> after = json(mvc.perform(get("/shared/list").with(as(friend))).andReturn());
+		assertThat((List<Map<String, Object>>) after.get("blogs")).isEmpty();
+	}
+
+	@Test
 	void sharedWithMePagesNeedLogin() throws Exception {
 		assertThat(mvc.perform(get("/shared.do")).andReturn().getResponse().getRedirectedUrl()).endsWith("/login");
 		assertThat(mvc.perform(get("/shared.do").with(loggedIn())).andReturn().getResponse().getForwardedUrl())
