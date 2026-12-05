@@ -513,3 +513,11 @@ ul.foldertree a.name.selected {
 	margin: 5px 10px;
 	font-size: 12px;
 }
+
+/* public share page */
+.publicshare .header p.owner {
+	color: #333333;
+	font-size: 14px;
+	font-weight: bold;
+	padding-top: 6px;
+}

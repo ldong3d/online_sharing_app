@@ -20,8 +20,8 @@ moved to Maven and Spring MVC in 2025. Signed-in users get:
 | Web | Spring MVC 4.3 (XML config), JSP + JSTL, Servlet 4.0 API |
 | Server | Apache Tomcat; login is container-managed FORM auth |
 | Database | MySQL, through raw JDBC and JSTL `<sql:*>` tags in JSPs |
-| Front end | AngularJS 1.8 (jQuery 1.4 only on the public-share page), legacy Flex `.swf` |
-| Other libraries | Gson (weather JSON), commons-fileupload, JavaMail, commons-httpclient 3, JAI |
+| Front end | AngularJS 1.8 on every page (JSPs hold markup only), legacy Flex `.swf` |
+| Other libraries | Gson (JSON), commons-fileupload, JavaMail, commons-httpclient 3 |
 | Build and tests | Maven (WAR), JUnit 4, Mockito 4, spring-test |
 
 ## Project layout
@@ -63,6 +63,8 @@ src/test/java/mypackage/ unit tests for every controller and model class
 | `/thumbnail.do`, `/showpic.do` | `GalleryController` | Static photo gallery: albums, thumbnails, pictures (AngularJS, `js/gallery.js`) |
 | `/gallery/albums`, `/gallery/album` | `GalleryController` | Gallery albums and their pictures as JSON, read from the `photo/` folder |
 | `/blog.do`, `/blogpost.do` | `BlogController` | Blog list and post pages (AngularJS) |
+| `/public/publicshare.do`, `/public/publicviewthumbnail.do`, `/public/publicviewpicture.do` | `PublicController` | Public share pages, open without login (`?p1=` folder, `?p2=` owner) |
+| `/public/files`, `/public/pictures`, `/public/picture`, `/public/download` | `PublicController` | Shared files as JSON, picture bytes and zip downloads; only items marked Public |
 | `/blog/posts`, `/blog/post` | `BlogController` | Blog posts as JSON: list by date or title search; get, create (POST), change (PUT), delete |
 
 ## Data storage

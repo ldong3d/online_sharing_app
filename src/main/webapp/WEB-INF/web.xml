@@ -129,6 +129,7 @@
          <url-pattern>/register</url-pattern>
          <url-pattern>/favicon.ico</url-pattern>
          <url-pattern>/weather/*</url-pattern>
+         <url-pattern>/public/*</url-pattern>
 	  If you list http methods, only those methods are protected 
 	 <http-method>DELETE</http-method>
    <http-method>GET</http-method>
