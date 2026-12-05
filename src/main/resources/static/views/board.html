@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html ng-app="boardApp">
+<head>
+<meta charset="UTF-8">
+<title>Project Board</title>
+<link rel="stylesheet" href="/oldwebapp/css/common.css" type="text/css"/>
+<link rel="stylesheet" href="/oldwebapp/css/blog.css" type="text/css"/>
+<link rel="stylesheet" href="/oldwebapp/css/board.css" type="text/css"/>
+<script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
+<script type="text/javascript" src="/oldwebapp/js/common.js"></script>
+<script type="text/javascript" src="/oldwebapp/js/board.js"></script>
+</head>
+<body ng-controller="BoardController as view" ng-cloak>
+<app-dialog></app-dialog>
+<div id="page" class="board">
+	<div id="header">
+		<p class="pagetitle">{{view.board.title || 'Project Board'}}
+			<span class="boardowner" ng-if="view.board && !view.isOwner">{{view.board.ownerName}}'s board &middot; you can {{view.canEdit ? 'edit the cards' : 'view it'}}</span></p>
+	</div>
+
+	<div class="menu">
+		<ul class="menu1list">
+			<li class="menu1"><a href="/oldwebapp/index"><strong>Home</strong></a></li>
+			<li class="menu1"><a href="/oldwebapp/boards.do"><strong>All Boards</strong></a></li>
+			<li class="menu1" ng-if="view.isOwner"><a href="" ng-click="view.addColumn()"><strong>Add Column</strong></a></li>
+			<li class="menu1" ng-if="view.isOwner"><a href="" ng-click="view.openProperties()"><strong>Properties...</strong></a></li>
+			<li class="menu1" ng-if="view.isOwner"><a href="" ng-click="view.renameBoard()"><strong>Rename Board...</strong></a></li>
+			<li class="menu1" ng-if="view.isOwner"><a href="" ng-click="view.openShare()"><strong>Share Board...</strong></a></li>
+			<li class="menu1" ng-if="view.isOwner"><a href="" ng-click="view.deleteBoard()"><strong>Delete Board</strong></a></li>
+			<li class="menu1" ng-if="view.board && !view.isOwner"><a href="/oldwebapp/shared.do"><strong>Shared With Me</strong></a></li>
+		</ul>
+	</div>
+
+	<p class="error" ng-if="view.error">{{view.error}}</p>
+
+	<div class="kanban" ng-if="view.board">
+		<div class="column" ng-repeat="entry in view.columns track by entry.column.id"
+			card-drop="view.dropCard(entry, $cardId, $position)" drop-enabled="view.canEdit">
+			<div class="columnhead">
+				<span class="columnname">{{entry.column.name}}</span>
+				<span class="count">{{entry.cards.length}}</span>
+				<span class="columntools" ng-if="view.isOwner">
+					<button type="button" class="moveleft" ng-disabled="$first" ng-click="view.moveColumn(entry, -1)" title="Move left">&#9664;</button>
+					<button type="button" class="moveright" ng-disabled="$last" ng-click="view.moveColumn(entry, 1)" title="Move right">&#9654;</button>
+					<button type="button" class="renamecolumn" ng-click="view.renameColumn(entry)" title="Rename">&#9998;</button>
+					<button type="button" class="deletecolumn" ng-click="view.deleteColumn(entry)" title="Delete">&#10005;</button>
+				</span>
+				<div class="totals" ng-if="entry.totals.length"><span class="total" ng-repeat="t in entry.totals">{{t.name}}: {{t.total}}</span></div>
+			</div>
+			<div class="cards">
+				<div class="card" ng-repeat="item in entry.cards track by item.card.id" card-drag="{{item.card.id}}" drag-enabled="view.canEdit"
+					ng-click="view.openCard(item)">
+					<div class="cardtitle">{{item.card.title}}</div>
+					<div class="prop" ng-repeat="line in item.lines" ng-class="line.kind"><span class="propname">{{line.name}}:</span> {{line.value}}</div>
+				</div>
+			</div>
+			<form class="addcard" ng-if="view.canEdit && view.addBox(entry).open" ng-submit="view.addCard(entry)">
+				<input type="text" ng-model="view.addBox(entry).title" placeholder="Card title" maxlength="255">
+				<button type="submit">Add</button><button type="button" ng-click="view.addBox(entry).open = false">Cancel</button>
+			</form>
+			<a href="" class="addcardlink" ng-if="view.canEdit && !view.addBox(entry).open" ng-click="view.addBox(entry).open = true">+ Add a card</a>
+		</div>
+	</div>
+</div>
+
+<!-- a card: edit it (owner and editors) or look at it (viewers) -->
+<div class="dialog-overlay" ng-if="view.cardDialog">
+	<div class="dialog carddialog" role="dialog">
+		<form ng-submit="view.saveCard()">
+			<p>{{view.canEdit ? 'Card' : view.cardDialog.card.title}}</p>
+			<table class="cardfields">
+				<tr><td class="label">Title</td><td><input type="text" class="cardtitleinput" ng-model="view.cardDialog.title" ng-readonly="!view.canEdit" maxlength="255"></td></tr>
+				<tr><td class="label">Column</td><td><select class="cardcolumn" ng-model="view.cardDialog.columnId" ng-options="c.id as c.name for c in view.board.columns" ng-disabled="!view.canEdit"></select></td></tr>
+				<tr ng-repeat="p in view.board.properties">
+					<td class="label">{{p.name}}</td>
+					<td><input type="text" class="propinput" ng-class="p.kind" ng-model="view.cardDialog.values[p.id]" ng-readonly="!view.canEdit"
+						ng-attr-inputmode="{{p.kind === 'number' ? 'decimal' : 'text'}}"> <span class="kind">{{p.kind}}</span></td>
+				</tr>
+			</table>
+			<p class="formerror" ng-if="view.cardDialog.error">{{view.cardDialog.error}}</p>
+			<div class="dialog-buttons">
+				<button type="submit" ng-if="view.canEdit">Save</button>
+				<button type="button" class="deletecard" ng-if="view.canEdit" ng-click="view.deleteCard()">Delete Card</button>
+				<button type="button" ng-click="view.cardDialog = null">Close</button>
+			</div>
+		</form>
+	</div>
+</div>
+
+<!-- the board's properties (owner) -->
+<div class="dialog-overlay" ng-if="view.propDialog">
+	<div class="dialog propdialog" role="dialog">
+		<p>Properties every card on this board has:</p>
+		<ul class="proplist">
+			<li class="none" ng-if="!view.board.properties.length">None yet. Add one below, e.g. Owner (text) or Hours (number).</li>
+			<li ng-repeat="p in view.board.properties">
+				<input type="text" ng-model="view.propDialog.names[p.id]" maxlength="100"> <span class="kind">{{p.kind}}</span>
+				<button type="button" class="renameprop" ng-click="view.renameProperty(p)" ng-disabled="view.propDialog.names[p.id] === p.name">Rename</button>
+				<button type="button" class="deleteprop" ng-click="view.deleteProperty(p)">Delete</button>
+			</li>
+		</ul>
+		<form class="addprop" ng-submit="view.addProperty()">
+			<input type="text" ng-model="view.propDialog.name" placeholder="New property" maxlength="100">
+			<select ng-model="view.propDialog.kind"><option value="text">Text</option><option value="number">Number</option></select>
+			<button type="submit">Add</button>
+		</form>
+		<p class="formerror" ng-if="view.propDialog.error">{{view.propDialog.error}}</p>
+		<div class="dialog-buttons"><button type="button" ng-click="view.propDialog = null">Close</button></div>
+	</div>
+</div>
+
+<!-- sharing (owner) -->
+<div class="dialog-overlay" ng-if="view.shareDialog">
+	<div class="dialog grants" role="dialog">
+		<p>Share this board with:</p>
+		<ul class="grantlist">
+			<li class="none" ng-if="!view.shareDialog.grants.length">Not shared with anyone yet.</li>
+			<li ng-repeat="grant in view.shareDialog.grants">
+				<span class="grantuser">{{grant.user}}</span>
+				<select class="access" ng-model="grant.access" ng-change="view.setAccess(grant)"><option value="view">Can view</option><option value="edit">Can edit</option></select>
+				<button type="button" class="revoke" ng-click="view.stopSharing(grant.user)">Stop Sharing</button>
+			</li>
+		</ul>
+		<form class="grantform" ng-submit="view.shareWith()">
+			<input type="text" ng-model="view.shareDialog.user" placeholder="Username" autocomplete="off">
+			<select class="access" ng-model="view.shareDialog.access"><option value="view">Can view</option><option value="edit">Can edit</option></select>
+			<button type="submit">Share</button>
+		</form>
+		<p class="granterror" ng-if="view.shareDialog.error">{{view.shareDialog.error}}</p>
+		<div class="dialog-buttons"><button type="button" ng-click="view.shareDialog = null">Close</button></div>
+	</div>
+</div>
+
+<!-- type a name: a new column, renaming a column or the board -->
+<div class="dialog-overlay" ng-if="view.prompt">
+	<div class="dialog promptdialog" role="dialog">
+		<form ng-submit="view.prompt.ok()">
+			<p>{{view.prompt.title}}</p>
+			<input type="text" class="promptinput" ng-model="view.prompt.value" ng-attr-maxlength="{{view.prompt.max}}">
+			<p class="formerror" ng-if="view.prompt.error">{{view.prompt.error}}</p>
+			<div class="dialog-buttons"><button type="submit">OK</button><button type="button" ng-click="view.prompt = null">Cancel</button></div>
+		</form>
+	</div>
+</div>
+</body>
+</html>

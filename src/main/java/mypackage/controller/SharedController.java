@@ -55,6 +55,10 @@ public class SharedController {
 	@Qualifier("authDataSource")
 	private DataSource authDs;
 
+	/** Project boards shared with the user. */
+	@Autowired
+	private BoardStore boards;
+
 	/** Lists, pictures and zips come from the public share code, without its Public filter. */
 	@Autowired
 	private PublicController reader;
@@ -87,7 +91,10 @@ public class SharedController {
 
 	// ------------------------------------------------------------------ data
 
-	/** {"lang":..,"shares":[{owner, ownerName, folderPath, name, date}],"blogs":[{owner, ownerName, date}]} */
+	/**
+	 * {"lang":..,"shares":[{owner, ownerName, folderPath, name, date}],"blogs":[{owner, ownerName, date}],
+	 * "boards":[{id, title, owner, ownerName, canEdit, date}]}
+	 */
 	@RequestMapping(value = "/shared/list", method = RequestMethod.GET, produces = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseBody
 	@SuppressWarnings("unchecked")
@@ -124,6 +131,7 @@ public class SharedController {
 					body.put("blogs", list);
 				}
 			}
+			body.put("boards", boards.boardsSharedWith(request.getRemoteUser()));
 		} catch (SQLException e) {
 			body.put("error", "Could not load the shared folders");
 			return new ResponseEntity<Map<String, Object>>(body, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -131,6 +139,7 @@ public class SharedController {
 		Map<String, String> names = new HashMap<String, String>();
 		List<Map<String, Object>> everything = new ArrayList<Map<String, Object>>(shares);
 		everything.addAll((List<Map<String, Object>>) body.get("blogs"));
+		everything.addAll((List<Map<String, Object>>) body.get("boards"));
 		for (Map<String, Object> share : everything) {
 			String owner = (String) share.get("owner");
 			if (!names.containsKey(owner)) {

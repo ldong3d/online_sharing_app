@@ -1,0 +1,227 @@
+/* Project boards: the list (boards.html) and a board (board.html). Builds on blog.css. */
+
+#page.boards, #page.board {
+	color: #333333;
+	font-family: Verdana, Geneva, Arial, Helvetica, sans-serif;
+}
+#header p.pagetitle {
+	width: auto;
+	padding: 6px 12px 0;
+	text-align: left;
+	font-size: 15px;
+	font-weight: bold;
+	color: #333333;
+}
+#header .boardowner {
+	margin-left: 10px;
+	font-size: 11px;
+	font-weight: normal;
+	color: #777777;
+}
+#page .error {
+	margin: 8px 12px;
+	color: #c62828;
+	font-weight: bold;
+}
+
+/* ---- the list ---- */
+.boardlists {
+	padding: 4px 16px 16px;
+}
+.boardlists h3 {
+	margin: 16px 0 6px;
+	font-size: 13px;
+}
+.newboard {
+	margin: 0 0 8px;
+}
+.newboard input {
+	width: 260px;
+}
+.boardtable {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 12px;
+}
+.boardtable th {
+	padding: 4px 6px;
+	text-align: left;
+	background-color: #e4ecee;
+}
+.boardtable td {
+	padding: 5px 6px;
+	border-bottom: 1px solid #e4e4e4;
+}
+.boardtable td.none {
+	color: #888888;
+	font-style: italic;
+}
+.boardtable .count, .boardtable .access {
+	width: 80px;
+}
+.boardtable .date {
+	width: 150px;
+}
+.boardtable .actions {
+	width: 70px;
+	text-align: right;
+}
+.boardtable a {
+	color: #2F6073;
+	font-weight: bold;
+}
+
+/* ---- a board ---- */
+.kanban {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 12px;
+	overflow-x: auto;
+	min-height: 360px;
+}
+.kanban .column {
+	flex: 0 0 220px;
+	padding: 6px;
+	background-color: #e8eef0;
+	border: 2px solid transparent;
+	border-radius: 6px;
+}
+.kanban .column.dropping {
+	border-color: #2F6073;
+	background-color: #dbe7ea;
+}
+.columnhead {
+	padding: 2px 2px 6px;
+}
+.columnname {
+	font-size: 12px;
+	font-weight: bold;
+}
+.columnhead .count {
+	margin-left: 4px;
+	padding: 0 6px;
+	border-radius: 8px;
+	background-color: #c9d6da;
+	font-size: 10px;
+}
+.columntools {
+	float: right;
+}
+.columntools button {
+	padding: 0 3px;
+	border: none;
+	background: none;
+	color: #557;
+	font-size: 11px;
+	cursor: pointer;
+}
+.columntools button:disabled {
+	color: #bbb;
+	cursor: default;
+}
+.columnhead .totals {
+	margin-top: 3px;
+	font-size: 10px;
+	color: #555555;
+}
+.columnhead .total + .total:before {
+	content: " \00b7  ";
+}
+.kanban .card {
+	margin: 0 0 6px;
+	padding: 6px 7px;
+	background-color: #ffffff;
+	border: 1px solid #cfd8dc;
+	border-radius: 4px;
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06);
+	font-size: 11px;
+	cursor: pointer;
+}
+.kanban .card[draggable="true"] {
+	cursor: grab;
+}
+.kanban .card.dragging {
+	opacity: 0.4;
+}
+.kanban .card:hover {
+	border-color: #2F6073;
+}
+.cardtitle {
+	font-weight: bold;
+	margin-bottom: 2px;
+	overflow-wrap: anywhere;
+}
+.card .prop {
+	color: #555555;
+	overflow-wrap: anywhere;
+}
+.card .propname {
+	color: #888888;
+}
+.addcardlink {
+	display: block;
+	padding: 3px;
+	color: #2F6073;
+	font-size: 11px;
+}
+.addcard input {
+	width: 100%;
+	box-sizing: border-box;
+	margin-bottom: 4px;
+}
+
+/* ---- dialogs ---- */
+.dialog.carddialog, .dialog.propdialog {
+	width: 460px;
+}
+.cardfields {
+	width: 100%;
+	margin: 4px 0;
+}
+.cardfields td {
+	padding: 3px 10px;
+}
+.cardfields td.label {
+	width: 90px;
+	font-weight: bold;
+}
+.cardfields input[type=text] {
+	width: 250px;
+}
+.cardfields input.number {
+	width: 120px;
+	text-align: right;
+}
+.dialog .kind {
+	color: #999999;
+	font-size: 10px;
+}
+.dialog .formerror {
+	color: #c62828;
+	font-weight: normal;
+}
+.proplist {
+	list-style: none;
+	margin: 4px 10px;
+	padding: 0;
+}
+.proplist li {
+	padding: 3px 0;
+}
+.proplist li.none {
+	color: #888888;
+	font-style: italic;
+}
+.dialog .proplist button, .dialog .addprop button {
+	margin: 0 0 0 4px;
+	padding: 1px 6px;
+	font-size: 11px;
+}
+.addprop {
+	margin: 6px 10px;
+}
+.promptinput {
+	width: 90%;
+	margin: 4px 10px;
+}

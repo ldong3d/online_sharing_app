@@ -397,6 +397,83 @@ class AppIntegrationTest {
 	}
 
 	@Test
+	@SuppressWarnings("unchecked")
+	void aProjectBoardIsBuiltSharedToViewOrEditAndDeleted() throws Exception {
+		String editor = me + "-editor";
+		String viewer = me + "-viewer";
+		String stranger = me + "-stranger";
+		createUser(me);
+		createUser(editor);
+		createUser(viewer);
+		createUser(stranger);
+
+		// the owner makes a board with a text and a number property and two cards
+		Map<String, Object> board = (Map<String, Object>) json(send(post("/boards/board"), "{\"title\":\"Launch\"}")).get("board");
+		long id = ((Number) board.get("id")).longValue();
+		List<Map<String, Object>> columns = (List<Map<String, Object>>) board.get("columns");
+		assertThat(columns).extracting(c -> c.get("name")).containsExactly("To do", "Doing", "Done");
+		long todo = ((Number) columns.get(0).get("id")).longValue();
+		long done = ((Number) columns.get(2).get("id")).longValue();
+		send(post("/boards/property").param("board", "" + id), "{\"name\":\"Owner\",\"kind\":\"text\"}");
+		board = (Map<String, Object>) json(send(post("/boards/property").param("board", "" + id), "{\"name\":\"Hours\",\"kind\":\"number\"}")).get("board");
+		List<Map<String, Object>> properties = (List<Map<String, Object>>) board.get("properties");
+		String owner = "" + ((Number) properties.get(0).get("id")).longValue();
+		String hours = "" + ((Number) properties.get(1).get("id")).longValue();
+		send(post("/boards/card").param("board", "" + id), "{\"columnId\":" + todo + ",\"title\":\"Design\",\"values\":{\"" + owner
+				+ "\":\"Ann\",\"" + hours + "\":\"12.5\"}}");
+		board = (Map<String, Object>) json(send(post("/boards/card").param("board", "" + id), "{\"columnId\":" + todo
+				+ ",\"title\":\"Copy\",\"values\":{\"" + hours + "\":4}}")).get("board");
+		List<Map<String, Object>> cards = (List<Map<String, Object>>) board.get("cards");
+		assertThat(cards).extracting(c -> c.get("title")).containsExactly("Design", "Copy");
+		assertThat(((Map<String, Object>) cards.get(0).get("values")).get(hours)).isEqualTo(12.5);
+		assertThat(send(post("/boards/card").param("board", "" + id), "{\"columnId\":" + todo + ",\"title\":\"Bad\",\"values\":{\""
+				+ hours + "\":\"lots\"}}").getResponse().getStatus()).isEqualTo(400);
+
+		// shared: one can edit, one can view
+		send(post("/boards/grant").param("board", "" + id), "{\"user\":\"" + editor + "\",\"canEdit\":true}");
+		send(post("/boards/grant").param("board", "" + id), "{\"user\":\"" + viewer + "\",\"canEdit\":false}");
+		Map<String, Object> shared = json(mvc.perform(get("/shared/list").with(as(editor))).andReturn());
+		assertThat((List<Map<String, Object>>) shared.get("boards")).extracting(b -> b.get("title")).containsExactly("Launch");
+		Map<String, Object> lists = json(mvc.perform(get("/boards/list").with(as(viewer))).andReturn());
+		assertThat((List<Map<String, Object>>) lists.get("shared")).extracting(b -> b.get("canEdit")).containsExactly(false);
+
+		// the editor moves a card to Done and changes its hours
+		long copy = ((Number) cards.get(1).get("id")).longValue();
+		MvcResult moved = mvc.perform(put("/boards/card").param("board", "" + id).param("card", "" + copy).with(as(editor)).with(csrf())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"columnId\":" + done + ",\"values\":{\"" + hours + "\":\"6\"}}")).andReturn();
+		assertThat(moved.getResponse().getStatus()).isEqualTo(200);
+		Map<String, Object> seen = (Map<String, Object>) json(mvc.perform(get("/boards/board").param("id", "" + id).with(as(viewer))).andReturn())
+				.get("board");
+		assertThat(seen.get("role")).isEqualTo("viewer");
+		Map<String, Object> copyCard = ((List<Map<String, Object>>) seen.get("cards")).stream()
+				.filter(c -> ((Number) c.get("id")).longValue() == copy).findFirst().get();
+		assertThat(((Number) copyCard.get("columnId")).longValue()).isEqualTo(done);
+		assertThat(((Map<String, Object>) copyCard.get("values")).get(hours)).isEqualTo(6.0);
+
+		// the editor cannot change the board itself, the viewer nothing, a stranger cannot see it
+		assertThat(mvc.perform(delete("/boards/board").param("id", "" + id).with(as(editor)).with(csrf())).andReturn().getResponse()
+				.getStatus()).isEqualTo(403);
+		assertThat(mvc.perform(delete("/boards/card").param("board", "" + id).param("card", "" + copy).with(as(viewer)).with(csrf()))
+				.andReturn().getResponse().getStatus()).isEqualTo(403);
+		assertThat(status(get("/boards/board").param("id", "" + id).with(as(stranger)))).isEqualTo(404);
+
+		// stop sharing, then delete the board
+		send(post("/boards/revoke").param("board", "" + id), "{\"user\":\"" + viewer + "\"}");
+		assertThat(status(get("/boards/board").param("id", "" + id).with(as(viewer)))).isEqualTo(404);
+		assertThat(mvc.perform(delete("/boards/board").param("id", "" + id).with(loggedIn()).with(csrf())).andReturn().getResponse()
+				.getStatus()).isEqualTo(200);
+		assertThat(status(get("/boards/board").param("id", "" + id).with(as(editor)))).isEqualTo(404);
+		assertThat((List<Object>) json(mvc.perform(get("/boards/list").with(loggedIn())).andReturn()).get("mine")).isEmpty();
+	}
+
+	@Test
+	void boardPagesNeedLogin() throws Exception {
+		assertThat(status(get("/boards.do"))).isEqualTo(302);
+		assertThat(status(get("/board.do").param("id", "1"))).isEqualTo(302);
+		assertThat(status(get("/boards/list"))).isIn(302, 401, 403);
+	}
+
+	@Test
 	void sharedWithMePagesNeedLogin() throws Exception {
 		assertThat(mvc.perform(get("/shared.do")).andReturn().getResponse().getRedirectedUrl()).endsWith("/login");
 		assertThat(mvc.perform(get("/shared.do").with(loggedIn())).andReturn().getResponse().getForwardedUrl())

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html ng-app="boardsApp">
+<head>
+<meta charset="UTF-8">
+<title>Project Boards</title>
+<link rel="stylesheet" href="/oldwebapp/css/common.css" type="text/css"/>
+<link rel="stylesheet" href="/oldwebapp/css/blog.css" type="text/css"/>
+<link rel="stylesheet" href="/oldwebapp/css/board.css" type="text/css"/>
+<script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
+<script type="text/javascript" src="/oldwebapp/js/common.js"></script>
+<script type="text/javascript" src="/oldwebapp/js/boards.js"></script>
+</head>
+<body ng-controller="BoardsController as list" ng-cloak>
+<app-dialog></app-dialog>
+<div id="page" class="boards">
+	<div id="header"><p class="pagetitle">Project Boards</p></div>
+
+	<div class="menu">
+		<ul class="menu1list">
+			<li class="menu1"><a href="/oldwebapp/index"><strong>Home</strong></a></li>
+			<li class="menu1"><a href="/oldwebapp/shared.do"><strong>Shared With Me</strong></a></li>
+		</ul>
+	</div>
+
+	<div class="boardlists">
+		<p class="error" ng-if="list.error">{{list.error}}</p>
+
+		<h3>My Boards</h3>
+		<form class="newboard" ng-submit="list.create()">
+			<input type="text" ng-model="list.newTitle" placeholder="New board name" maxlength="255">
+			<button type="submit" ng-disabled="list.creating">Create Board</button>
+		</form>
+		<table class="boardtable mine" cellpadding="0" cellspacing="0">
+			<tr class="head"><th class="name">Board</th><th class="count">Cards</th><th class="date">Last Changed</th><th></th></tr>
+			<tr ng-if="!list.loading && !list.mine.length"><td colspan="4" class="none">You have no boards yet. Name one above to start.</td></tr>
+			<tr ng-repeat="board in list.mine">
+				<td class="name"><a ng-href="{{list.boardUrl(board)}}">{{board.title}}</a></td>
+				<td class="count">{{board.cards}}</td>
+				<td class="date">{{board.modifyDate | date:'yyyy/MM/dd HH:mm'}}</td>
+				<td class="actions"><button type="button" class="delete" ng-click="list.remove(board)">Delete</button></td>
+			</tr>
+		</table>
+
+		<h3>Shared With Me</h3>
+		<table class="boardtable shared" cellpadding="0" cellspacing="0">
+			<tr class="head"><th class="name">Board</th><th class="owner">Shared By</th><th class="access">You Can</th><th class="date">Shared On</th></tr>
+			<tr ng-if="!list.loading && !list.shared.length"><td colspan="4" class="none">Nobody has shared a board with you yet.</td></tr>
+			<tr ng-repeat="board in list.shared">
+				<td class="name"><a ng-href="{{list.boardUrl(board)}}">{{board.title}}</a></td>
+				<td class="owner">{{board.ownerName}}</td>
+				<td class="access">{{board.canEdit ? 'Edit' : 'View'}}</td>
+				<td class="date">{{board.date | date:'yyyy/MM/dd'}}</td>
+			</tr>
+		</table>
+	</div>
+</div>
+</body>
+</html>

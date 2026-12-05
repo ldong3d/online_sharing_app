@@ -31,6 +31,7 @@ public class SharedControllerTest {
 	private JdbcMocks db;
 	private JdbcMocks auth;
 	private PublicController reader;
+	private BoardStore boards;
 	private MockHttpServletRequest request;
 
 	@Before
@@ -42,6 +43,8 @@ public class SharedControllerTest {
 		ReflectionTestUtils.setField(controller, "ds", db.dataSource);
 		ReflectionTestUtils.setField(controller, "authDs", auth.dataSource);
 		ReflectionTestUtils.setField(controller, "reader", reader);
+		boards = mock(BoardStore.class);
+		ReflectionTestUtils.setField(controller, "boards", boards);
 		// alice shared home/docs with bob
 		when(db.preparedStatement.executeQuery()).thenAnswer(i -> resultSet(row("folder_path", "home/docs")));
 		request = new MockHttpServletRequest();
@@ -117,6 +120,11 @@ public class SharedControllerTest {
 		when(db.preparedStatement.executeQuery()).thenAnswer(i -> resultSet(
 				row("owner_name", "alice", "folder_path", "home/docs/trip", "share_date", Timestamp.valueOf("2026-12-01 10:00:00"))));
 		when(auth.preparedStatement.executeQuery()).thenAnswer(i -> resultSet(row("firstname", "Alice", "lastname", "Smith")));
+		Map<String, Object> plan = new java.util.LinkedHashMap<String, Object>();
+		plan.put("id", 7L);
+		plan.put("title", "Trip plan");
+		plan.put("owner", "alice");
+		when(boards.boardsSharedWith("bob")).thenReturn(new java.util.ArrayList<Map<String, Object>>(List.of(plan)));
 
 		ResponseEntity<Map<String, Object>> result = controller.list(request);
 
@@ -133,6 +141,10 @@ public class SharedControllerTest {
 		verify(db.connection).prepareStatement(SharedController.SHARED_WITH_ME);
 		verify(db.connection).prepareStatement(SharedController.BLOGS_SHARED_WITH_ME);
 		verify(db.preparedStatement, org.mockito.Mockito.times(2)).setString(1, "bob");
+		// and shared boards, also with the owner's name
+		Map<String, Object> board = ((List<Map<String, Object>>) result.getBody().get("boards")).get(0);
+		assertEquals("Trip plan", board.get("title"));
+		assertEquals("Smith  Alice", board.get("ownerName"));
 	}
 
 	@Test

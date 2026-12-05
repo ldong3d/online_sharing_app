@@ -19,6 +19,12 @@ AngularJS front end. Signed-in users get:
   forth through every change made since you opened the blog: each save while
   writing, new posts, renames and deletes. Undo and Redo update other open blog
   pages live too, like any other change.
+- **Project boards**: Kanban boards of cards in columns (To do, Doing, Done, or
+  your own). The owner gives a board its own properties, each text or a number;
+  every card has a value for each, and a column adds up its numbers. Drag cards
+  between columns, or open one to change it. Share a board with other users so
+  they can view it, or edit its cards; only the owner changes the columns,
+  properties and sharing, renames or deletes the board.
 - **Login page with current weather**, from the [Open-Meteo](https://open-meteo.com/) API.
 - **Registration** for new accounts.
 - **English / Chinese** text on the file pages.
@@ -84,6 +90,9 @@ src/test/java/mypackage/   unit tests per class, plus integration tests of the w
 | `/blog/posts`, `/blog/post` | `BlogController` | Blog posts as JSON: list by date or title search; get, create (POST), change (PUT), delete. `?owner=` reads a blog shared with you |
 | `/blog/grants`, `/blog/grant`, `/blog/revoke` | `BlogController` | Share My Blog: who can read your blog; share it; stop sharing |
 | `/blog/events` | `BlogController`, `BlogEvents` | Live updates: a Server-Sent Events stream of each save, rename and delete on a blog (`?owner=` for a shared one) |
+| `/boards.do`, `/board.do?id=` | `BoardController` | Project boards: the list, and one board |
+| `/boards/list`, `/boards/board`, `/boards/column`, `/boards/property`, `/boards/card` | `BoardController`, `BoardStore` | Boards as JSON: list; get, create (POST), rename (PUT), delete a board, and its columns, properties and cards. Each change answers with the whole board |
+| `/boards/grants`, `/boards/grant`, `/boards/revoke` | `BoardController` | Share a board to view or to edit; stop sharing |
 
 ## Data storage
 
@@ -94,11 +103,14 @@ There are two MySQL databases (see `src/main/resources/database.ddl`):
   login, registration, weather and `/public/` ones requires.
 - **`mywebdb`**: `user_folder` (the folder tree), `user_file` (file contents),
   `user_blog` (posts), `user_folder_grant` (folders shared with other users),
-  `user_blog_grant` (blogs shared with other users).
+  `user_blog_grant` (blogs shared with other users); for project boards
+  `user_board`, `board_column`, `board_property`, `board_card`, `board_value`
+  (a card's value for a property: `text_value` or `number_value`, kept with 4
+  decimals) and `board_grant` (who it is shared with, and whether they can edit).
 
-`user_folder_grant` and `user_blog_grant` were added in December 2026. On an
-existing MySQL database, create them with their `create table` statements in
-`database.ddl`.
+`user_folder_grant`, `user_blog_grant` and the board tables were added in
+December 2026. On an existing MySQL database, create them with their
+`create table` and `create index` statements in `database.ddl`.
 A share follows the folder when it is renamed or moved, and is removed when the
 folder is deleted.
 

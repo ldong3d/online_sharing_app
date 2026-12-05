@@ -40,3 +40,54 @@ create table if not exists user_blog_grant (
   share_date timestamp,
   primary key (owner_name, shared_with)
 );
+create table if not exists user_board (
+  board_id bigint not null auto_increment,
+  owner_name varchar(255) not null,
+  title varchar(255) not null,
+  create_date timestamp,
+  modify_date timestamp,
+  primary key (board_id)
+);
+create table if not exists board_column (
+  column_id bigint not null auto_increment,
+  board_id bigint not null,
+  name varchar(100) not null,
+  position int not null,
+  primary key (column_id)
+);
+create table if not exists board_property (
+  property_id bigint not null auto_increment,
+  board_id bigint not null,
+  name varchar(100) not null,
+  kind varchar(10) not null,
+  position int not null,
+  primary key (property_id)
+);
+create table if not exists board_card (
+  card_id bigint not null auto_increment,
+  board_id bigint not null,
+  column_id bigint not null,
+  title varchar(255) not null,
+  position int not null,
+  modify_date timestamp,
+  primary key (card_id)
+);
+create table if not exists board_value (
+  card_id bigint not null,
+  property_id bigint not null,
+  text_value varchar(4000),
+  number_value decimal(19,4),
+  primary key (card_id, property_id)
+);
+create table if not exists board_grant (
+  board_id bigint not null,
+  shared_with varchar(255) not null,
+  can_edit boolean not null,
+  share_date timestamp,
+  primary key (board_id, shared_with)
+);
+create index if not exists user_board_owner on user_board (owner_name);
+create index if not exists board_column_board on board_column (board_id);
+create index if not exists board_property_board on board_property (board_id);
+create index if not exists board_card_board on board_card (board_id);
+create index if not exists board_grant_user on board_grant (shared_with);
