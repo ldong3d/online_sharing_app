@@ -2,225 +2,251 @@ package mypackage.controller;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.Charset;
+import java.io.UnsupportedEncodingException;
+import java.net.URLDecoder;
 import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
-import java.util.Date;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
-import javax.naming.Context;
-import javax.naming.InitialContext;
-import javax.servlet.ServletException;
-import javax.servlet.annotation.MultipartConfig;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import javax.sql.DataSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 
+import mypackage.model.FolderNode;
+
+/**
+ * Upload page (AngularJS, see js/upload.js), the folder tree it shows, and the
+ * upload endpoint. Files under 20 MB are stored in the database; larger files
+ * go to BASE_DIR on disk and only their path is stored.
+ */
 @Controller
-@MultipartConfig
 public class UploadController {
 
-	private static final String BASE_DIR = "c:" + File.separator + "mywebdb" + File.separator + "upload";
-	
+	static final String BASE_DIR = "c:" + File.separator + "mywebdb" + File.separator + "upload";
+	static final long DISK_THRESHOLD = 20000000L;
+	static final String ROOT = "home";
+
+	static final String LIST_FOLDERS = "select folder_path,folder_name from user_folder where user_name=?";
+	static final String INSERT_FILE = "insert into user_file (user_name,folder_path,file_name,file_size,modify_date,file)"
+			+ " values(?,?,?,?,?,?)";
+
 	@Autowired
 	@Qualifier("webDataSource")
 	private DataSource ds;
 
-
 	@RequestMapping(value = "/upload", method = RequestMethod.GET)
-	public String getUploadPage(HttpServletRequest request, Model model)
-			throws IOException, ServletException, Exception {
-		String user = request.getRemoteUser();
-		String folderPath = request.getParameter("folderpath");
-		if (folderPath == null || folderPath.equals(""))
-			folderPath = "home";
-
-		String lang = "";
-		if (request.getParameter("lang") != null && request.getParameter("lang").equals("ch")) {
-			lang = "ch";
-			request.getSession().setAttribute("lang", "ch");
-		} else if (request.getParameter("lang") != null && request.getParameter("lang").equals("en")) {
-			lang = "en";
-			request.getSession().setAttribute("lang", "en");
-		} else if (request.getParameter("lang") == null && request.getSession().getAttribute("lang") != null) {
-			lang = (String) request.getSession().getAttribute("lang");
-		} else {
-			lang = "en";
-		}
-		String string3 = "";
-		if (lang.equals("ch")) {
-			string3 = "根目录";
-		} else {
-			string3 = "Root Folder";
-		}
-
-		Connection con = ds.getConnection();
-		Statement statement = con.createStatement();
-		ResultSet rs = statement
-				.executeQuery("select folder_path,folder_name from user_folder where user_name=\"" + user +"\"");
-		ArrayList<Map<String, String>> resultArrayList = new ArrayList<Map<String, String>>();
-		while (rs != null && rs.next()) {
-			Map<String, String> rowMap = new HashMap<String, String>();
-			rowMap.put("folder_path", rs.getString("folder_path"));
-			rowMap.put("folder_name", rs.getString("folder_name"));
-			resultArrayList.add(rowMap);
-		}
-
-		String folderList = "<ul class=\"filetree\" id=\"home\"><li><span class=\"folder\"><a "
-				+ ((folderPath.equals("home")) ? ("class=\"selected\"") : "") + " href=\"upload.do?folderpath=home\">"
-				+ string3 + "</a></span>";
-		folderList = createFolderList("", "home", resultArrayList, folderPath, folderList);
-		model.addAttribute("folderList", folderList);
-		model.addAttribute("lang", lang);
-
+	public String getUploadPage(HttpServletRequest request) {
+		rememberLanguage(request);
 		return "upload";
 	}
-	
-	
-	public String createFolderList(String fp, String fn, ArrayList<Map<String, String>> rs, String folderPath,
-			String folderList) {
-		ArrayList<Map<String, String>> childFolders = new ArrayList<Map<String, String>>();
-		childFolders = getChildFolders(fp, fn, rs);
-		if (childFolders != null && childFolders.size() > 0)
-			for (int i = 0; i < childFolders.size(); i++) {
-				String folder_path = childFolders.get(i).get("folder_path");
-				String folder_name = childFolders.get(i).get("folder_name");
-				folderList = folderList + "<ul><li "
-						+ ((folderPath.indexOf(folder_path + "/" + folder_name) == 0) ? "" : "class=\"closed\"")
-						+ "><span class=\"folder\"><a"
-						+ (((folder_path + "/" + folder_name).equals(folderPath)) ? " class=\"selected\"" : "")
-						+ " href=\"upload.do?folderpath=" + folder_path + "/" + folder_name + "\">" + folder_name
-						+ "</a></span>";
-				folderList = createFolderList(folder_path, folder_name, rs, folderPath, folderList);
-			}
-		else {
-			folderList = folderList + "</li>";
-		}
-		folderList = folderList + "</ul>";
-		return folderList;
 
-	}
-
-	public ArrayList<Map<String, String>> getChildFolders(String fp, String fn, ArrayList<Map<String, String>> rs) {
-		ArrayList<Map<String, String>> childFolders = new ArrayList<Map<String, String>>();
-		if (rs != null && rs.size() > 0)
-			for (int i = 0; i < rs.size(); i++) {
-				if ((rs.get(i)).get("folder_path").equals((fp == "") ? fn : (fp + "/" + fn))) {
-					childFolders.add(rs.get(i));
+	/** The user's folder tree, rooted at "home", plus the page language (en or ch). */
+	@RequestMapping(value = "/upload/folders", method = RequestMethod.GET, produces = MediaType.APPLICATION_JSON_VALUE)
+	@ResponseBody
+	public ResponseEntity<Map<String, Object>> getFolders(HttpServletRequest request) {
+		String lang = rememberLanguage(request);
+		List<String[]> rows = new ArrayList<String[]>();
+		try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(LIST_FOLDERS)) {
+			ps.setString(1, request.getRemoteUser());
+			try (ResultSet rs = ps.executeQuery()) {
+				while (rs.next()) {
+					rows.add(new String[] { rs.getString("folder_path"), rs.getString("folder_name") });
 				}
 			}
-		return childFolders;
+		} catch (SQLException e) {
+			return new ResponseEntity<Map<String, Object>>(error("Could not load folders"),
+					HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+		Map<String, Object> body = new LinkedHashMap<String, Object>();
+		body.put("lang", lang);
+		body.put("root", buildTree(rows));
+		return new ResponseEntity<Map<String, Object>>(body, HttpStatus.OK);
 	}
 
-	@RequestMapping(value = "/upload", method = RequestMethod.POST, consumes = "application/octet-stream")
-	public void doUploadPost(@RequestBody byte[] fileData, HttpServletRequest request, HttpServletResponse response)throws IOException, ServletException,Exception {
-		request.setCharacterEncoding("UTF-8");
-		response.setCharacterEncoding("UTF-8");
-		Charset GB2312 = Charset.forName("GB2312");
-		Charset UTF8 = Charset.forName("UTF-8");
+	/** Builds the tree from (folder_path, folder_name) rows; children are sorted by name. */
+	static FolderNode buildTree(List<String[]> rows) {
+		Map<String, List<String>> childrenByParent = new HashMap<String, List<String>>();
+		for (String[] row : rows) {
+			List<String> names = childrenByParent.get(row[0]);
+			if (names == null) {
+				names = new ArrayList<String>();
+				childrenByParent.put(row[0], names);
+			}
+			names.add(row[1]);
+		}
+		FolderNode root = new FolderNode(ROOT, ROOT);
+		addChildren(root, childrenByParent);
+		return root;
+	}
 
-		Connection con = null;
-		PreparedStatement pstmt = null;
-		response.setContentType("application/json; charset=UTF-8");
+	private static void addChildren(FolderNode parent, Map<String, List<String>> childrenByParent) {
+		List<String> names = childrenByParent.get(parent.getPath());
+		if (names == null) {
+			return;
+		}
+		Collections.sort(names, new Comparator<String>() {
+			@Override
+			public int compare(String a, String b) {
+				return a.compareToIgnoreCase(b);
+			}
+		});
+		for (String name : names) {
+			FolderNode child = new FolderNode(name, parent.getPath() + "/" + name);
+			parent.getChildren().add(child);
+			addChildren(child, childrenByParent);
+		}
+	}
+
+	/** Applies ?lang=en|ch to the session and returns the language to use. */
+	private static String rememberLanguage(HttpServletRequest request) {
+		String lang = request.getParameter("lang");
+		if ("ch".equals(lang) || "en".equals(lang)) {
+			request.getSession().setAttribute("lang", lang);
+			return lang;
+		}
+		Object saved = request.getSession().getAttribute("lang");
+		return "ch".equals(saved) ? "ch" : "en";
+	}
+
+	/**
+	 * Stores one file. The body is the raw file; X-File-Name carries the file name,
+	 * URL-encoded (encodeURIComponent) so any characters survive the HTTP header.
+	 */
+	@RequestMapping(value = "/upload", method = RequestMethod.POST, consumes = "application/octet-stream",
+			produces = MediaType.APPLICATION_JSON_VALUE)
+	@ResponseBody
+	public ResponseEntity<Map<String, Object>> doUploadPost(@RequestBody byte[] fileData,
+			@RequestParam(value = "folderpath", required = false) String folderPath, HttpServletRequest request) {
 		String user = request.getRemoteUser();
-		String folderPath = request.getParameter("folderpath");
-		String fileName = request.getHeader("X-File-Name");
-		Timestamp modifyDate = new Timestamp(new Date().getTime());
-		if (folderPath == null || folderPath.equals(""))
-			folderPath = "home";
+		if (folderPath == null || folderPath.isEmpty()) {
+			folderPath = ROOT;
+		}
+		String fileName = decode(request.getHeader("X-File-Name"));
+		if (!isSafeName(fileName)) {
+			return respond(HttpStatus.BAD_REQUEST, error("Invalid file name"));
+		}
+		if (!isSafeFolder(folderPath)) {
+			return respond(HttpStatus.BAD_REQUEST, error("Invalid folder"));
+		}
+		Timestamp modifyDate = new Timestamp(System.currentTimeMillis());
 
-		try {
-
-			if (fileData.length < 20000000l) {
-
-				con = ds.getConnection();
-				con.setAutoCommit(false);
-				String query = "insert into user_file set user_name=\"" + user + "\", folder_path=\"" + folderPath
-						+ "\", file_name=\"" + fileName + "\",file_size=\"" + fileData.length + "\",modify_date=\""
-						+ modifyDate + "\",file=?";
-				pstmt = con.prepareStatement(query);
-
-				pstmt.setBytes(1, fileData);
-				pstmt.execute();
-				con.commit();
-				pstmt.close();
-				response.setStatus(HttpServletResponse.SC_OK);
-				response.getWriter().println("{success:true}");
-				
-				response.flushBuffer();
-				try {
-					if (!con.isClosed())
-						con.close();
-				} catch (SQLException e) {
-				}
-			} else {
-
-				File tempFileName = new File("");
-				File tempdir = new File(
-						BASE_DIR + File.separator + user + File.separator + folderPath.replaceAll("/", "\\\\"));
-				if ((tempdir.exists() && tempdir.isFile()) || !tempdir.exists())
-					if (!tempdir.mkdirs()) {
-						throw new Exception("cant make dir");
-					}
-				tempFileName = new File(tempdir, fileName);
-				if (tempFileName.exists()) {
-					throw new Exception("file already exist!");
-				}
-				Path filePath = Paths.get(tempdir.getPath(), fileName);
-				Files.write(filePath, fileData);
-				try {
-					con = ds.getConnection();
-					con.setAutoCommit(false);
-					String query = "insert into user_file set user_name=\"" + user + "\", folder_path=\"" + folderPath
-							+ "\", file_name=\"" + fileName + "\",file_size=\"" + fileData.length + "\",modify_date=\""
-							+ modifyDate + "\",file=?";
-					pstmt = con.prepareStatement(query);
-					pstmt.setString(1, BASE_DIR + File.separator + user + File.separator
-							+ folderPath.replaceAll("/", "\\\\") + File.separator + fileName);
-					pstmt.execute();
-					con.commit();
-					pstmt.close();
-					try {
-						if (!con.isClosed())
-							con.close();
-					} catch (SQLException e) {
-
-					}
-					response.setStatus(HttpServletResponse.SC_OK);
-					response.getWriter().println("{success:true}");
-					response.flushBuffer();
-				} catch (SQLException sqle) {
-					if (tempFileName.exists())
-						tempFileName.delete();
-					response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-					response.getWriter().println("{upload:failed}");
-					response.flushBuffer();
-				}
-
+		if (fileData.length < DISK_THRESHOLD) {
+			try (Connection con = ds.getConnection()) {
+				insertFile(con, user, folderPath, fileName, fileData.length, modifyDate, fileData);
+				return respond(HttpStatus.OK, ok());
+			} catch (SQLException e) {
+				return respond(HttpStatus.BAD_REQUEST, error("Upload failed"));
 			}
+		}
 
-		} catch (SQLException sqle) {
-			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			response.getWriter().println("{upload:failed}");
-			response.flushBuffer();
+		File dir = new File(BASE_DIR + File.separator + user + File.separator + folderPath.replace("/", File.separator));
+		File target = new File(dir, fileName);
+		if (target.exists()) {
+			return respond(HttpStatus.CONFLICT, error("File already exists"));
+		}
+		try {
+			if (!dir.isDirectory() && !dir.mkdirs()) {
+				return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not create folder"));
+			}
+			Files.write(target.toPath(), fileData);
+		} catch (IOException e) {
+			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not save file"));
+		}
+		try (Connection con = ds.getConnection()) {
+			insertFile(con, user, folderPath, fileName, fileData.length, modifyDate, target.getPath());
+			return respond(HttpStatus.OK, ok());
+		} catch (SQLException e) {
+			target.delete();
+			return respond(HttpStatus.BAD_REQUEST, error("Upload failed"));
 		}
 	}
 
+	private static void insertFile(Connection con, String user, String folderPath, String fileName, long size,
+			Timestamp modifyDate, Object content) throws SQLException {
+		try (PreparedStatement ps = con.prepareStatement(INSERT_FILE)) {
+			ps.setString(1, user);
+			ps.setString(2, folderPath);
+			ps.setString(3, fileName);
+			ps.setString(4, String.valueOf(size));
+			ps.setTimestamp(5, modifyDate);
+			if (content instanceof byte[]) {
+				ps.setBytes(6, (byte[]) content);
+			} else {
+				ps.setString(6, (String) content);
+			}
+			ps.executeUpdate();
+		}
+	}
+
+	private static String decode(String header) {
+		if (header == null) {
+			return null;
+		}
+		try {
+			return URLDecoder.decode(header, "UTF-8");
+		} catch (UnsupportedEncodingException | IllegalArgumentException e) {
+			return null;
+		}
+	}
+
+	/** A plain file name: no folders, no "." or "..". */
+	static boolean isSafeName(String name) {
+		return name != null && !name.trim().isEmpty() && !name.contains("/") && !name.contains("\\")
+				&& !name.equals(".") && !name.equals("..") && name.indexOf('\0') < 0;
+	}
+
+	/** "home" or "home/..." with no empty, "." or ".." parts and no backslashes. */
+	static boolean isSafeFolder(String path) {
+		if (path.contains("\\") || path.indexOf('\0') >= 0) {
+			return false;
+		}
+		String[] parts = path.split("/", -1);
+		if (!ROOT.equals(parts[0])) {
+			return false;
+		}
+		for (String part : parts) {
+			if (part.isEmpty() || part.equals(".") || part.equals("..")) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static Map<String, Object> ok() {
+		Map<String, Object> body = new LinkedHashMap<String, Object>();
+		body.put("success", true);
+		return body;
+	}
+
+	private static Map<String, Object> error(String message) {
+		Map<String, Object> body = new LinkedHashMap<String, Object>();
+		body.put("success", false);
+		body.put("error", message);
+		return body;
+	}
+
+	private static ResponseEntity<Map<String, Object>> respond(HttpStatus status, Map<String, Object> body) {
+		return new ResponseEntity<Map<String, Object>>(body, status);
+	}
 }

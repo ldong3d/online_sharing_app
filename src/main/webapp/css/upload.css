@@ -7,20 +7,6 @@
 	overflow: auto;
 	border: 1px solid #999999;
   }
-  #folderlist ul.filetree span.folder a{
-	font-size: 12px;
-	font-weight: normal;
-	color: #333333;
-	text-decoration: none;
-	font-family: "Times New Roman", Times, serif;
-  }
-   #folderlist ul.filetree span.folder a:hover{
-	font-size: 12px;
-	font-weight: bold;
-	color: #CC6600;
-	text-decoration: underline;
-	cursor:pointer;
-   }
  #head td{
     font-family: "Times New Roman", Times, serif;
 	font-size: 14px;
@@ -63,4 +49,127 @@ text-decoration: none;
 cursor:pointer;
 text-decoration:underline;
 color: #CC6600;
+}
+
+/* AngularJS upload page */
+[ng-cloak] {
+	display: none !important;
+}
+#folderlist .error {
+	color: #CC0000;
+	padding: 5px;
+}
+ul.foldertree, ul.foldertree ul {
+	list-style: none;
+	margin: 0;
+	padding-left: 18px;
+}
+ul.foldertree {
+	padding: 5px;
+}
+ul.foldertree li {
+	margin: 2px 0;
+}
+ul.foldertree span.folder {
+	display: inline-block;
+	padding-left: 34px;
+	position: relative;
+	background: url(/oldwebapp/images/treeview/folder-closed.gif) no-repeat 16px 1px;
+}
+ul.foldertree span.folder.open, ul.foldertree span.folder.leaf {
+	background-image: url(/oldwebapp/images/treeview/folder.gif);
+}
+ul.foldertree a.toggle {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 12px;
+	text-align: center;
+	color: #666666;
+	text-decoration: none;
+	font-weight: bold;
+}
+ul.foldertree a.name {
+	font-size: 12px;
+	font-family: "Times New Roman", Times, serif;
+	color: #333333;
+	text-decoration: none;
+}
+ul.foldertree a.name:hover {
+	font-weight: bold;
+	color: #CC6600;
+	text-decoration: underline;
+}
+ul.foldertree a.name.selected {
+	font-weight: bold;
+	background-color: #FFE8B0;
+}
+#uploadfiles {
+	width: 580px;
+	margin-top: 10px;
+	padding: 10px;
+	border: 2px dashed #999999;
+	font-family: "Times New Roman", Times, serif;
+	font-size: 14px;
+	color: #333333;
+}
+#uploadfiles.dragover {
+	border-color: #CC6600;
+	background-color: #FFF4E0;
+}
+#uploadfiles label.choose {
+	display: inline-block;
+	padding: 4px 10px;
+	background-color: #006699;
+	color: #FFFFFF;
+	font-weight: bold;
+	cursor: pointer;
+}
+#uploadfiles label.choose input {
+	display: none;
+}
+#uploadfiles .drophint {
+	margin-left: 10px;
+	color: #666666;
+}
+ul.uploadlist {
+	list-style: none;
+	margin: 10px 0 0;
+	padding: 0;
+}
+ul.uploadlist li {
+	padding: 3px 0;
+	border-top: 1px solid #DDDDDD;
+}
+ul.uploadlist .filename {
+	display: inline-block;
+	width: 300px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	vertical-align: middle;
+}
+ul.uploadlist .filesize {
+	display: inline-block;
+	width: 80px;
+	color: #666666;
+	vertical-align: middle;
+}
+ul.uploadlist .progress {
+	display: inline-block;
+	width: 150px;
+	height: 10px;
+	border: 1px solid #999999;
+	vertical-align: middle;
+}
+ul.uploadlist .progress .bar {
+	display: block;
+	height: 100%;
+	background-color: #006699;
+}
+ul.uploadlist li.done .status {
+	color: #008800;
+}
+ul.uploadlist li.failed .status {
+	color: #CC0000;
 }

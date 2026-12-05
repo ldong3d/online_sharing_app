@@ -2,35 +2,49 @@ package mypackage.controller;
 
 import static mypackage.controller.JdbcMocks.resultSet;
 import static mypackage.controller.JdbcMocks.row;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
-import java.util.ArrayList;
+import java.sql.Timestamp;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
-import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.ui.ExtendedModelMap;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import com.google.gson.Gson;
+
+import mypackage.model.FolderNode;
 
 public class UploadControllerTest {
 
 	private UploadController controller;
 	private JdbcMocks db;
-	private MockHttpServletRequest request;
+	private MockMvc mvc;
 	private final UploadDirFixture uploads = new UploadDirFixture();
 
 	@Before
@@ -38,12 +52,11 @@ public class UploadControllerTest {
 		controller = new UploadController();
 		db = new JdbcMocks();
 		ReflectionTestUtils.setField(controller, "ds", db.dataSource);
-		when(db.statement.executeQuery(anyString())).thenReturn(resultSet(
-				row("folder_path", "home", "folder_name", "docs"),
+		mvc = MockMvcBuilders.standaloneSetup(controller).build();
+		when(db.preparedStatement.executeQuery()).thenReturn(resultSet(
+				row("folder_path", "home", "folder_name", "pics"),
 				row("folder_path", "home/docs", "folder_name", "2024"),
-				row("folder_path", "home", "folder_name", "pics")));
-		request = new MockHttpServletRequest("GET", "/upload");
-		request.setRemoteUser("alice");
+				row("folder_path", "home", "folder_name", "docs")));
 	}
 
 	@After
@@ -51,177 +64,221 @@ public class UploadControllerTest {
 		uploads.cleanUp();
 	}
 
-	private static ArrayList<Map<String, String>> folders(String... pathAndName) {
-		ArrayList<Map<String, String>> rows = new ArrayList<Map<String, String>>();
-		for (int i = 0; i < pathAndName.length; i += 2) {
-			Map<String, String> folder = new java.util.HashMap<String, String>();
-			folder.put("folder_path", pathAndName[i]);
-			folder.put("folder_name", pathAndName[i + 1]);
-			rows.add(folder);
-		}
-		return rows;
+	@SuppressWarnings("unchecked")
+	private static Map<String, Object> json(MvcResult result) throws Exception {
+		return new Gson().fromJson(result.getResponse().getContentAsString(), Map.class);
 	}
 
-	// ----- GET /upload -----
+	@SuppressWarnings("unchecked")
+	private static List<Map<String, Object>> children(Map<String, Object> folder) {
+		return (List<Map<String, Object>>) folder.get("children");
+	}
+
+	// ----- the page -----
 
 	@Test
-	public void uploadPageListsTheUsersFolderTree() throws Exception {
-		ExtendedModelMap model = new ExtendedModelMap();
-
-		assertEquals("upload", controller.getUploadPage(request, model));
-
-		verify(db.statement).executeQuery("select folder_path,folder_name from user_folder where user_name=\"alice\"");
-		String tree = (String) model.get("folderList");
-		assertTrue(tree.startsWith("<ul class=\"filetree\" id=\"home\"><li><span class=\"folder\"><a class=\"selected\""
-				+ " href=\"upload.do?folderpath=home\">Root Folder</a></span>"));
-		assertTrue(tree.contains("href=\"upload.do?folderpath=home/docs\">docs</a>"));
-		assertTrue(tree.contains("href=\"upload.do?folderpath=home/docs/2024\">2024</a>"));
-		assertTrue(tree.contains("href=\"upload.do?folderpath=home/pics\">pics</a>"));
-		assertTrue("docs comes before its child 2024", tree.indexOf(">docs<") < tree.indexOf(">2024<"));
-		assertEquals("en", model.get("lang"));
+	public void pageIsTheUploadView() {
+		assertEquals("upload", controller.getUploadPage(new MockHttpServletRequest()));
 	}
 
 	@Test
-	public void selectedFolderIsHighlightedAndItsParentsAreOpen() throws Exception {
-		request.addParameter("folderpath", "home/docs/2024");
-		ExtendedModelMap model = new ExtendedModelMap();
-
-		controller.getUploadPage(request, model);
-
-		String tree = (String) model.get("folderList");
-		assertTrue(tree.contains("<a class=\"selected\" href=\"upload.do?folderpath=home/docs/2024\">"));
-		assertTrue("root is not selected", tree.contains("<a  href=\"upload.do?folderpath=home\">"));
-		assertTrue("ancestor stays open", tree.contains("<ul><li ><span class=\"folder\"><a href=\"upload.do?folderpath=home/docs\">"));
-		assertTrue("unrelated folder is closed", tree.contains("<li class=\"closed\"><span class=\"folder\"><a href=\"upload.do?folderpath=home/pics\">"));
-	}
-
-	@Test
-	public void chineseLanguageIsRememberedInSession() throws Exception {
+	public void pageRemembersLanguageParameter() {
+		MockHttpServletRequest request = new MockHttpServletRequest();
 		request.addParameter("lang", "ch");
-		ExtendedModelMap model = new ExtendedModelMap();
 
-		controller.getUploadPage(request, model);
+		controller.getUploadPage(request);
 
-		assertEquals("ch", model.get("lang"));
 		assertEquals("ch", request.getSession().getAttribute("lang"));
-		assertTrue(((String) model.get("folderList")).contains(">根目录</a>"));
+	}
+
+	// ----- GET /upload/folders -----
+
+	private MockHttpServletRequestBuilder folders() {
+		return get("/upload/folders").with(r -> {
+			r.setRemoteUser("alice");
+			return r;
+		});
 	}
 
 	@Test
-	public void languageFallsBackToSessionValue() throws Exception {
-		request.getSession().setAttribute("lang", "ch");
-		ExtendedModelMap model = new ExtendedModelMap();
+	@SuppressWarnings("unchecked")
+	public void foldersAreReturnedAsASortedTree() throws Exception {
+		MvcResult result = mvc.perform(folders()).andReturn();
 
-		controller.getUploadPage(request, model);
+		assertEquals(200, result.getResponse().getStatus());
+		assertTrue(result.getResponse().getContentType().startsWith("application/json"));
+		verify(db.connection).prepareStatement(UploadController.LIST_FOLDERS);
+		verify(db.preparedStatement).setString(1, "alice");
 
-		assertEquals("ch", model.get("lang"));
+		Map<String, Object> root = (Map<String, Object>) json(result).get("root");
+		assertEquals("home", root.get("name"));
+		assertEquals("home", root.get("path"));
+		List<Map<String, Object>> top = children(root);
+		assertEquals("docs", top.get(0).get("name"));
+		assertEquals("home/docs", top.get(0).get("path"));
+		assertEquals("pics", top.get(1).get("name"));
+		assertEquals("home/docs/2024", children(top.get(0)).get(0).get("path"));
+		assertTrue(children(top.get(1)).isEmpty());
 	}
 
 	@Test
-	public void getChildFoldersReturnsDirectChildrenOnly() {
-		ArrayList<Map<String, String>> all = folders("home", "docs", "home/docs", "2024", "home", "pics");
+	public void foldersRequestClosesItsConnection() throws Exception {
+		mvc.perform(folders());
 
-		assertEquals(Arrays.asList("docs", "pics"), names(controller.getChildFolders("", "home", all)));
-		assertEquals(Arrays.asList("2024"), names(controller.getChildFolders("home", "docs", all)));
-		assertEquals(0, controller.getChildFolders("home/docs", "2024", all).size());
+		verify(db.preparedStatement).close();
+		verify(db.connection).close();
 	}
 
 	@Test
-	public void createFolderListClosesLeafFolders() {
-		String html = controller.createFolderList("", "home", folders(), "home", "");
-
-		assertEquals("</li></ul>", html);
-	}
-
-	private static java.util.List<String> names(ArrayList<Map<String, String>> folders) {
-		java.util.List<String> names = new ArrayList<String>();
-		for (Map<String, String> f : folders) {
-			names.add(f.get("folder_name"));
-		}
-		return names;
-	}
-
-	// ----- POST /upload -----
-
-	@Test
-	public void smallUploadIsStoredInTheDatabase() throws Exception {
-		MockHttpServletRequest post = new MockHttpServletRequest("POST", "/upload");
-		post.setRemoteUser("alice");
-		post.addParameter("folderpath", "home/docs");
-		post.addHeader("X-File-Name", "note.txt");
-		MockHttpServletResponse response = new MockHttpServletResponse();
-		byte[] data = "hello".getBytes(StandardCharsets.UTF_8);
-
-		controller.doUploadPost(data, post, response);
-
-		ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
-		verify(db.connection).prepareStatement(sql.capture());
-		assertTrue(sql.getValue().startsWith("insert into user_file set user_name=\"alice\", folder_path=\"home/docs\","
-				+ " file_name=\"note.txt\",file_size=\"5\",modify_date=\""));
-		verify(db.preparedStatement).setBytes(1, data);
-		verify(db.preparedStatement).execute();
-		verify(db.connection).setAutoCommit(false);
-		verify(db.connection).commit();
-		assertEquals(200, response.getStatus());
-		assertEquals("{success:true}", response.getContentAsString().trim());
-		assertEquals("application/json;charset=UTF-8", response.getContentType().replace(" ", ""));
+	public void languageDefaultsToEnglish() throws Exception {
+		assertEquals("en", json(mvc.perform(folders()).andReturn()).get("lang"));
 	}
 
 	@Test
-	public void uploadDefaultsToHomeFolder() throws Exception {
-		MockHttpServletRequest post = new MockHttpServletRequest("POST", "/upload");
-		post.setRemoteUser("alice");
-		post.addHeader("X-File-Name", "note.txt");
+	public void languageParameterIsReturnedAndSavedInSession() throws Exception {
+		MockHttpSession session = new MockHttpSession();
 
-		controller.doUploadPost(new byte[] { 1 }, post, new MockHttpServletResponse());
+		MvcResult result = mvc.perform(folders().param("lang", "ch").session(session)).andReturn();
 
-		ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
-		verify(db.connection).prepareStatement(sql.capture());
-		assertTrue(sql.getValue().contains("folder_path=\"home\""));
+		assertEquals("ch", json(result).get("lang"));
+		assertEquals("ch", session.getAttribute("lang"));
 	}
 
 	@Test
-	public void databaseFailureReturnsBadRequest() throws Exception {
-		when(db.dataSource.getConnection()).thenThrow(new SQLException("duplicate"));
-		MockHttpServletRequest post = new MockHttpServletRequest("POST", "/upload");
-		post.setRemoteUser("alice");
-		post.addHeader("X-File-Name", "note.txt");
-		MockHttpServletResponse response = new MockHttpServletResponse();
+	public void savedLanguageIsUsedWhenNoneIsGiven() throws Exception {
+		MockHttpSession session = new MockHttpSession();
+		session.setAttribute("lang", "ch");
 
-		controller.doUploadPost(new byte[] { 1 }, post, response);
-
-		assertEquals(400, response.getStatus());
-		assertEquals("{upload:failed}", response.getContentAsString().trim());
+		assertEquals("ch", json(mvc.perform(folders().session(session)).andReturn()).get("lang"));
 	}
 
 	@Test
 	public void englishParameterOverridesChineseInSession() throws Exception {
-		request.getSession().setAttribute("lang", "ch");
-		request.addParameter("lang", "en");
-		ExtendedModelMap model = new ExtendedModelMap();
+		MockHttpSession session = new MockHttpSession();
+		session.setAttribute("lang", "ch");
 
-		controller.getUploadPage(request, model);
+		MvcResult result = mvc.perform(folders().param("lang", "en").session(session)).andReturn();
 
-		assertEquals("en", model.get("lang"));
-		assertEquals("en", request.getSession().getAttribute("lang"));
-		assertTrue(((String) model.get("folderList")).contains(">Root Folder</a>"));
+		assertEquals("en", json(result).get("lang"));
+		assertEquals("en", session.getAttribute("lang"));
 	}
 
-	@Ignore("Known bug: getUploadPage never closes its connection, statement or result set, so every visit "
-			+ "to the upload page leaks a database connection. Remove @Ignore once they are closed.")
 	@Test
-	public void uploadPageClosesItsConnection() throws Exception {
-		controller.getUploadPage(request, new ExtendedModelMap());
+	public void databaseFailureIsA500WithAMessage() throws Exception {
+		when(db.dataSource.getConnection()).thenThrow(new SQLException("down"));
 
+		MvcResult result = mvc.perform(folders()).andReturn();
+
+		assertEquals(500, result.getResponse().getStatus());
+		assertEquals("Could not load folders", json(result).get("error"));
+	}
+
+	@Test
+	public void buildTreeIgnoresFoldersWhoseParentIsMissing() {
+		FolderNode root = UploadController.buildTree(Arrays.asList(
+				new String[] { "home", "a" }, new String[] { "home/missing", "orphan" }));
+
+		assertEquals(1, root.getChildren().size());
+		assertEquals("a", root.getChildren().get(0).getName());
+	}
+
+	// ----- POST /upload -----
+
+	private MockHttpServletRequestBuilder upload(String user, String folder, String encodedName, byte[] data) {
+		MockHttpServletRequestBuilder builder = post("/upload").contentType("application/octet-stream").content(data)
+				.with(r -> {
+					r.setRemoteUser(user);
+					return r;
+				});
+		if (folder != null) {
+			builder.param("folderpath", folder);
+		}
+		if (encodedName != null) {
+			builder.header("X-File-Name", encodedName);
+		}
+		return builder;
+	}
+
+	@Test
+	public void smallUploadIsStoredInTheDatabase() throws Exception {
+		byte[] data = "hello".getBytes(StandardCharsets.UTF_8);
+
+		MvcResult result = mvc.perform(upload("alice", "home/docs", "note.txt", data)).andReturn();
+
+		assertEquals(200, result.getResponse().getStatus());
+		assertEquals(Boolean.TRUE, json(result).get("success"));
+		verify(db.connection).prepareStatement(UploadController.INSERT_FILE);
+		verify(db.preparedStatement).setString(1, "alice");
+		verify(db.preparedStatement).setString(2, "home/docs");
+		verify(db.preparedStatement).setString(3, "note.txt");
+		verify(db.preparedStatement).setString(4, "5");
+		verify(db.preparedStatement).setTimestamp(eq(5), any(Timestamp.class));
+		verify(db.preparedStatement).setBytes(6, data);
+		verify(db.preparedStatement).executeUpdate();
 		verify(db.connection).close();
 	}
 
-	private MockHttpServletRequest bigUpload() {
-		MockHttpServletRequest post = new MockHttpServletRequest("POST", "/upload");
-		post.setRemoteUser(uploads.user);
-		post.addParameter("folderpath", "home");
-		post.addHeader("X-File-Name", "big.bin");
-		return post;
+	@Test
+	public void fileNameIsUrlDecoded() throws Exception {
+		mvc.perform(upload("alice", "home", "my%20photo%20%E7%85%A7%E7%89%87%2B1.jpg", new byte[] { 1 }));
+
+		verify(db.preparedStatement).setString(3, "my photo 照片+1.jpg");
+	}
+
+	@Test
+	public void uploadDefaultsToHomeFolder() throws Exception {
+		mvc.perform(upload("alice", null, "note.txt", new byte[] { 1 }));
+
+		verify(db.preparedStatement).setString(2, "home");
+	}
+
+	@Test
+	public void namesWithPathsAreRejected() throws Exception {
+		for (String name : Arrays.asList("..%2F..%2Fevil.txt", "..", "a%5Cb.txt", "", "%20")) {
+			MvcResult result = mvc.perform(upload("alice", "home", name, new byte[] { 1 })).andReturn();
+
+			assertEquals(name, 400, result.getResponse().getStatus());
+			assertEquals(name, "Invalid file name", json(result).get("error"));
+		}
+		verifyNoInteractions(db.dataSource);
+	}
+
+	@Test
+	public void missingFileNameIsRejected() throws Exception {
+		MvcResult result = mvc.perform(upload("alice", "home", null, new byte[] { 1 })).andReturn();
+
+		assertEquals(400, result.getResponse().getStatus());
+		verifyNoInteractions(db.dataSource);
+	}
+
+	@Test
+	public void foldersOutsideHomeAreRejected() throws Exception {
+		for (String folder : Arrays.asList("home/../other", "other", "home//x", "home/.", "home\\x", "/home")) {
+			MvcResult result = mvc.perform(upload("alice", folder, "a.txt", new byte[] { 1 })).andReturn();
+
+			assertEquals(folder, 400, result.getResponse().getStatus());
+			assertEquals(folder, "Invalid folder", json(result).get("error"));
+		}
+		verifyNoInteractions(db.dataSource);
+	}
+
+	@Test
+	public void databaseFailureReturnsBadRequestWithMessage() throws Exception {
+		when(db.connection.prepareStatement(anyString())).thenThrow(new SQLException("duplicate"));
+
+		MvcResult result = mvc.perform(upload("alice", "home", "note.txt", new byte[] { 1 })).andReturn();
+
+		assertEquals(400, result.getResponse().getStatus());
+		assertEquals(Boolean.FALSE, json(result).get("success"));
+		assertEquals("Upload failed", json(result).get("error"));
+		verify(db.connection).close();
+	}
+
+	@Test
+	public void responsesAreValidJson() throws Exception {
+		MvcResult ok = mvc.perform(upload("alice", "home", "a.txt", new byte[] { 1 })).andReturn();
+
+		assertEquals("{\"success\":true}", ok.getResponse().getContentAsString());
 	}
 
 	@Test
@@ -229,29 +286,72 @@ public class UploadControllerTest {
 		byte[] data = new byte[20000000];
 		data[0] = 42;
 		data[data.length - 1] = 7;
-		MockHttpServletResponse response = new MockHttpServletResponse();
 
-		controller.doUploadPost(data, bigUpload(), response);
+		MvcResult result = mvc.perform(upload(uploads.user, "home", "big.bin", data)).andReturn();
 
 		File onDisk = uploads.file("home", "big.bin");
 		assertTrue(onDisk.isFile());
 		assertEquals(20000000L, onDisk.length());
-		verify(db.preparedStatement).setString(1, onDisk.getPath());
-		verify(db.preparedStatement).execute();
-		verify(db.connection).commit();
-		assertEquals(200, response.getStatus());
-		assertEquals("{success:true}", response.getContentAsString().trim());
+		byte[] saved = java.nio.file.Files.readAllBytes(onDisk.toPath());
+		assertEquals(42, saved[0]);
+		assertEquals(7, saved[saved.length - 1]);
+		verify(db.preparedStatement).setString(6, onDisk.getPath());
+		verify(db.preparedStatement, never()).setBytes(anyInt(), any(byte[].class));
+		assertEquals(200, result.getResponse().getStatus());
+	}
+
+	@Test
+	public void bigUploadIntoSubfolderCreatesTheFolders() throws Exception {
+		mvc.perform(upload(uploads.user, "home/docs/2024", "big.bin", new byte[20000000]));
+
+		assertTrue(new File(new File(uploads.file("home", "docs"), "2024"), "big.bin").isFile());
+	}
+
+	@Test
+	public void existingBigFileIsAConflictAndIsNotOverwritten() throws Exception {
+		File onDisk = uploads.file("home", "big.bin");
+		onDisk.getParentFile().mkdirs();
+		java.nio.file.Files.write(onDisk.toPath(), "original".getBytes(StandardCharsets.UTF_8));
+
+		MvcResult result = mvc.perform(upload(uploads.user, "home", "big.bin", new byte[20000000])).andReturn();
+
+		assertEquals(409, result.getResponse().getStatus());
+		assertEquals("File already exists", json(result).get("error"));
+		assertArrayEquals("original".getBytes(StandardCharsets.UTF_8), java.nio.file.Files.readAllBytes(onDisk.toPath()));
+		verifyNoInteractions(db.dataSource);
 	}
 
 	@Test
 	public void bigUploadIsRemovedFromDiskWhenTheDatabaseFails() throws Exception {
 		when(db.connection.prepareStatement(anyString())).thenThrow(new SQLException("duplicate"));
-		MockHttpServletResponse response = new MockHttpServletResponse();
 
-		controller.doUploadPost(new byte[20000000], bigUpload(), response);
+		MvcResult result = mvc.perform(upload(uploads.user, "home", "big.bin", new byte[20000000])).andReturn();
 
 		assertFalse(uploads.file("home", "big.bin").exists());
-		assertEquals(400, response.getStatus());
-		assertEquals("{upload:failed}", response.getContentAsString().trim());
+		assertEquals(400, result.getResponse().getStatus());
+		assertEquals("Upload failed", json(result).get("error"));
+	}
+
+	// ----- the safety checks on their own -----
+
+	@Test
+	public void safeNames() {
+		assertTrue(UploadController.isSafeName("photo 1.jpg"));
+		assertTrue(UploadController.isSafeName("照片.txt"));
+		assertTrue(UploadController.isSafeName("..hidden"));
+		assertFalse(UploadController.isSafeName(null));
+		assertFalse(UploadController.isSafeName("a/b"));
+		assertFalse(UploadController.isSafeName("a\\b"));
+		assertFalse(UploadController.isSafeName(".."));
+	}
+
+	@Test
+	public void safeFolders() {
+		assertTrue(UploadController.isSafeFolder("home"));
+		assertTrue(UploadController.isSafeFolder("home/docs/2024"));
+		assertTrue(UploadController.isSafeFolder("home/my docs"));
+		assertFalse(UploadController.isSafeFolder("home/"));
+		assertFalse(UploadController.isSafeFolder("home/../x"));
+		assertFalse(UploadController.isSafeFolder("homes"));
 	}
 }
