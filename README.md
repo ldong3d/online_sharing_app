@@ -38,7 +38,7 @@ src/main/webapp/
   WEB-INF/views/*.jsp    pages (several still hold SQL and page logic)
   META-INF/context.xml   Tomcat JNDI DataSources (jdbc/MySQLDB, jdbc/MyWEBDB)
   css/ js/ images/ flex/ static assets
-  photo/                 static photo gallery (placeholder images)
+  photo/                 static photo gallery pictures (placeholder images)
 src/test/java/mypackage/ unit tests for every controller and model class
 ```
 
@@ -60,6 +60,8 @@ src/test/java/mypackage/ unit tests for every controller and model class
 | `/getpicture.do` | `PictureController` | Resized or rotated picture bytes |
 | `/viewthumbnail.do`, `/viewpicture.do` | `ViewThumbnailController`, `ViewPictureController` | Thumbnail and picture pages (AngularJS) |
 | `/pictures` | `ViewThumbnailController` | A folder's subfolders and `.jpg` pictures as JSON |
+| `/thumbnail.do`, `/showpic.do` | `GalleryController` | Static photo gallery: albums, thumbnails, pictures (AngularJS, `js/gallery.js`) |
+| `/gallery/albums`, `/gallery/album` | `GalleryController` | Gallery albums and their pictures as JSON, read from the `photo/` folder |
 | `/blog.do`, `/blogpost.do` | `BlogController` | Blog list and post pages (AngularJS) |
 | `/blog/posts`, `/blog/post` | `BlogController` | Blog posts as JSON: list by date or title search; get, create (POST), change (PUT), delete |
 

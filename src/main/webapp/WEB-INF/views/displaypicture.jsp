@@ -1,129 +1,37 @@
-<%@ page import="java.io.*" %>
-<% String dir=request.getParameter("dir");
-String pic=request.getParameter("pic"); 
-String[] path=dir.split("/");
-String album="";
-if(path[2].equals("old")) {
-album="OLD MEMORY";}
-else if(path[2].equals("family")) {
-album="FAMILY ALBUM";}
-else if(path[2].equals("alice")){
-album="ALICE'S PIC";}
-else if(path[2].equals("bob")){
-album="BOB'S PIC";}
-else if(path[2].equals("carol")){
-album="CAROL'S PIC";}
-String homeDirString="C:\\backup\\apache-tomcat-6.0.37\\wtpwebapps\\oldwebapp";
-String picDirString="";
-picDirString=homeDirString+"\\"+path[1]+"\\"+path[2];
-File picDir=new File(picDirString);
-File[] picFiles=picDir.listFiles(new FilenameFilter(){public boolean accept(File dir,String name) {return name.endsWith(".jpg")||name.endsWith(".JPG");}});
-int picNum=picFiles.length-1;
-%>
-<html>
+<%@ page session="false" pageEncoding="UTF-8" contentType="text/html;charset=UTF-8"%>
+<!DOCTYPE html>
+<html ng-app="galleryApp">
 <head>
-<title>PHOTO GALLERY/<%= album %></title>
-<!--[if IE]>
-<style type="text/css" media="screen">
-body {
-behavior: url(/css/csshover3.htc);
-font-size: 100%;
-}
-</style>
-<![endif]-->
-<style type="text/css">
-<!--
-.page{
-	height: auto;
-	width: 800px;
-}
-.head{
-	width: 800px;
-	border-bottom-width: thin;
-	border-bottom-style: solid;
-	border-bottom-color: #999999;
-	text-align: left;
-	font-size: 14px;
-	padding-top: 25px;
-	text-decoration: none;
-	padding-left: 10px;
-	padding-bottom:2px;
-	margin:0px;
-	font-weight: bold;
-}
-.head a{
-     margin:0px;
-	text-decoration: none;
-	font-weight: bold;
-	font-size: 14px;
-	color: #000000;
-	white-space: nowrap;
-	font-family: "Times New Roman", Times, serif;
-}
-.head a:hover{
-color:#FF3300;
-}
-.dir{
-	clear: left;
-	width: auto;
-}
-.navigate{
-	float: right;
-	width: auto;
-}
-.picture table{
-	width: 800px;
-	height: auto;
-	margin: 0px;
-	padding: 0px;
-}
-.picture table td{
-	height: 500px;
-	width: 800px;
-}
-.picture img{
-	border: thin solid #333333;
-	margin-top: 0px;
-	margin-right: auto;
-	padding: 2px;
-	margin-bottom: 50px;
-	margin-left: 100px;
-}
--->
-</style>
+<meta charset="UTF-8">
+<title>PHOTO GALLERY</title>
+<link rel="stylesheet" href="/oldwebapp/css/common.css" type="text/css"/>
+<link rel="stylesheet" href="/oldwebapp/css/gallery.css" type="text/css"/>
+<script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
+<script type="text/javascript" src="/oldwebapp/js/common.js"></script>
+<script type="text/javascript" src="/oldwebapp/js/gallery.js"></script>
 </head>
-<body>
+<body ng-controller="PictureController as view" ng-keydown="view.onKey($event)" ng-cloak>
 <div class="page">
-<div class="head">
-<div class="navigate">
-<strong><%= pic.replaceAll("\\.jpg","") %> OF <%= picNum %></strong>
-<strong>&nbsp;&nbsp;&nbsp;</strong>
-<%  if((new Integer(pic.replaceAll("\\.jpg","")).intValue())>1) { %>
-<input type=button onClick="location.href='?dir=<%= dir %>&pic=<%= (new Integer(pic.replaceAll("\\.jpg","")).intValue()-1)+".jpg" %>'" value="&lt;PREVIOUS"></input>
-<% } else { %>
-<input type=button value="&lt;PREVIOUS"></input>
-<% } %>
-<strong>&nbsp;&nbsp;</strong>
-<% if((new Integer(pic.replaceAll("\\.jpg","")).intValue())<picNum) { %>
-<input type=button onClick="location.href='?dir=<%= dir %>&pic=<%= (new Integer(pic.replaceAll("\\.jpg","")).intValue()+1)+".jpg" %>'" value="NEXT &gt;"></input>
-<% } else { %>
-<input type=button value="NEXT &gt;"></input>
-<% } %>
-</div>
-<div class="dir">
-<a href="/">HOME</a><strong>&nbsp;/&nbsp;</strong>
-<a href="/photo/index.html">PHOTO GALLERY</a><strong>&nbsp;/&nbsp;</strong>
-<a href="/thumbnail.do?dir=<%= dir %>"><%= album %></a>
-</div>
-</div>
-<div class="picture">
-<table>
-  <tr>
-    <td><img src="<%= dir+"/"+pic %>" />
-	</td>
-	</tr>
-</table>
-  </div>
+	<div class="head">
+		<div class="navigate" ng-if="view.album && view.index() >= 0">
+			<strong>{{view.index() + 1}} OF {{view.album.pictures.length}}</strong>
+			<strong>&nbsp;&nbsp;&nbsp;</strong>
+			<input type="button" ng-click="view.previous()" ng-disabled="!view.hasPrevious()" value="&lt;PREVIOUS">
+			<strong>&nbsp;&nbsp;</strong>
+			<input type="button" ng-click="view.next()" ng-disabled="!view.hasNext()" value="NEXT &gt;">
+		</div>
+		<div class="dir">
+			<a href="/oldwebapp/index">HOME</a><strong>&nbsp;/&nbsp;</strong>
+			<a href="/oldwebapp/thumbnail.do">PHOTO GALLERY</a><span ng-if="view.album"><strong>&nbsp;/&nbsp;</strong><a ng-href="{{view.albumUrl()}}">{{view.album.title}}</a></span>
+		</div>
+	</div>
+
+	<p class="message" ng-if="view.error">{{view.error}}</p>
+	<p class="message" ng-if="view.album && view.index() < 0">This picture is not in the album.</p>
+
+	<div class="picture" ng-if="view.album && view.index() >= 0">
+		<img ng-src="{{view.imageUrl()}}" alt="{{view.pic}}" />
+	</div>
 </div>
 </body>
 </html>

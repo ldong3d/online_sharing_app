@@ -1,0 +1,75 @@
+/* Photo gallery pages (displaythumbnail.jsp, displaypicture.jsp); was inline in the old JSPs */
+.page {
+	height: auto;
+	width: 800px;
+}
+.head {
+	width: 800px;
+	border-bottom: thin solid #999999;
+	text-align: left;
+	font-size: 14px;
+	font-weight: bold;
+	padding: 25px 0 2px 10px;
+	margin: 0;
+}
+.head a {
+	margin: 0;
+	text-decoration: none;
+	font-weight: bold;
+	font-size: 14px;
+	color: #000000;
+	white-space: nowrap;
+	font-family: "Times New Roman", Times, serif;
+}
+.head a:hover {
+	color: #FF3300;
+}
+.head .navigate {
+	float: right;
+}
+.head .dir {
+	clear: left;
+}
+ul.grid {
+	list-style: none;
+	width: 800px;
+	margin: 0;
+	padding: 0;
+}
+ul.grid li {
+	display: inline-block;
+	width: 200px;
+	height: 200px;
+	vertical-align: top;
+	text-align: center;
+	overflow: hidden;
+}
+ul.grid img {
+	border: thin solid #333333;
+	margin: 20px;
+}
+ul.grid a {
+	text-decoration: none;
+	color: #000000;
+}
+ul.grid a:hover label {
+	color: #FF3300;
+}
+ul.grid label {
+	text-align: center;
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	font-weight: bold;
+	display: block;
+}
+.picture img {
+	border: thin solid #333333;
+	padding: 2px;
+	margin: 10px 0 50px 100px;
+}
+.message {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 14px;
+	color: #666666;
+	padding: 10px;
+}
