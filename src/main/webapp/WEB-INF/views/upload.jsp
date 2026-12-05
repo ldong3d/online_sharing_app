@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/oldwebapp/css/icons.css" type="text/css" />
 <link rel="stylesheet" href="/oldwebapp/css/upload.css" type="text/css" />
 <script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
+<script type="text/javascript" src="/oldwebapp/js/common.js"></script>
 <script type="text/javascript" src="/oldwebapp/js/upload.js"></script>
 </head>
 <body ng-controller="UploadController as up" ng-cloak>

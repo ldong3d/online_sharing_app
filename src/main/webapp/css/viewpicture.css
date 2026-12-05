@@ -124,3 +124,18 @@ cursor:pointer;
 text-decoration:underline;
 color: #CC6600;
 }
+/* AngularJS picture page */
+[ng-cloak] {
+	display: none !important;
+}
+#piccontrol .message {
+	color: #666666;
+}
+#piccontrol a.rotate {
+	color: #000000;
+	text-decoration: none;
+}
+#piccontrol a.rotate:hover {
+	color: #FF3300;
+	text-decoration: underline;
+}

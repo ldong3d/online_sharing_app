@@ -34,12 +34,7 @@
 		}
 	};
 
-	angular.module('uploadApp', [])
-
-		// read and update ?folderpath= in the real URL (not a #! hash URL); leave links alone
-		.config(['$locationProvider', function ($locationProvider) {
-			$locationProvider.html5Mode({ enabled: true, requireBase: false, rewriteLinks: false });
-		}])
+	angular.module('uploadApp', ['oldwebapp.common'])
 
 		// <div file-drop="ctrl.addFiles(files)">: calls the expression with the dropped files
 		.directive('fileDrop', ['$parse', function ($parse) {
@@ -87,7 +82,7 @@
 			};
 		}])
 
-		.controller('UploadController', ['$http', '$location', '$window', function ($http, $location, $window) {
+		.controller('UploadController', ['$http', '$location', function ($http, $location) {
 			var up = this;
 
 			up.lang = 'en';
@@ -99,11 +94,9 @@
 			up.uploads = [];
 			var busy = false;
 
-			// read from the raw URL: links built with JSP <c:param> encode spaces as "+"
 			function initialFolder() {
-				var match = /[?&]folderpath=([^&]*)/.exec($window.location.search);
-				var path = match ? decodeURIComponent(match[1].replace(/\+/g, ' ')) : '';
-				return path || 'home';
+				var path = $location.search().folderpath;
+				return (typeof path === 'string' && path) ? path : 'home';
 			}
 
 			// open every folder on the way to the selected one

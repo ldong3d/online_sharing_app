@@ -57,7 +57,7 @@ public class UploadController {
 
 	@RequestMapping(value = "/upload", method = RequestMethod.GET)
 	public String getUploadPage(HttpServletRequest request) {
-		rememberLanguage(request);
+		Language.remember(request);
 		return "upload";
 	}
 
@@ -65,7 +65,7 @@ public class UploadController {
 	@RequestMapping(value = "/upload/folders", method = RequestMethod.GET, produces = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseBody
 	public ResponseEntity<Map<String, Object>> getFolders(HttpServletRequest request) {
-		String lang = rememberLanguage(request);
+		String lang = Language.remember(request);
 		List<String[]> rows = new ArrayList<String[]>();
 		try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(LIST_FOLDERS)) {
 			ps.setString(1, request.getRemoteUser());
@@ -116,17 +116,6 @@ public class UploadController {
 			parent.getChildren().add(child);
 			addChildren(child, childrenByParent);
 		}
-	}
-
-	/** Applies ?lang=en|ch to the session and returns the language to use. */
-	private static String rememberLanguage(HttpServletRequest request) {
-		String lang = request.getParameter("lang");
-		if ("ch".equals(lang) || "en".equals(lang)) {
-			request.getSession().setAttribute("lang", lang);
-			return lang;
-		}
-		Object saved = request.getSession().getAttribute("lang");
-		return "ch".equals(saved) ? "ch" : "en";
 	}
 
 	/**

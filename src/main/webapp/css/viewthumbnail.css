@@ -118,3 +118,27 @@ cursor:pointer;
 text-decoration:underline;
 color: #CC6600;
 }
+/* AngularJS thumbnail page */
+[ng-cloak] {
+	display: none !important;
+}
+.thumbnail ul.grid {
+	list-style: none;
+	width: 850px;
+	margin: 0;
+	padding: 0;
+}
+.thumbnail ul.grid li {
+	display: inline-block;
+	width: 200px;
+	height: 200px;
+	vertical-align: top;
+	text-align: center;
+	overflow: hidden;
+}
+.thumbnail .message {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 14px;
+	color: #666666;
+	padding: 10px;
+}
