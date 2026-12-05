@@ -1,993 +1,161 @@
-<%@ page session="true" isELIgnored="false" pageEncoding="UTF-8"
-contentType="text/html;charset=UTF-8"%>
-<%@ taglib uri="http://java.sun.com/jsp/jstl/sql" prefix="sql" %>
-<%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
-<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
-<%@ page import="java.text.*" %>
-<%@ page import="java.util.*" %>
-<%@ page import="java.sql.Timestamp" %>
-<%@ page import="java.net.URLEncoder" %>
-<% request.setCharacterEncoding("UTF-8");
-response.setContentType("text/html; charset=UTF-8");
-String user="";
-String folderPath = "";
-String newFolder="";
-user=request.getRemoteUser();
-folderPath=request.getParameter("folderpath");
-newFolder=request.getParameter("newfolder");
-if(newFolder==null||newFolder.equals("")) newFolder="";
-if(folderPath==null||folderPath.equals("")) folderPath="home";
-String[] folderPathArray=folderPath.split("/");
-String currentFolderPath = "home";
-request.setAttribute("folderpath",folderPath);
-String lang="";
-if(request.getParameter("lang")!=null&&request.getParameter("lang").equals("ch")){
-    lang="ch";
-    request.getSession().setAttribute("lang","ch");
-}
-else if(request.getParameter("lang")!=null&&request.getParameter("lang").equals("en")){
-    lang="en";
-    request.getSession().setAttribute("lang","en");
-}
-else if(request.getParameter("lang")==null&&request.getSession().getAttribute("lang")!=null){
-    lang=(String)request.getSession().getAttribute("lang");
-} else {
-    lang="en";
-}
-/** begin language setting for this page **/
-String string1=""; 
-String string2="";
-String string3="";
-String string4="";
-String string5="";
-String string6="";
-String string7="";
-String string8="";
-String string9="";
-String string10="";
-String string11="";
-String string12="";
-String string13="";
-String string14="";
-String string15="";
-String string16="";
-String string17="";
-String string18="";
-String string19="";
-String string20="";
-String string21="";
-String string22="";
-String string23="";
-String string24="";
-String string25="";
-String string26="";
-String string27="";
-String string28="";
-String string29="";
-String string30="";
-String string31="";
-String string32="";
-String string33="";
-String string34="";
-String string35="";
-String string36="";
-String string37="";
-String string38="";
-String string39="";
-String string40="";
-String string41="";
-String string42="";
-String string43="";
-String string44="";
-String string45="";
-String string46="";
-String string47="";
-String string48="";
-String string49="";
-String string50="";
-String string51="";
-String string52="";
-String string53="";
-String string54="";
-String string55="";
-String string56="";
-String string57="";
-String string58="";
+<%@ page session="false" pageEncoding="UTF-8" contentType="text/html;charset=UTF-8"%>
+<!DOCTYPE html>
+<html ng-app="indexApp">
+<head>
+<meta charset="UTF-8">
+<title>Alice's Home Page</title>
+<link rel="shortcut icon" href="/favicon.ico"/>
+<link rel="stylesheet" href="/oldwebapp/css/icons.css" type="text/css"/>
+<link rel="stylesheet" href="/oldwebapp/css/common.css" type="text/css"/>
+<link rel="stylesheet" href="/oldwebapp/css/index.css" type="text/css"/>
+<script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
+<script type="text/javascript" src="/oldwebapp/js/common.js"></script>
+<script type="text/javascript" src="/oldwebapp/js/index.js"></script>
+</head>
+<body ng-controller="IndexController as home" ng-cloak>
+<app-dialog></app-dialog>
+<div id="page">
+	<div class="header">
+		<div id="lang">
+			<a href="" ng-click="home.setLanguage('en')"><strong>English</strong></a><strong> / </strong>
+			<a href="" ng-click="home.setLanguage('ch')"><strong>中文</strong></a>
+		</div>
+		<p>&nbsp;</p>
+	</div>
 
-if(lang.equals("ch")){
-string1="主页";
-string2=" 上传文件";
-string3=" 新建文件夹";
-string4=" 下载文件";
-string5=" 修改文件名";
-string6=" 删除文档";
-string7=" 浏览图片";
-string8="我的家";
-string9="文件名";
-string10="大小";
-string11="修改日期";
-string12="欢迎你回来:";
-string13="你上次登陆是:";
-string14="退出";
-string15=" 上级目录";
-string16="创建相册";
-string17="我的好友";
-string18="共享文件";
-string19="共享相册";
-string20="我的博客";
-string21=" 移动到";
-string22=" 复制到";
-string23="请先选择文件夹和文件！";
-string24="请确认你要删除这些文件夹和文件？";
-string25="请选择你要下载的文件和文件夹！";
-string26="请确认更改 </br>旧文件(夹): ";
-string27="</br>为新文件(夹): ";
-string28="新建文件夹";
-string29="创建";
-string30="取消";
-string31="删除";
-string32="请只选择一个文件或文件夹！";
-string33="更改";
-string34="移动";
-string35="请选择目标文件夹!";
-string36="文件夹";
-string37="文件";
-string38="复制";
-string39="共享给每个人";
-string40="共享给朋友";
-string41="取消共享";
-string42="复制共享链接";
-string43="共享给";
-string44="每个人";
-string45="朋友";
-string46="无";
-string47="全部选中";
-string48="取消选中";
-string49="加入收藏夹";
-string50="请复制下面的共享链接";
-string51="的共享文件";
-string52="回到主菜单";
-string53="第";
-string54="张照片, 总共";
-string55="张照片";
-string56="上一张";
-string57="下一张";
-string58="管理帐户";
-}
-else{
-string1="Home";
-string2=" Upload Files";
-string3=" New Folder";
-string4=" Download Files";
-string5=" Rename / Edit";
-string6=" Remove / Delete";
-string7=" View Pictures";
-string8="My Home";
-string9="Name";
-string10="Size";
-string11="Modified";
-string12=" You Signed In As:";
-string13=" You Last Login On: ";
-string14="Log Out";
-string15=" Parent Folder";
-string16="Create Albums";
-string17="My Friends";
-string18="Share Files";
-string19="Share Albums";
-string20="My Blog";
-string21=" Move To";
-string22=" Copy To";
-string23="You Did Not Select Any Folder or File!";
-string24="Do You Want to Delete Selected?";
-string25="Please Select Files to Download";
-string26="Do You Want to Change </br>Old Name: ";
-string27="</br>To New Name: ";
-string28="New Folder";
-string29="Create";
-string30="Cancel";
-string31="Delete";
-string32="Please Just Select One!";
-string33="Rename";
-string34="Move";
-string35="Please Select Destination Folder!";
-string36="Folder";
-string37="File";
-string38="Copy";
-string39="Share To Public";
-string40="Share To Friend";
-string41="Cancel Share";
-string42="Get Share Link";
-string43="Share To";
-string44="Public";
-string45="Friend";
-string46="No";
-string47="Select All";
-string48="Unselect All";
-string49="Add To Bookmark";
-string50="The Public Share Link is";
-string51="'s Share Files";
-string52="Back To Main Menu";
-string53="Pic";
-string54=",Of Total";
-string55="Pics";
-string56="PREVIOUS";
-string57="NEXT";
-string58="Manage Account";
-}
-%>
-<%! String folderList = ""; 
-   public void createFolderList(String fp, String fn, ArrayList<Map<String,String>> rs,String folderPath){
-	   ArrayList<Map<String,String>> childFolders = new ArrayList<Map<String,String>>();
-	   childFolders=getChildFolders(fp,fn,rs);
-       if(childFolders!=null&&childFolders.size()>0)
-	   for(int i=0;i<childFolders.size();i++){
-	   String folder_path = childFolders.get(i).get("folder_path");
-	   String folder_name = childFolders.get(i).get("folder_name");
-	   folderList=folderList+"<ul><li "+((folderPath.indexOf(folder_path+"/"+folder_name)==0)?"":"class='closed'")+"><span class='folder'><a onclick='selectfolder(\\\""+folder_path+"/"+folder_name+"\\\")' id='foldertree_"+folder_path+"/"+folder_name+"'>"+folder_name+"</a></span>";
-	   createFolderList(folder_path,folder_name,rs,folderPath);
-	   }
-	   else{
-	   folderList=folderList+"</li>";
-	   }
-	   folderList=folderList+"</ul>";
+	<div class="menu">
+		<ul class="menu1list">
+			<li class="menu1"><a href="" ng-click="home.open('home')"><strong>{{home.text.home}}</strong></a></li>
+			<li class="menu1"><a href=""><strong>{{home.text.upload}}</strong></a>
+				<ul class="menu2list">
+					<li class="menu2"><a href="" ng-click="home.startNewFolder()"><strong>{{home.text.newFolder}}</strong></a></li>
+					<li class="menu2"><a href="" ng-click="home.upload()"><strong>{{home.text.upload}}</strong></a></li>
+					<li class="menu2"><a href="" ng-click="home.download()"><strong>{{home.text.download}}</strong></a></li>
+					<li class="menu2"><a href="" ng-click="home.startRename()"><strong>{{home.text.rename}}</strong></a></li>
+					<li class="menu2"><a href="" ng-click="home.remove()"><strong>{{home.text.remove}}</strong></a></li>
+				</ul>
+			</li>
+			<li class="menu1"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.albums}}</strong></a>
+				<ul class="menu2list">
+					<li class="menu2"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.listAlbums}}</strong></a></li>
+					<li class="menu2"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.newAlbum}}</strong></a></li>
+					<li class="menu2"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.downloadAlbums}}</strong></a></li>
+					<li class="menu2"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.renameAlbum}}</strong></a></li>
+					<li class="menu2"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.deleteAlbum}}</strong></a></li>
+				</ul>
+			</li>
+			<li class="menu1"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.friends}}</strong></a>
+				<ul class="menu2list">
+					<li class="menu2"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.listFriends}}</strong></a></li>
+					<li class="menu2"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.searchFriends}}</strong></a></li>
+					<li class="menu2"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.removeFriend}}</strong></a></li>
+				</ul>
+			</li>
+			<li class="menu1"><a href=""><strong>{{home.text.shareFiles}}</strong></a>
+				<ul class="menu2list">
+					<li class="menu2"><a href="" ng-click="home.share('Public')"><strong>{{home.text.sharePublic}}</strong></a></li>
+					<li class="menu2"><a href="" ng-click="home.share('Friend')"><strong>{{home.text.shareFriend}}</strong></a></li>
+					<li class="menu2"><a href="" ng-click="home.share('No')"><strong>{{home.text.shareCancel}}</strong></a></li>
+					<li class="menu2"><a href="" ng-click="home.showShareLink()"><strong>{{home.text.shareLink}}</strong></a></li>
+				</ul>
+			</li>
+			<li class="menu1"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.shareAlbums}}</strong></a></li>
+			<li class="menu1"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.manageAccount}}</strong></a></li>
+			<li class="menu1"><a href="/oldwebapp/blog.do"><strong>{{home.text.blog}}</strong></a></li>
+		</ul>
+	</div>
 
-}
-public ArrayList<Map<String,String>> getChildFolders(String fp,String fn, ArrayList<Map<String,String>> rs){
-ArrayList<Map<String,String>> childFolders = new ArrayList<Map<String,String>>();
-if(rs!=null&&rs.size()>0)
-for(int i=0;i<rs.size();i++){ 
-if(((Map<String,String>)rs.get(i)).get("folder_path").equals((fp=="")?fn:(fp+"/"+fn))){
-childFolders.add((Map<String,String>)rs.get(i));
-}
-}
+	<div class="rightbar">
+		<ul class="logout">
+			<li>{{home.text.signedInAs}}</li>
+			<li class="name">{{home.welcome.lastName}}&nbsp;&nbsp;{{home.welcome.firstName}}</li>
+			<li>{{home.text.lastLogin}}</li>
+			<li class="time">{{home.welcome.lastLogin | date:'yyyy/MM/dd HH:mm a'}}</li>
+			<li><input type="button" onclick="window.location='/oldwebapp/logout'" value="{{home.text.logout}}"></li>
+		</ul>
+	</div>
 
-return childFolders;
-}
-%>
-<c:catch>
-<sql:query var="folderlistresult" dataSource="jdbc/MyWEBDB" >
-select folder_path,folder_name from user_folder where user_name="<%= user %>"
-</sql:query>
+	<div id="middlebar">
+		<table cellpadding="0" cellspacing="0">
+			<tr><td class="nav"><a href="" ng-click="home.open('home')"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_star" />{{home.text.myHome}}</a><span ng-repeat="crumb in home.crumbs"> &gt;&gt;<a href="" ng-click="home.open(crumb.path)">{{crumb.name}}</a></span></td></tr>
+		</table>
+		<ul class="filelist">
+			<li class="desc"><input class="checkbox" type="checkbox" ng-model="home.allChecked" ng-change="home.checkAll()"><strong class="label1">{{home.text.name}}</strong><strong class="label2">{{home.text.size}}</strong><strong class="label3">{{home.text.modified}}</strong><strong class="label4">{{home.text.shareTo}}</strong></li>
+			<li class="parentfolder" ng-if="home.folderPath && home.folderPath !== 'home'"><a href="" ng-click="home.open(home.parentPath())"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_turn_up" /> {{home.text.parent}}</a></li>
+		</ul>
+		<div id="navdetail">
+			<ul class="filelist">
+				<li id="newfolderli" ng-if="home.creating"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" /><input id="newfolderinput" type="text" ng-model="home.newFolderName"
+					ng-keyup="$event.keyCode === 13 && home.createFolder()"><input type="button" value="{{home.text.create}}" ng-click="home.createFolder()"><input type="button" value="{{home.text.cancel}}" ng-click="home.cancelNewFolder()"></strong></li>
 
-<% Map<String,String>[] resultMap=((javax.servlet.jsp.jstl.sql.Result)pageContext.getAttribute("folderlistresult")).getRows();
-   ArrayList<Map<String,String>> resultArrayList=new ArrayList<Map<String,String>>();
-   if(resultMap!=null&&resultMap.length>0)
-   for(int i=0;i<resultMap.length;i++){
-   resultArrayList.add(resultMap[i]);
-   }
-   folderList="<ul class='filetree' id='home'><li><span class='folder'><a onClick='selectfolder(\\\"home\\\")' id='foldertree_home'>Home</a></span>";
-   createFolderList("","home",resultArrayList,folderPath);
-   %>
-</c:catch>
-<c:if test='<%= !newFolder.equals("")%>' >
-<c:catch>
-<sql:update dataSource="jdbc/MyWEBDB">
-insert into user_folder(user_name,folder_path,folder_name,modify_date) values("<%= user %>","<%= folderPath %>","<%= newFolder%>","<%= new Timestamp(new Date().getTime()) %>")
-</sql:update>
-</c:catch>
-<c:redirect url="/index" >
-<c:param name="folderpath" value="<%= folderPath %>" />
-</c:redirect>
-</c:if>
+				<li class="message" ng-if="home.loadError">{{home.text.loadFailed}}</li>
+				<li class="message" ng-if="!home.loading && !home.loadError && !home.folders.length && !home.files.length">{{home.text.empty}}</li>
 
-<c:if test="${empty time}">
-<sql:query var="rs" dataSource="jdbc/MySQLDB" >
-select login_time,firstname,lastname from users where user_name="<%= user %>"
-</sql:query>
-<c:set var="time" value="${rs.rows[0].login_time}" scope="session" />
-<c:set var="firstname" value="${rs.rows[0].firstname}" scope="session" />
-<c:set var="lastname" value="${rs.rows[0].lastname}" scope="session" />
-<sql:update dataSource="jdbc/MySQLDB" >
-update users set login_time="<%= new Timestamp(new Date().getTime()) %>" where user_name="<%= user %>"
-</sql:update>
-</c:if>
-<c:catch>
-<sql:query var="folderrs" dataSource="jdbc/MyWEBDB" >
-select folder_name,folder_share,modify_date from user_folder where user_name="<%= user %>" and folder_path="<%= folderPath %>" order by folder_name
-</sql:query>
+				<li ng-repeat="folder in home.folders" ng-class="home.renaming.item === folder ? 'detaillistrename' : 'detaillist'">
+					<input class="checkbox" type="checkbox" ng-model="folder.checked" ng-disabled="home.renaming.item === folder">
+					<a href="" ng-if="home.renaming.item !== folder" ng-click="home.open(home.childPath(folder.name))"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" />{{folder.name}}</strong><strong class="label2">&nbsp;</strong><strong class="label3">{{folder.modified | date:'yyyy/MM/dd HH:mm a'}}</strong><strong class="label4">{{home.shareText(folder.share)}}</strong></a>
+					<span ng-if="home.renaming.item === folder"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" /><input class="folderinputrename" type="text" ng-model="home.renameTo" ng-keyup="$event.keyCode === 13 && home.confirmRename()"><input type="button" value="{{home.text.renameButton}}" ng-click="home.confirmRename()"><input type="button" value="{{home.text.cancel}}" ng-click="home.cancelRename()"></strong><strong class="label4">{{home.shareText(folder.share)}}</strong></span>
+				</li>
 
-<sql:query var="filers" dataSource="jdbc/MyWEBDB" >
-select file_name,file_size,modify_date,file_share from user_file where user_name="<%= user %>" and folder_path="<%= folderPath %>" order by file_name
-</sql:query>
-</c:catch>
-
-<html>
-	<head>
-	<script type="text/javascript" src="/oldwebapp/js/jquery-1.4.4.min.js"></script>
-	<script type="text/javascript" src="/oldwebapp/js/jquery-impromptu.3.1.min.js"></script>
-	<script type="text/javascript" src="/oldwebapp/js/jquery.treeview.js"></script>
-	<script type='text/javascript'>
-	
-	var renamelistid="";
-	var listid="";
-	var renameinputid="";
-	var renamevalueold="";
-	var renametype="";
-	var treeviewfolderoldid="";
-	var treeviewfoldernewid="";
-	var movequerystring="";
-	var movedestfolder="";
-    var copyquerystring="";
-    var sharequerystring="";
-
-        function getXYpos(elem) {
-        if (!elem) {
-      return {"x":0,"y":0};
-        }
-       var xy={"x":elem.offsetLeft,"y":elem.offsetTop}
-      var par=getXYpos(elem.offsetParent);
-      for (var key in par) {
-          xy[key]+=par[key];
-           }
-        return xy;
-             }
-
-        var lang_click_en=function(){
-            window.location="<c:url value='/index'><c:param name='folderpath' value='<%= folderPath %>'/><c:param name='lang' value='en'/></c:url>";
-        }
-
-        var lang_click_ch=function() {
-            window.location="<c:url value='/index'><c:param name='folderpath' value='<%= folderPath %>'/><c:param name='lang' value='ch'/></c:url>";
-        }
-
-      	
-	var $el = function (id) {
-	return document.getElementById(id);
-	}
-	var newfoldercreate_click=function(){
-	var folderinput=$el("newfolderinput");
-	var folderinputtext=encodeURI(folderinput.value);
-	//folderinputtext=folderinputtext.replace("+","%2B");
-	//folderinputtext=folderinputtext.replace("/", "%2F");
-	var querystring=window.location.search;
-	if(querystring==""){
-	var requesturl="index?newfolder="+folderinputtext;
-	}
-	else {
-	var requesturl=querystring+"&newfolder="+folderinputtext;
-	}
-	$el("newfolderli").style.display="none";
-	window.location=requesturl;
-	}
-	
-	var newfolderaction_click = function(){
-	$el("newfolderli").style.display="block";   
-            }
-	
-	var newfoldercancel_click = function(){
-	$el("newfolderli").style.display="none";
-	}
-	
-	var removeaction_click = function() 
-{
-	var inputs = document.getElementsByTagName("input"); //or document.forms[0].elements;   
-    var cbs = []; //will contain all checkboxes   
-    var folderchecked = []; //will contain all checked folder checkboxes 
-	var filechecked = []; //will contain all checked file checkboxes
-        var deletefolders="";
-        var deletefiles="";
-	
-    for (var i = 0; i < inputs.length; i++) 
-   {   
-    if (inputs[i].type == "checkbox") 
-	  {   
-       cbs.push(inputs[i]);   
-       if (inputs[i].checked&&inputs[i].name=="foldercheckbox") 
-	    {  
-         folderchecked.push(inputs[i]);
-         deletefolders=deletefolders+"</br>"+"<%= string36 %>"+": "+inputs[i].value;
-         } 
-	   else if(inputs[i].checked&&inputs[i].name=="filecheckbox") 
-	    {
-	   filechecked.push(inputs[i]);
-           deletefiles=deletefiles+"</br>"+"<%= string37 %>"+": "+inputs[i].value;
-	     } 
-	  }   
-    } 
-	if(folderchecked.length==0&&filechecked.length==0) 
-   {
-     var alerttext = "<%= string23 %>";
-	 $.prompt(alerttext);
-	// alert("You Did Not Select Any Folder or File!");  
-	}
-	else 
-	{  
-//	var removeresponse=confirm("Do You Want to Delete Selected?");
-   
-	
-	 
-	 function removeconfirm(v,m,f){
-	if(v=="true")
-	  {
-       var removefolders=""; 
-       var removefiles="";
-       for(var i=0;i<folderchecked.length;i++)
-	     {
-         removefolders=removefolders+"&removefolder="+encodeURI(folderchecked[i].value);
-         }
-	   for(var i=0;i<filechecked.length;i++)
-	    {
-        removefiles=removefiles+"&removefile="+encodeURI(filechecked[i].value);
-         }
-	// alert("remove folder query is: "+removefolders+"\n\rremove file query is: "+removefiles);
-	  if(window.location.search=="")
-	     {
-	     var requesturl="remove.do?folderpath=home";
-	     }
-	     else
-		 {
-	      var requesturl="remove.do?folderpath="+encodeURIComponent("<%= folderPath %>");
-	      }
-	  window.location=requesturl+removefolders+removefiles;
-	   } 
-	  }
-           var alerttext = "<%= string24 %>"+deletefolders+deletefiles;
-	   $.prompt(alerttext,{callback:removeconfirm,buttons:{<%= string31 %>:"true",<%= string30 %>:"no"}});
-	  }
-	  }
-	
-	
-	var checkall_click = function()
-	{
-	 var inputs = document.getElementsByTagName("input");
-	 if($el("checkall").checked==true)
-	   { 
-	     for(var i=0; i<inputs.length; i++)
-		   {
-		    if(inputs[i].type=="checkbox"&&(inputs[i].name=="filecheckbox"||inputs[i].name=="foldercheckbox"))
-			    {inputs[i].checked=true;}
-		    }
-	    }
-	  else 
-	    {
-		  for(var i=0; i<inputs.length; i++)
-		   {
-		    if(inputs[i].type=="checkbox")
-			    {inputs[i].checked=false;}
-		    }
-		 }	
-	}
-	
-	var rename_click = function()  
-{ 
-    var inputs = document.getElementsByTagName("input"); //or document.forms[0].elements;   
-    var cbs = []; //will contain all checkboxes   
-    var folderchecked = []; //will contain all checked folder checkboxes 
-	var filechecked = []; //will contain all checked file checkboxes 
-	
-    for (var i = 0; i < inputs.length; i++) 
-   {   
-    if (inputs[i].type == "checkbox") 
-	  {   
-       cbs.push(inputs[i]);   
-       if (inputs[i].checked&&inputs[i].name=="foldercheckbox") 
-	    {  
-         folderchecked.push(inputs[i]);   
-         } 
-	   else if(inputs[i].checked&&inputs[i].name=="filecheckbox") 
-	    {
-	   filechecked.push(inputs[i]);
-	     } 
-	  }   
-    } 
-	if(folderchecked.length==0&&filechecked.length==0) 
-   {
-   var alerttext = "<%= string23 %>";
-   $.prompt(alerttext);
-//	alert("You Did Not Select Any Folder or File!");  
-	}
-	else if((folderchecked.length+filechecked.length)>1) 
-	{ 
-	alerttext = "<%= string32 %>";
-	$.prompt(alerttext);
-//	 alert("Please Just Select One!");
-	 }
-	 else if(folderchecked.length==1)
-	 {
-	  $el("folderlist_"+folderchecked[0].value).style.display="none";
-	 $el("folderlistrename_"+folderchecked[0].value).style.display="block";
-	  renamelistid="folderlistrename_"+folderchecked[0].value;
-	  listid="folderlist_"+folderchecked[0].value;
-	  renameinputid="folderinputrename_"+folderchecked[0].value;
-	  renamevalueold=folderchecked[0].value;
-	  folderchecked[0].checked=false;
-	  renametype="folder";
-          $el(renameinputid).focus();
-          var myX = getXYpos($el(renamelistid))["x"];
-          var myY = getXYpos($el(renamelistid))["y"];
-         window.scrollTo(null,myY);
-        //  window.loaction.hash="#"+renamelistid;
-          
-	 }
-	 else if(filechecked.length==1)
-	 {
-	   $el("filelist_"+filechecked[0].value).style.display="none";
-	   $el("filelistrename_"+filechecked[0].value).style.display="block";
-	   renamelistid="filelistrename_"+filechecked[0].value;
-	  listid="filelist_"+filechecked[0].value;
-	  renameinputid="fileinputrename_"+filechecked[0].value;
-	  renamevalueold=filechecked[0].value;
-	   filechecked[0].checked=false;
-	   renametype="file";
-           $el(renameinputid).focus();
-          var myX = getXYpos($el(renamelistid))["x"];
-          var myY = getXYpos($el(renamelistid))["y"];
-         window.scrollTo(null,myY);
-        //  window.loaction.hash="#"+renamelistid;
-          
-	 }
-
-}
-
-  var renamebutton_click = function()
- {
-   $el(renamelistid).style.display="none";
-   $el(listid).style.display="block";
-   var alerttext = "<%= string26 %>"+ renamevalueold +"<%= string27 %>"+$el(renameinputid).value +" ?";
-   
- //  alert("new name is: "+$el(renameinputid).value+"\n\rold name is: "+renamevalueold);
-   function renameconfirmed(v,m,f){
-   if(v=="true") {
-   var newnameinput=$el(renameinputid).value;
-   var oldnameinput=renamevalueold;
-    renamelistid="";
-	listid="";
-	renameinputid="";
-	renamevalueold="";
-	var renamequery="&newname="+encodeURI(newnameinput)+"&oldname="+encodeURI(oldnameinput)+"&renametype="+renametype;
-	var querystring=window.location.search;
-	if(querystring=="")
-	     {
-	     var requesturl="rename.do?folderpath=home";
-	     }
-	      else  
-		 {
-	      var requesturl="rename.do"+querystring;
-	      }
-	  window.location=requesturl+renamequery;
-  }
-  else{$el(renameinputid).value= renamevalueold;}
-  }
-  $.prompt(alerttext,{callback:renameconfirmed,buttons:{<%= string33 %>:"true",<%= string30 %>:"no"}});
-  }
-  
-   var renamecancel_click = function()
-   {
-     $el(renamelistid).style.display="none";
-   $el(listid).style.display="block";
-    renamelistid="";
-	listid="";
-	renameinputid="";
-	renamevalueold="";
-   }
-   
-   var upload_click = function()
-   { 
-	   window.open("<c:url value='/upload'><c:param name='folderpath' value='${requestScope.folderpath}'/></c:url>","UploadFiles","width=800,height=800,resizeable=0,menubar=0,directories=0,scrollbars=0,location=0,toolbar=0,status=0");  
-	//  window.open("<c:url value='/flex/Upload.html'></c:url>","UploadFiles","width=800,height=800,resizeable=0,menubar=0,directories=0,scrollbars=0,location=0,toolbar=0,status=0"); 
-	/*   var embededflex_upload="<object classid='clsid:d27cdb6e-ae6d-11cf-96b8-444553540000' width='610' height='680'>"+
-		"<param name='movie' value='/flex/Upload.swf'>"+"<!--[if !IE]>--><object type='application/x-shockwave-flash' data='/flex/Upload.swf'"+
-	    	"width='610' height='680' /><!--<![endif]--></object>";
-		$.prompt(embededflex_upload,{buttons:{},top:0}); */
-   }
-   
-   var download_click = function()
-   { 
-    var inputs = document.getElementsByTagName("input"); //or document.forms[0].elements;   
-    var cbs = []; //will contain all checkboxes   
-    var folderchecked = []; //will contain all checked folder checkboxes 
-	var filechecked = []; //will contain all checked file checkboxes 
-	
-    for (var i = 0; i < inputs.length; i++) 
-   {   
-    if (inputs[i].type == "checkbox") 
-	  {   
-       cbs.push(inputs[i]);   
-       if (inputs[i].checked&&inputs[i].name=="foldercheckbox") 
-	    {  
-         folderchecked.push(inputs[i]);   
-         } 
-	   else if(inputs[i].checked&&inputs[i].name=="filecheckbox") 
-	    {
-	   filechecked.push(inputs[i]);
-	     } 
-	  }   
-    }
-	if (filechecked.length==0&&folderchecked.length==0)
-	{
-	var alerttext = "<%= string25 %>";
-	$.prompt(alerttext);
-//	alert("Please Select Files to Download");
-	}
-	else {
-    //         var els=[];
-   //  els=document.getElementsByTagName("UL");
-   //  for(var i=0;i<els.length;i++)
-   //      {
-    //         if(els[i].getAttribute("CLASS")=="menu2list")
-    //         {
-    //           els[i].style.display="none";
-    //         }
-     //    }
-   var requesturl="<c:url value='/download.do'><c:param name='folderpath' value='${requestScope.folderpath}'/></c:url>";
-    for(var i=0;i<filechecked.length;i++)
-	{ requesturl=requesturl+"&file="+encodeURI(filechecked[i].value);}
-        for(var i=0;i<folderchecked.length;i++)
-	{ requesturl=requesturl+"&folder="+encodeURI(folderchecked[i].value);}
-   window.location=requesturl; //window.open(requesturl,"Download_Files","width=500,height=500,resizeable=0,menubar=0,directories=0,scrollbars=0,location=0,toolbar=0,status=0");  
-    
-    }
-   }
-   var viewthumbnail_click = function(){
-   window.location="<c:url value='viewthumbnail.do'><c:param name='folderpath' value='<%=folderPath %>'/></c:url>";
-   }
-	
-	window.onload = function() {
-	$el("newfoldercreate").onclick=newfoldercreate_click;
-	$el("newfolderaction").onclick=newfolderaction_click;
-	$el("newfoldercancel").onclick=newfoldercancel_click;
-	// $el("removeaction").onclick=removeaction_click;
-	$el("checkall").onclick=checkall_click;
-	//$el("renameaction").onclick=rename_click;
-	var pagerealheight=$el("middlebar").clientHeight+250;
-	$el("page").style.height=pagerealheight+"px";
-	}
-	
-	function selectfolder(folderselected){
-	movedestfolder=folderselected;
-	treeviewfoldernewid="foldertree_"+folderselected;
-	if(treeviewfolderoldid!="")
-	{$el(treeviewfolderoldid).style.border="none";
-	 $el(treeviewfolderoldid).style.backgroundColor = "white";
-	}
-	$el(treeviewfoldernewid).style.border="1px solid #999999";
-	$el(treeviewfoldernewid).style.backgroundColor="#dddddd";
-	treeviewfolderoldid=treeviewfoldernewid;
-	}
-	
-	var move_click = function(){
-	
-	var inputs = document.getElementsByTagName("input"); //or document.forms[0].elements;   
-    var cbs = []; //will contain all checkboxes   
-    var folderchecked = []; //will contain all checked folder checkboxes 
-	var filechecked = []; //will contain all checked file checkboxes 
-	
-    for (var i = 0; i < inputs.length; i++) 
-   {   
-    if (inputs[i].type == "checkbox") 
-	  {   
-       cbs.push(inputs[i]);   
-       if (inputs[i].checked&&inputs[i].name=="foldercheckbox") 
-	    {  
-         folderchecked.push(inputs[i]);   
-         } 
-	   else if(inputs[i].checked&&inputs[i].name=="filecheckbox") 
-	    {
-	   filechecked.push(inputs[i]);
-	     } 
-	  }   
-    } 
-	if(folderchecked.length==0&&filechecked.length==0) 
-   {
-   var alerttext = "<%= string23 %>";
-   $.prompt(alerttext);
-//	alert("You Did Not Select Any Folder or File!");  
-	}
-	else if((folderchecked.length+filechecked.length)>0) 
-	{ 
-	  movequerystring="move.do?folderpath="+encodeURIComponent("<%= folderPath %>");
-	  for(var i=0;i<folderchecked.length;i++){
-	   movequerystring=movequerystring+"&movefolder="+encodeURIComponent(folderchecked[i].value);
-	                                        }
-	  for(var i=0;i<filechecked.length;i++){
-	  movequerystring=movequerystring+"&movefile="+encodeURIComponent(filechecked[i].value);
-	                                        }
-	var navfolder = "<div id='treeviewheader'><table cellpadding='1' cellspacing='1' border='0'><tr><td><img src='/oldwebapp/images/icon/icon_spacer.gif' alt='' border='0' class='icons s_folder_go_blue' />&nbsp;"+"<%= string21 %>"+":</td></tr><tr><td>"+"<%= string35 %>"+"</td></tr></table></div><div id='treeviewfolderlist'>"+"<%= folderList %>"+"</div>";
-	
-	function showtreeview(){
-	 $("#home").treeview();
-	 }
-	 
-	 function moveconfirm(v,m,f){
-	 if(v=="true") { if(movedestfolder==""){
-	                     var alerttext="<%= string35 %>";
-						 $.prompt(alerttext,{submit:move_click});
-	                                            }
-					 else {movequerystring=movequerystring+"&destfolder="+encodeURIComponent(movedestfolder);
-					       movedestfolder="";
-					       var moverequest = new XMLHttpRequest();
-						   function moveresponse(){
-						   if (moverequest.readyState == 4) {
-                           var textout = moverequest.responseText;
-						   function refreshpage(){window.location.reload(true);}
-						   $.prompt(textout,{submit:refreshpage});
-						                                    }
-						                          }
-						   moverequest.open("GET",movequerystring,true);
-						   moverequest.setRequestHeader("Content-Type", "text/plain;charset=UTF-8");
-						   moverequest.onreadystatechange = moveresponse;
-						   moverequest.send(null);
-					      }
-	                }
-	 else {
-	       movedestfolder="";
-	      }
-	                            }
-	 $.prompt(navfolder,{loaded:showtreeview,callback:moveconfirm,buttons:{<%= string34 %>:"true",<%= string30 %>:"no"}});
-	}}
-
-        var copy_click = function(){
-
-	var inputs = document.getElementsByTagName("input"); //or document.forms[0].elements;
-    var cbs = []; //will contain all checkboxes
-    var folderchecked = []; //will contain all checked folder checkboxes
-	var filechecked = []; //will contain all checked file checkboxes
-
-    for (var i = 0; i < inputs.length; i++)
-   {
-    if (inputs[i].type == "checkbox")
-	  {
-       cbs.push(inputs[i]);
-       if (inputs[i].checked&&inputs[i].name=="foldercheckbox")
-	    {
-         folderchecked.push(inputs[i]);
-         }
-	   else if(inputs[i].checked&&inputs[i].name=="filecheckbox")
-	    {
-	   filechecked.push(inputs[i]);
-	     }
-	  }
-    }
-	if(folderchecked.length==0&&filechecked.length==0)
-   {
-   var alerttext = "<%= string23 %>";
-   $.prompt(alerttext);
-//	alert("You Did Not Select Any Folder or File!");
-	}
-	else if((folderchecked.length+filechecked.length)>0)
-	{
-	  copyquerystring="copy.do?folderpath="+encodeURIComponent("<%= folderPath %>");
-	  for(var i=0;i<folderchecked.length;i++){
-	  copyquerystring=copyquerystring+"&copyfolder="+encodeURIComponent(folderchecked[i].value);
-	                                        }
-	  for(var i=0;i<filechecked.length;i++){
-	  copyquerystring=copyquerystring+"&copyfile="+encodeURIComponent(filechecked[i].value);
-	                                        }
-	var navfolder = "<div id='treeviewheader'><table cellpadding='1' cellspacing='1' border='0'><tr><td><img src='/oldwebapp/images/icon/icon_spacer.gif' alt='' border='0' class='icons s_folder_page_blue' />&nbsp;"+"<%= string22 %>"+":</td></tr><tr><td>"+"<%= string35 %>"+"</td></tr></table></div><div id='treeviewfolderlist'>"+"<%= folderList %>"+"</div>";
-
-	function showtreeview(){
-	 $("#home").treeview();
-	 }
-
-	 function copyconfirm(v,m,f){
-	 if(v=="true") { if(movedestfolder==""){
-	                     var alerttext="<%= string35 %>";
-						 $.prompt(alerttext,{submit:copy_click});
-	                                            }
-					 else {copyquerystring=copyquerystring+"&destfolder="+encodeURIComponent(movedestfolder);
-					       movedestfolder="";
-					       var copyrequest = new XMLHttpRequest();
-						   function copyresponse(){
-						   if (copyrequest.readyState == 4) {
-                           var textout = copyrequest.responseText;
-						   function refreshpage(){window.location.reload(true);}
-						   $.prompt(textout,{submit:refreshpage});
-						                                    }
-						                          }
-						   copyrequest.open("GET",copyquerystring,true);
-						   copyrequest.setRequestHeader("Content-Type", "text/plain;charset=UTF-8");
-						   copyrequest.onreadystatechange = copyresponse;
-						   copyrequest.send(null);
-					      }
-	                }
-	 else {
-	       movedestfolder="";
-	      }
-	                            }
-	 $.prompt(navfolder,{loaded:showtreeview,callback:copyconfirm,buttons:{<%= string38 %>:"true",<%= string30 %>:"no"}});
-	}}
-	
-	function share_click(m){
-	if(m=="Public"||m=="Friend"||m=="No"){
-	var inputs = document.getElementsByTagName("input"); //or document.forms[0].elements;
-    var cbs = []; //will contain all checkboxes
-    var folderchecked = []; //will contain all checked folder checkboxes
-	var filechecked = []; //will contain all checked file checkboxes
-
-    for (var i = 0; i < inputs.length; i++)
-   {
-    if (inputs[i].type == "checkbox")
-	  {
-       cbs.push(inputs[i]);
-       if (inputs[i].checked&&inputs[i].name=="foldercheckbox")
-	    {
-         folderchecked.push(inputs[i]);
-         }
-	   else if(inputs[i].checked&&inputs[i].name=="filecheckbox")
-	    {
-	   filechecked.push(inputs[i]);
-	     }
-	  }
-    }
-	if(folderchecked.length==0&&filechecked.length==0)
-   {
-   var alerttext = "<%= string23 %>";
-   $.prompt(alerttext);
-//	alert("You Did Not Select Any Folder or File!");
-	}
-	else if((folderchecked.length+filechecked.length)>0)
-	      {
-	  sharequerystring="http://"+window.location.host+"/share.do?folderpath="+encodeURIComponent("<%= folderPath %>")+"&sharetype="+m;
-	  for(var i=0;i<folderchecked.length;i++){
-	  sharequerystring=sharequerystring+"&sharefolder="+encodeURIComponent(folderchecked[i].value);
-	                                        }
-	  for(var i=0;i<filechecked.length;i++){
-	  sharequerystring=sharequerystring+"&sharefile="+encodeURIComponent(filechecked[i].value);
-	                                        }
-			 var sharerequest = new XMLHttpRequest();
-			  function shareresponse(){
-						   if (sharerequest.readyState == 4) {
-                           var textout = sharerequest.responseText;
-						   if(textout=="succeed"){window.location.reload(true);}
-						   else{sharequerystring="";}
-						                                      }
-						               }
-						   sharerequest.open("GET",sharequerystring,true);
-						   sharerequest.setRequestHeader("Content-Type", "text/plain;charset=UTF-8");
-						   sharerequest.onreadystatechange = shareresponse;
-						   sharerequest.send(null);
-	      }
-	}
-	else if(m=="Link"){
-        var sharelink="http://"+window.location.host+"/public/publicshare.do?p1="
-	  +encodeURIComponent("<%= folderPath %>")+"&p2="+encodeURIComponent("<%= user %>");
-	  var prompttext="<%= string50 %>"+":</br><textarea id='sharelinktextarea'>" +sharelink+"</textarea>";
-	  $.prompt(prompttext);
-	}
-	}
-	</script>
-        <link rel="shortcut icon" href="/favicon.ico"/>
-	<link href="/oldwebapp/css/icons.css" rel="stylesheet" type="text/css"/>
-	<link rel="stylesheet" href="/oldwebapp/css/jquery.treeview.css" type="text/css" />
-		<title>Alice's Home Page</title>
-	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-	<!--[if IE]>
-<style type="text/css" media="screen">
-body {
-behavior: url(/oldwebapp/css/csshover3.htc);
-font-size: 100%;
-}
-
-.menu ul li {float: left; width: 100%;}
-.menu ul li a {height: 1%;} 
-
-</style>
-<![endif]-->
-
-   <link rel="stylesheet" href="/oldwebapp/css/index.css"  type="text/css"/>
-
-	</head>
-		<body>
-		<div id="page" >
-		  <div class="header">
-		  <div id="lang">
-		  <a onClick="lang_click_en()" href="#"><strong>English</strong></a><strong> / </strong>
-		  <a onClick="lang_click_ch()" href="#"><strong>中文</strong></a>
-		  </div>
-		  <p>&nbsp;</p>
-		  </div> 
-		  <div class="menu">
-			<ul class="menu1list">
-		  <li class="menu1"><a href="/oldwebapp/"><strong><%= string1 %></strong></a></li>
-		  <li class="menu1"><a href="#"><strong><%= string2 %></strong></a>
-		  <ul class="menu2list">
-		  <li class="menu2"><a onClick="newfolderaction_click()" href="#newfolderli"><strong><%= string3 %></strong></a>
-		     <!--  <ul class="menu3list">
-		       <li class="menu3"><a href=""><strong>Create New Folder</strong></a></li>
-			   <li class="menu3"><a href=""><strong>Remove A Folder</strong></a></li>
-		       </ul> -->
-		  </li>
-
-		  <li class="menu2"><a onClick="upload_click()" href="#"><strong><%= string2 %></strong></a>
-		   <!--    <ul class="menu3list">
-		       <li class="menu3"><a href=""><strong>Upload Files</strong></a></li>
-		       <li class="menu3"><a href=""><strong>Remove Files</strong></a></li>
-		       </ul> -->
-		  </li>
-                  <li class="menu2"><a onClick="download_click()" href="#"><strong><%= string4 %></strong></a></li>
-                  <li class="menu2"><a onClick="rename_click()" href="#"><strong><%= string5 %></strong></a></li>
-                  <li class="menu2"><a onClick="removeaction_click()" href="#"><strong><%= string6 %></strong></a></li>
-		  </ul>
-		  </li>
-		   <li class="menu1"><a href=""><strong><%= string16 %></strong></a>
-		      <ul class="menu2list">
-		      <li class="menu2"><a href=""><strong>List Albums</strong></a></li>
-		      <li class="menu2"><a href=""><strong>New Album</strong></a></li>
-                      <li class="menu2"><a href=""><strong>Download Albums</strong></a></li>
-                      <li class="menu2"><a href=""><strong>Rename Album</strong></a></li>
-			  <li class="menu2"><a href=""><strong>Delete An Album</strong></a></li>
-		      </ul>
-		  </li>
-		  <li class="menu1"><a href=""><strong><%= string17 %></strong></a>
-		      <ul class="menu2list">
-		      <li class="menu2"><a href=""><strong>List Friends</strong></a></li>
-		      <li class="menu2"><a href=""><strong>Search Friends</strong></a></li>
-			  <li class="menu2"><a href=""><strong>Remove A Friend</strong></a></li>
-		      </ul>
-		  </li>
-		  <li class="menu1"><a href=""><strong><%= string18 %></strong></a>
-		   <ul class="menu2list">
-		      <li class="menu2"><a onClick='share_click("Public")' href="#"><strong><%= string39 %></strong></a></li>
-		      <li class="menu2"><a onClick='share_click("Friend")' href="#"><strong><%= string40 %></strong></a></li>
-              <li class="menu2"><a onClick='share_click("No")' href="#"><strong><%= string41 %></strong></a></li>
-              <li class="menu2"><a onClick='share_click("Link")' href="#"><strong><%= string42 %></strong></a></li>
-		      </ul>
-		  </li>
-		  <li class="menu1"><a href=""><strong><%= string19 %></strong></a>
-		 <!--    <ul class="menu2list">
-		      <li class="menu2"><a href="thumbnail.do?dir=/photo/old/"><strong>OLD MEMORY</strong></a></li>
-		      <li class="menu2"><a href="thumbnail.do?dir=/photo/family/"><strong>FAMILY ALBUM</strong></a></li>
-		      <li class="menu2"><a href="thumbnail.do?dir=/photo/alice/"><strong>ALICE'S PIC</strong></a></li>
-		      <li class="menu2"><a href="thumbnail.do?dir=/photo/bob/"><strong>BOB'S PIC</strong></a></li>	
-			  <li class="menu2"><a href="thumbnail.do?dir=/photo/carol/"><strong>CAROL'S PIC</strong></a></li>
-		      </ul>   -->
-		  </li>
-		  <li class="menu1"><a href="manageaccount.do"><strong><%= string58 %></strong></a></li>
-		  <li class="menu1"><a href="blog.do"><strong><%= string20 %></strong></a></li>
-		  </ul>			
-		  </div>
-		  <div class="rightbar">
-		   <ul class="logout">
-		    <li><%= string12 %></li>
-			<li class="name">${lastname}&nbsp;&nbsp;${firstname}</li>
-			<li><%= string13 %></li>
-			<li class="time"><fmt:formatDate value="${time}" pattern="yyyy/MM/dd HH:mm a" /></li>
-			<li><input type="button" onClick="window.location='logout.do'" value="<%= string14 %>"></li>
+				<li ng-repeat="file in home.files" ng-class="home.renaming.item === file ? 'detaillistrename' : 'detaillist'">
+					<input class="checkbox" type="checkbox" ng-model="file.checked" ng-disabled="home.renaming.item === file">
+					<span ng-if="home.renaming.item !== file">
+						<a ng-if="home.isPicture(file)" ng-href="{{home.pictureUrl(file)}}"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_blue" />{{file.name}}</strong></a>
+						<strong class="label1" ng-if="!home.isPicture(file)"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_blue" />{{file.name}}</strong><strong class="label2">{{home.sizeText(file.size)}}</strong><strong class="label3">{{file.modified | date:'yyyy/MM/dd HH:mm a'}}</strong><strong class="label4">{{home.shareText(file.share)}}</strong>
+					</span>
+					<span ng-if="home.renaming.item === file"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_blue" /><input class="fileinputrename" type="text" ng-model="home.renameTo" ng-keyup="$event.keyCode === 13 && home.confirmRename()"><input type="button" value="{{home.text.renameButton}}" ng-click="home.confirmRename()"><input type="button" value="{{home.text.cancel}}" ng-click="home.cancelRename()"></strong><strong class="label2">{{home.sizeText(file.size)}}</strong><strong class="label3">{{file.modified | date:'yyyy/MM/dd HH:mm a'}}</strong><strong class="label4">{{home.shareText(file.share)}}</strong></span>
+				</li>
 			</ul>
-	  	    </div>	
-			<div id="middlebar">
-			<table cellpadding="0" cellspacing="0">
-			<tr><td class="nav"><a href="/oldwebapp/"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_star" /><%= string8 %></a><% if(folderPathArray.length>1) for(int i=1;i<folderPathArray.length;i++) { currentFolderPath=currentFolderPath+"/"+folderPathArray[i];%>
-                      &gt;&gt;<a href="?folderpath=<%= URLEncoder.encode(currentFolderPath,"utf-8") %>"><%= folderPathArray[i] %></a><% } %></td></tr></table>
-		  <ul class="filelist">
-		  
-		  <li class="desc"><input class="checkbox" id="checkall" type="checkbox"><strong class="label1"><%= string9 %></strong><strong class="label2"><%= string10 %></strong><strong class="label3"><%= string11 %></strong><strong class="label4"><%= string43 %></strong></li>
-		  <% if (!folderPath.equals("home")) { %>
-		  <li class="parentfolder"><a href="?folderpath=<%= URLEncoder.encode(folderPath.substring(0,folderPath.lastIndexOf("/")),"utf-8") %>"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_turn_up" /><%= string15 %></a></li><% } %>
-                  </ul>
-                  <div id="navdetail" >
-                   <ul class="filelist">
-		  <li id="newfolderli" style="display:none;"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" /><a name="newfolderli"><input id="newfolderinput" type="text" name="newfolder" value="<%= string28 %>"></a><input type="button" value="<%= string29 %>" id="newfoldercreate"><input type="button" value="<%= string30 %>" id="newfoldercancel"></strong></li>
-		  
-		  <c:forEach var="row" items="${folderrs.rows}">
-		  <li class="detaillist" id="folderlist_${row.folder_name}"><input class="checkbox" name="foldercheckbox" type="checkbox" value="${row.folder_name}"><a href="<c:url value='/index'><c:param name='folderpath' value='${requestScope.folderpath}/${row.folder_name}'/></c:url>" ><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" />${row.folder_name}</strong><strong class="label4"><%=((String)((Map<String,String>)pageContext.getAttribute("row")).get("folder_share")).replaceAll("Public",string44).replaceAll("Friend",string45).replaceAll("No",string46)%></strong></a>
-		  </li>
-		  <li class="detaillistrename" id="folderlistrename_${row.folder_name}" style="display:none;"><input class="checkbox" name="foldercheckboxrename" type="checkbox" value="${row.folder_name}"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" /><input id="folderinputrename_${row.folder_name}" class="folderinputrename" type="text" value="${row.folder_name}"><input type="button" value="<%= string33 %>" onClick="renamebutton_click()"><input type="button" value="<%= string30 %>" onClick="renamecancel_click()"></strong><strong class="label4"><%=((String)((Map)pageContext.getAttribute("row")).get("folder_share")).replaceAll("Public",string44).replaceAll("Friend",string45).replaceAll("No",string46)%></strong></li>
-		  </c:forEach>
-		  <c:forEach var="row" items="${filers.rows}" >
-                      <li class="detaillist" id="filelist_${row.file_name}"><input class="checkbox" name="filecheckbox" type="checkbox" value="${row.file_name}"><% if(((String)((Map)pageContext.getAttribute("row")).get("file_name")).toLowerCase().indexOf(".jpg")!=-1) { %> <a href="<c:url value='/viewpicture.do'><c:param name='folderpath' value='<%= folderPath %>'/><c:param name='pic' value='${row.file_name}' /></c:url> "><% } %><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_blue" />${row.file_name}</strong><strong class="label2"><c:choose> <c:when test="${row.file_size/(1024*1024*1000)>1}"><fmt:formatNumber
-     value="${row.file_size/(1024*1024*1024)}" 
-     maxFractionDigits="1" minFractionDigits="1"/>&nbsp;GB</c:when><c:when test="${row.file_size/(1024*1000)>1}"><fmt:formatNumber value="${row.file_size/(1024*1024)}" maxFractionDigits="1" minFractionDigits="1"/>&nbsp;MB</c:when><c:when test="${row.file_size/(1000)>1}"><fmt:formatNumber value="${row.file_size/(1024)}" maxFractionDigits="1" minFractionDigits="1"/>&nbsp;KB</c:when><c:otherwise>${row.file_size}&nbsp;bytes</c:otherwise></c:choose></strong><strong class="label3"><fmt:formatDate value="${row.modify_date}" pattern="yyyy/MM/dd HH:mm a"/></strong><strong class="label4"><%=((String)((Map)pageContext.getAttribute("row")).get("file_share")).replaceAll("Public",string44).replaceAll("Friend",string45).replaceAll("No",string46)%></strong><% if(((String)((Map)pageContext.getAttribute("row")).get("file_name")).toLowerCase().indexOf(".jpg")!=-1) { %></a><% } %></li>
-	      
-		  <li class="detaillistrename" id="filelistrename_${row.file_name}" style="display:none;"><input class="checkbox" name="filecheckboxrename" type="checkbox" value="${row.file_name}"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_blue" /><input id="fileinputrename_${row.file_name}" class="fileinputrename" type="text" value="${row.file_name}"><input type="button" value="<%= string33 %>" onClick="renamebutton_click()"><input type="button" value="<%= string30 %>" onClick="renamecancel_click()"></strong><strong class="label2"><c:choose> <c:when test="${row.file_size/(1024*1024*1000)>1}"><fmt:formatNumber
-     value="${row.file_size/(1024*1024*1024)}" 
-     maxFractionDigits="1" minFractionDigits="1"/>&nbsp;GB</c:when><c:when test="${row.file_size/(1024*1000)>1}"><fmt:formatNumber value="${row.file_size/(1024*1024)}" maxFractionDigits="1" minFractionDigits="1"/>&nbsp;MB</c:when><c:when test="${row.file_size/(1000)>1}"><fmt:formatNumber value="${row.file_size/(1024)}" maxFractionDigits="1" minFractionDigits="1"/>&nbsp;KB</c:when><c:otherwise>${row.file_size}&nbsp;bytes</c:otherwise></c:choose></strong><strong class="label3"><fmt:formatDate value="${row.modify_date}" pattern="yyyy/MM/dd HH:mm a"/></strong><strong class="label4"><%=((String)((Map)pageContext.getAttribute("row")).get("file_share")).replaceAll("Public",string44).replaceAll("Friend",string45).replaceAll("No",string46)%></strong></li>
-		  </c:forEach>
-		  </ul>
-                  </div>
-		  </div>
-           <div class="leftbar">
-		   <ul class="fileactionlist">
-		   <li><a id="newfolderaction" href="#newfolderli"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_add" /><%= string3 %></strong></a></li>
-                   <li><a id="uploadfiles" onClick="upload_click()" href="#"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_get_blue" /><%= string2 %></strong></a></li>
-		  <li><a id="downloadfiles" onClick="download_click()" href="#"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_put_blue" /><%= string4 %></strong></a></li>
-                  <li><a id="viewthumbnailaction" onClick="viewthumbnail_click()" href="#" ><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_camera_blue" /><%= string7 %></strong></a></li>
-                  <li><a id="renameaction"  onclick="rename_click()" ><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_edit_blue" /><%= string5 %></strong></a></li>
-		 <li><a id="copyaction"  onclick="copy_click()" ><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_page_blue" /><%= string22 %></strong></a></li>
-                  <li><a id="moveaction"  onclick="move_click()" ><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_go_blue" /><%= string21 %></strong></a></li>
-                  <li><a id="removeaction" onClick="removeaction_click()" href="#"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_cross" /><%= string6 %></strong></a></li>
-		   </ul> 	
-		  </div>
-          </div>
+		</div>
+	</div>
+
+	<div class="leftbar">
+		<ul class="fileactionlist">
+			<li><a href="" ng-click="home.startNewFolder()"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_add" /> {{home.text.newFolder}}</strong></a></li>
+			<li><a href="" ng-click="home.upload()"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_get_blue" /> {{home.text.upload}}</strong></a></li>
+			<li><a href="" ng-click="home.download()"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_put_blue" /> {{home.text.download}}</strong></a></li>
+			<li><a href="" ng-click="home.viewPictures()"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_camera_blue" /> {{home.text.viewPictures}}</strong></a></li>
+			<li><a href="" ng-click="home.startRename()"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_edit_blue" /> {{home.text.rename}}</strong></a></li>
+			<li><a href="" ng-click="home.startMoveOrCopy(true)"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_page_blue" /> {{home.text.copyTo}}</strong></a></li>
+			<li><a href="" ng-click="home.startMoveOrCopy(false)"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_go_blue" /> {{home.text.moveTo}}</strong></a></li>
+			<li><a href="" ng-click="home.remove()"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_cross" /> {{home.text.remove}}</strong></a></li>
+		</ul>
+	</div>
+</div>
+
+<script type="text/ng-template" id="pickerfolder.html">
+	<span class="folder">
+		<a href="" class="toggle" ng-if="folder.children.length" ng-click="home.pickerToggle(folder)">{{home.picker.open[folder.path] ? '-' : '+'}}</a>
+		<a href="" class="name" ng-class="{selected: folder.path === home.picker.selected}"
+			ng-click="home.pickerSelect(folder)">{{folder.path === 'home' ? home.text.root : folder.name}}</a>
+	</span>
+	<ul ng-if="folder.children.length && home.picker.open[folder.path]">
+		<li ng-repeat="folder in folder.children" ng-include="'pickerfolder.html'"></li>
+	</ul>
+</script>
+
+<div class="dialog-overlay" ng-if="home.picker">
+	<div class="dialog picker" role="dialog">
+		<p><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons" ng-class="home.picker.copy ? 's_folder_page_blue' : 's_folder_go_blue'" />
+			{{home.picker.copy ? home.text.copyTo : home.text.moveTo}}:</p>
+		<p>{{home.text.selectDestination}}</p>
+		<div class="pickertree">
+			<ul class="foldertree" ng-if="home.picker.root">
+				<li ng-repeat="folder in [home.picker.root]" ng-include="'pickerfolder.html'"></li>
+			</ul>
+		</div>
+		<div class="dialog-buttons">
+			<button type="button" ng-click="home.confirmPicker()">{{home.picker.copy ? home.text.copy : home.text.move}}</button><button type="button" ng-click="home.cancelPicker()">{{home.text.cancel}}</button>
+		</div>
+	</div>
+</div>
+
+<div class="dialog-overlay" ng-if="home.shareLink">
+	<div class="dialog" role="dialog">
+		<p>{{home.text.shareLinkIs}}:</p>
+		<textarea class="sharelink" readonly ng-model="home.shareLink" onfocus="this.select()"></textarea>
+		<div class="dialog-buttons"><button type="button" ng-click="home.closeShareLink()">OK</button></div>
+	</div>
+</div>
 </body>
-	</html>
+</html>

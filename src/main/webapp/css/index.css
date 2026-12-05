@@ -445,90 +445,71 @@ color: #CC6600;
 
 }
 /* begin style sheet for prompt function */
-.jqifade{
-	position: absolute;
-	background-color: #aaaaaa;
-}
-div.jqi{
-	width: 500px;
-	font-family: Verdana, Geneva, Arial, Helvetica, sans-serif;
-	position: absolute;
-	background-color: #ffffff;
-	font-size: 11px;
-	text-align: left;
-	border: solid 1px #eeeeee;
-	border-radius: 10px;
-	-moz-border-radius: 10px;
-	-webkit-border-radius: 10px;
-	padding-top: 25px;
-}
-div.jqi .jqicontainer{
-	font-weight: bold;
 
+/* AngularJS home page */
+#page {
+	display: flow-root; /* contain the floated file list (the old page set its height in JavaScript) */
 }
-div.jqi .jqiclose{
-	position: absolute;
-	top: 4px; right: 5px;
-	width: 20px;
-	cursor: default;
-	color: red;
-	font-weight: bold;
-	font-size:15px;
+#middlebar ul li.message {
+	color: #666666;
+	padding: 6px 0;
 }
-div.jqi .jqimessage{
-	padding-left: 10px;
-	padding-right:10px;
-	padding-bottom:5px;
-	line-height: 20px;
-	color: #444444;
+#middlebar li span strong.label1 {
+	display: inline-block;
 }
-div.jqi .jqibuttons{
-	text-align: right;
-	padding: 5px 0 5px 0;
-	border: solid 1px #eeeeee;
-	background-color: #f4f4f4;
+.dialog.picker {
+	width: 420px;
 }
-div.jqi button{
-	padding: 3px 10px;
-	margin: 0 10px;
-	background-color: #2F6073;
-	border: solid 1px #f4f4f4;
-	color: #ffffff;
-	font-weight: bold;
-	font-size: 12px;
-}
-div.jqi button:hover{
-	background-color: #728A8C;
-}
-div.jqi button.jqidefaultbutton{
-	background-color: #BF5E26;
-}
-.jqiwarning .jqi .jqibuttons{
-	background-color: #BF5E26;
-}
-/* end style sheet for prompt function */
-/* begin treeview div style */
- #treeviewfolderlist{
-	height: 300px;
-	width: 480px;
+.pickertree {
+	max-height: 300px;
 	overflow: auto;
-	border: 1px solid #999999;
-  }
-  #treeviewheader {
-  	margin-top: 10px;
-	margin-bottom: 5px;
-  }
-  #treeviewheader table td{
-	font-family: "Times New Roman", Times, serif;
-	font-size: 14px;
+	margin: 5px 10px;
+	border: 1px solid #dddddd;
+}
+ul.foldertree, ul.foldertree ul {
+	list-style: none;
+	margin: 0;
+	padding-left: 18px;
+}
+ul.foldertree {
+	padding: 5px;
+}
+ul.foldertree li {
+	margin: 2px 0;
+}
+ul.foldertree span.folder {
+	display: inline-block;
+	padding-left: 34px;
+	position: relative;
+	background: url(/oldwebapp/images/treeview/folder.gif) no-repeat 16px 1px;
+}
+ul.foldertree a.toggle {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 12px;
+	text-align: center;
+	color: #666666;
+	text-decoration: none;
 	font-weight: bold;
+}
+ul.foldertree a.name {
 	color: #333333;
-	text-align: left;
-	padding: 0px;
-
-  }
-  #sharelinktextarea{
-	width: 450px;
-	height:100px;
-	overflow: auto;
+	text-decoration: none;
+	font-weight: normal;
+}
+ul.foldertree a.name:hover {
+	color: #CC6600;
+	text-decoration: underline;
+}
+ul.foldertree a.name.selected {
+	border: 1px solid #999999;
+	background-color: #dddddd;
+	font-weight: bold;
+}
+.dialog textarea.sharelink {
+	width: 370px;
+	height: 50px;
+	margin: 5px 10px;
+	font-size: 12px;
 }

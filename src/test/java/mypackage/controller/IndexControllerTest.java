@@ -3,14 +3,16 @@ package mypackage.controller;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
-import org.springframework.ui.ExtendedModelMap;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 public class IndexControllerTest {
 
-	private final IndexController controller = new IndexController();
-
 	@Test
-	public void getIndexPageReturnsTheindexView() {
-		assertEquals("index", controller.getIndexPage(new ExtendedModelMap()));
+	public void pageIsTheIndexViewAndRemembersLanguage() {
+		MockHttpServletRequest request = new MockHttpServletRequest();
+		request.addParameter("lang", "ch");
+
+		assertEquals("index", new IndexController().getIndexPage(request));
+		assertEquals("ch", request.getSession().getAttribute("lang"));
 	}
 }
