@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/oldwebapp/css/blogpost.css" type="text/css"/>
 <script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
 <script type="text/javascript" src="/oldwebapp/js/common.js"></script>
+<script type="text/javascript" src="/oldwebapp/js/bloghistory.js"></script>
 <script type="text/javascript" src="/oldwebapp/js/blogpost.js"></script>
 </head>
 <body ng-controller="BlogPostController as page" ng-cloak>
@@ -21,6 +22,8 @@
 			<li class="menu1" ng-if="!page.readOnly"><a href="" ng-click="page.newPost()"><strong>New Topic</strong></a></li>
 			<li class="menu1" ng-if="!page.readOnly" ng-class="{disabled: page.mode !== 'view'}"><a href="" ng-click="page.edit()"><strong>Edit / Rename</strong></a></li>
 			<li class="menu1" ng-if="!page.readOnly" ng-class="{disabled: page.mode !== 'view'}"><a href="" ng-click="page.remove()"><strong>Remove / Delete</strong></a></li>
+			<li class="menu1 undo" ng-if="!page.readOnly" ng-class="{disabled: !page.history.canUndo()}"><a href="" ng-click="page.undo()" title="{{page.history.undoLabel()}} (Ctrl+Z)"><strong>Undo</strong></a></li>
+			<li class="menu1 redo" ng-if="!page.readOnly" ng-class="{disabled: !page.history.canRedo()}"><a href="" ng-click="page.redo()" title="{{page.history.redoLabel()}} (Ctrl+Y)"><strong>Redo</strong></a></li>
 			<li class="menu1"><a ng-href="{{page.listUrl('search')}}"><strong>Search Topics</strong></a></li>
 			<li class="menu1"><a ng-href="{{page.listUrl('date')}}"><strong>Search By Date</strong></a></li>
 			<li class="menu1" ng-if="page.readOnly"><a href="/oldwebapp/shared.do"><strong>Shared With Me</strong></a></li>
@@ -28,6 +31,7 @@
 	</div>
 
 	<div id="post">
+		<p class="historynote" ng-if="page.notice">{{page.notice}}</p>
 		<p class="error" ng-if="page.error">{{page.error}}</p>
 
 		<table id="posttable" cellpadding="0" cellspacing="0" ng-if="page.mode === 'view' && page.post">
@@ -38,7 +42,7 @@
 			<tr><td colspan="2" class="posttext"><div class="posttextareareadonly" ng-class="{updated: page.updated}">{{page.post.text}}</div></td></tr>
 		</table>
 
-		<form name="postForm" ng-submit="page.submit()" ng-if="page.mode === 'new' || (page.mode === 'edit' && page.post)">
+		<form name="postForm" class="historykeys" ng-submit="page.submit()" ng-if="page.mode === 'new' || (page.mode === 'edit' && page.post)">
 			<table id="posttable" cellpadding="0" cellspacing="0">
 				<tr ng-if="page.post"><td class="postlabel1">Author:&nbsp;&nbsp;</td><td class="postlabel2">{{page.post.author}}</td></tr>
 				<tr><td class="postlabel1">Title:&nbsp;&nbsp;</td><td class="postlabel2"><input type="text" class="inputtitle" ng-model="page.form.topic" ng-change="page.changed()" maxlength="255" required></td></tr>

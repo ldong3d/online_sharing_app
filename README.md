@@ -15,7 +15,10 @@ AngularJS front end. Signed-in users get:
   with other users, who can read it (but not change it) from "Shared With Me".
   The editor saves by itself as you type, and open blog pages update live: readers
   see a post change as it is written, and new, renamed and deleted posts appear in
-  the list without reloading.
+  the list without reloading. Undo and Redo (or Ctrl+Z / Ctrl+Y) step back and
+  forth through every change made since you opened the blog: each save while
+  writing, new posts, renames and deletes. Undo and Redo update other open blog
+  pages live too, like any other change.
 - **Login page with current weather**, from the [Open-Meteo](https://open-meteo.com/) API.
 - **Registration** for new accounts.
 - **English / Chinese** text on the file pages.

@@ -6,7 +6,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.text.SimpleDateFormat;
+import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -180,9 +182,10 @@ public class BlogController {
 				return respond(HttpStatus.CONFLICT, error("You already have a post with this title"));
 			}
 			try (PreparedStatement ps = con.prepareStatement(INSERT_POST)) {
+				Timestamp posted = postedOn(form.getPostDate(), now);
 				ps.setString(1, user);
 				ps.setString(2, BlogText.encode(topic));
-				ps.setTimestamp(3, now);
+				ps.setTimestamp(3, posted);
 				ps.setTimestamp(4, now);
 				ps.setString(5, BlogText.encode(form.getText()));
 				ps.executeUpdate();
@@ -252,6 +255,19 @@ public class BlogController {
 			return respond(HttpStatus.OK, body);
 		} catch (SQLException e) {
 			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not delete the post"));
+		}
+	}
+
+	/** The date a restored post was first posted (not in the future), or now. */
+	static Timestamp postedOn(String postDate, Timestamp now) {
+		if (postDate == null || postDate.isEmpty()) {
+			return now;
+		}
+		try {
+			Timestamp posted = Timestamp.valueOf(LocalDateTime.parse(postDate));
+			return posted.after(now) ? now : posted;
+		} catch (DateTimeException e) {
+			return now;
 		}
 	}
 

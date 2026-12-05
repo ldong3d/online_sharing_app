@@ -539,4 +539,24 @@ public class BlogControllerTest {
 			events.stop();
 		}
 	}
+
+	// ----- undo a delete: the post comes back with its first post date -----
+
+	@Test
+	public void aRestoredPostKeepsItsFirstPostDate() throws Exception {
+		mvc.perform(json(post("/blog/post"), "{\"topic\":\"Old\",\"text\":\"x\",\"postDate\":\"2024-01-02T03:04:05\"}"));
+
+		verify(insert).setTimestamp(3, Timestamp.valueOf("2024-01-02 03:04:05"));
+	}
+
+	@Test
+	public void postDatesInTheFutureOrUnreadableMeanNow() {
+		Timestamp now = Timestamp.valueOf("2026-12-05 10:00:00");
+
+		assertEquals(now, BlogController.postedOn(null, now));
+		assertEquals(now, BlogController.postedOn("", now));
+		assertEquals(now, BlogController.postedOn("yesterday", now));
+		assertEquals(now, BlogController.postedOn("2030-01-01T00:00:00", now));
+		assertEquals(Timestamp.valueOf("2026-12-04 09:00:00"), BlogController.postedOn("2026-12-04T09:00:00", now));
+	}
 }

@@ -338,3 +338,7 @@ color: #CC6600;
 	font-size: 14px;
 	font-weight: bold;
 }
+.menu1list .menu1.disabled a {
+	opacity: 0.5;
+	cursor: default;
+}

@@ -10,6 +10,9 @@
  * at least every few seconds while you keep typing). Every save is pushed by the server
  * (/blog/events) to the pages open on the blog, so a reader looking at the post sees it
  * change as it is written.
+ *
+ * Undo / Redo (menu, or Ctrl+Z / Ctrl+Y) step back and forth through every change made
+ * since you opened the blog, one save at a time (js/bloghistory.js).
  */
 (function (angular) {
 	'use strict';
@@ -21,11 +24,11 @@
 	/** After a failed save (no connection, server error), try again this much later. */
 	var RETRY_MS = 5000;
 
-	angular.module('blogPostApp', ['oldwebapp.common'])
+	angular.module('blogPostApp', ['oldwebapp.common', 'oldwebapp.blogHistory'])
 
 		.controller('BlogPostController', ['$http', '$location', '$scope', '$window', '$timeout', '$q', 'dialog',
-			'liveEvents', 'clientId',
-			function ($http, $location, $scope, $window, $timeout, $q, dialog, liveEvents, clientId) {
+			'liveEvents', 'clientId', 'blogHistory',
+			function ($http, $location, $scope, $window, $timeout, $q, dialog, liveEvents, clientId, blogHistory) {
 				var page = this;
 
 				page.mode = null; // 'view', 'edit' or 'new'
@@ -62,7 +65,12 @@
 				};
 
 				function goToList() {
+					blogHistory.markInside();
 					$window.location.href = page.listUrl();
+				}
+
+				function version(post) {
+					return { topic: post.topic, text: post.text };
 				}
 
 				function editing() {
@@ -155,12 +163,18 @@
 					dirty = false;
 					page.status = 'saving';
 					var body = { topic: topic, text: page.form.text || '' };
+					var before = page.post ? version(page.post) : null;
 					var request = page.post
 						? $http.put('/oldwebapp/blog/post', body, { params: { topic: page.post.topic } })
 						: $http.post('/oldwebapp/blog/post', body);
 					inFlight = request.then(function (response) {
 						page.post = response.data.post || angular.extend({}, page.post, { topic: topic, text: body.text });
 						page.error = null;
+						if (!before) {
+							blogHistory.record({ type: 'create', post: { topic: page.post.topic, text: page.post.text, postDate: page.post.postDate } });
+						} else if (before.topic !== body.topic || before.text !== body.text) {
+							blogHistory.record({ type: 'edit', before: before, after: body });
+						}
 						if (editing() && $location.search().topic !== page.post.topic) {
 							// a new post now exists, or the title changed: keep the address in step
 							$location.search({ topic: page.post.topic, edit: 'true' }).replace();
@@ -247,10 +261,15 @@
 							if (!page.post) {
 								return goToList();
 							}
+							var current = { topic: page.post.topic, text: page.post.text, postDate: page.post.postDate };
 							if (startedNew) {
-								return $http.delete('/oldwebapp/blog/post', { params: { topic: page.post.topic } }).then(goToList);
+								return $http.delete('/oldwebapp/blog/post', { params: { topic: page.post.topic } }).then(function () {
+									blogHistory.record({ type: 'delete', posts: [current] });
+									goToList();
+								});
 							}
 							return $http.put('/oldwebapp/blog/post', original, { params: { topic: page.post.topic } }).then(function (response) {
+								blogHistory.record({ type: 'edit', before: version(current), after: angular.copy(original) });
 								page.post = response.data.post || angular.extend({}, page.post, original);
 								page.status = null;
 								$location.search({ topic: page.post.topic });
@@ -270,8 +289,12 @@
 						if (!yes) {
 							return;
 						}
+						var removed = { topic: page.post.topic, text: page.post.text, postDate: page.post.postDate };
 						$http.delete('/oldwebapp/blog/post', { params: { topic: page.post.topic } })
-							.then(goToList, function (response) {
+							.then(function () {
+								blogHistory.record({ type: 'delete', posts: [removed] });
+								goToList();
+							}, function (response) {
 								dialog.alert((response.data && response.data.error) || 'Could not delete the post');
 							});
 					});
@@ -286,6 +309,78 @@
 					}
 				});
 
+				// ---- undo / redo ----
+
+				page.history = blogHistory;
+				page.notice = null; // what the last undo / redo did
+				var noticeTimer = null;
+
+				function notify(text) {
+					page.notice = text;
+					$timeout.cancel(noticeTimer);
+					noticeTimer = $timeout(function () {
+						page.notice = null;
+					}, 4000);
+				}
+
+				/** Shows what an undo / redo did to the post on this page. */
+				function follow(result) {
+					var shown = page.post && page.post.topic;
+					if (!shown) {
+						return;
+					}
+					if (result.removed.indexOf(shown) >= 0) {
+						goToList(); // this post is gone now
+						return;
+					}
+					angular.forEach(result.changed, function (change) {
+						if ((change.oldTopic || change.topic) !== shown || !change.post) {
+							return;
+						}
+						page.post = change.post;
+						page.error = null;
+						if (editing()) {
+							page.form = { topic: change.post.topic, text: change.post.text };
+							page.status = 'saved';
+						} else {
+							flash();
+						}
+						if (change.post.topic !== shown) {
+							var query = editing() ? { topic: change.post.topic, edit: 'true' } : { topic: change.post.topic };
+							$location.search(query).replace();
+						}
+					});
+				}
+
+				function historyStep(which) {
+					if (page.readOnly) {
+						return;
+					}
+					// what you just typed is saved first, so it can be undone (and redone) too
+					$q.when(editing() ? save() : true).then(function (saved) {
+						if (!saved) {
+							return $q.reject(page.error || 'Your changes are not saved yet');
+						}
+						return blogHistory[which]();
+					}).then(function (result) {
+						follow(result);
+						notify((which === 'undo' ? 'Undone: ' : 'Redone: ') + result.description);
+					}, function (problem) {
+						if (problem !== 'busy' && problem !== 'nothing') {
+							notify('Could not ' + which + ': ' + problem);
+						}
+					});
+				}
+				page.undo = function () {
+					historyStep('undo');
+				};
+				page.redo = function () {
+					historyStep('redo');
+				};
+				if (!page.readOnly) {
+					blogHistory.bindKeys($scope, { undo: page.undo, redo: page.redo });
+				}
+
 				// ---- live updates while viewing ----
 
 				function flash() {
@@ -296,10 +391,23 @@
 				}
 
 				function onLiveChange(event) {
-					if (event.client === clientId || page.mode !== 'view' || !page.post) {
-						return; // our own save, or we are editing
+					if (event.client === clientId || page.mode === 'new') {
+						return; // our own change (this page already shows it), or a post not saved yet
+					}
+					if (!page.post) {
+						// the post we were showing comes back, e.g. its delete was undone
+						if (page.mode === 'view' && event.type === 'created' && event.post && event.topic === $location.search().topic) {
+							page.post = event.post;
+							page.error = null;
+							flash();
+						}
+						return;
 					}
 					var shown = page.post.topic;
+					if (editing()) {
+						followWhileEditing(event, shown);
+						return;
+					}
 					if (event.type === 'updated' && (event.oldTopic || event.topic) === shown && event.post) {
 						page.post = event.post;
 						flash();
@@ -313,6 +421,27 @@
 					} else if (event.type === 'deleted' && event.topic === shown) {
 						page.post = null;
 						page.error = 'This post has been deleted';
+					}
+				}
+
+				/**
+				 * Another of your tabs changed the post open in this editor (typing there, or an
+				 * undo / redo): take the change while nothing typed here is waiting to be saved.
+				 */
+				function followWhileEditing(event, shown) {
+					if ((event.oldTopic || event.topic) !== shown || dirty || inFlight) {
+						return;
+					}
+					if ((event.type === 'updated' || event.type === 'created') && event.post) { // created: a delete was undone
+						page.post = event.post;
+						page.form = { topic: event.post.topic, text: event.post.text };
+						page.status = 'saved';
+						page.error = null;
+						if (event.post.topic !== shown) {
+							$location.search({ topic: event.post.topic, edit: 'true' }).replace();
+						}
+					} else if (event.type === 'deleted') {
+						page.error = 'This post has been deleted somewhere else';
 					}
 				}
 

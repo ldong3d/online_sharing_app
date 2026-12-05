@@ -6,6 +6,8 @@
  * With ?owner=name it shows another user's blog that they shared with you, read-only.
  * The list follows live updates (/blog/events): posts appear, change title and go
  * away as the owner saves them, without reloading the page.
+ * Undo / Redo (menu, or Ctrl+Z / Ctrl+Y) step through every change made since you
+ * opened the blog, here and on the post pages (js/bloghistory.js).
  */
 (function (angular) {
 	'use strict';
@@ -59,10 +61,10 @@
 		return weeks;
 	}
 
-	angular.module('blogApp', ['oldwebapp.common'])
+	angular.module('blogApp', ['oldwebapp.common', 'oldwebapp.blogHistory'])
 
-		.controller('BlogController', ['$http', '$location', '$scope', '$q', 'dialog', 'liveEvents', 'clientId',
-			function ($http, $location, $scope, $q, dialog, liveEvents, clientId) {
+		.controller('BlogController', ['$http', '$location', '$scope', '$q', '$timeout', 'dialog', 'liveEvents', 'clientId', 'blogHistory',
+			function ($http, $location, $scope, $q, $timeout, dialog, liveEvents, clientId, blogHistory) {
 				var blog = this;
 
 				blog.posts = [];
@@ -300,7 +302,10 @@
 								return;
 							}
 							$http.put('/oldwebapp/blog/post', { topic: newTopic }, { params: { topic: post.topic } })
-								.then(reload, function (response) {
+								.then(function () {
+									blogHistory.record({ type: 'edit', before: { topic: post.topic, text: null }, after: { topic: newTopic, text: null } });
+									reload();
+								}, function (response) {
 									dialog.alert((response.data && response.data.error) || 'Could not rename the post');
 								});
 						});
@@ -320,15 +325,28 @@
 						if (!yes) {
 							return;
 						}
+						var removed = [];
 						$q.all(names.map(function (topic) {
-							return $http.delete('/oldwebapp/blog/post', { params: { topic: topic } })
-								.then(function () {
+							// keep the text first, so Undo can put the post back
+							return $http.get('/oldwebapp/blog/post', { params: { topic: topic } }).then(function (response) {
+								return response.data;
+							}, function () {
+								return null;
+							}).then(function (post) {
+								return $http.delete('/oldwebapp/blog/post', { params: { topic: topic } }).then(function () {
+									if (post) {
+										removed.push({ topic: post.topic, text: post.text, postDate: post.postDate });
+									}
 									return null;
 								}, function () {
 									return topic;
 								});
+							});
 						})).then(function (failed) {
 							failed = failed.filter(Boolean);
+							if (removed.length) {
+								blogHistory.record({ type: 'delete', posts: removed });
+							}
 							blog.allChecked = false;
 							reload();
 							if (failed.length) {
@@ -342,6 +360,42 @@
 					return '/oldwebapp/blogpost.do?topic=' + encodeURIComponent(post.topic) +
 						(blog.owner ? '&owner=' + encodeURIComponent(blog.owner) : '');
 				};
+
+				// ---- undo / redo ----
+				blog.history = blogHistory;
+				blog.notice = null;
+				var noticeTimer = null;
+
+				function historyStep(which) {
+					if (blog.readOnly) {
+						return;
+					}
+					blog.renaming = null;
+					blogHistory[which]().then(function (result) {
+						return (which === 'undo' ? 'Undone: ' : 'Redone: ') + result.description;
+					}, function (problem) {
+						return problem === 'busy' || problem === 'nothing' ? null : 'Could not ' + which + ': ' + problem;
+					}).then(function (text) {
+						if (!text) {
+							return;
+						}
+						blog.notice = text;
+						$timeout.cancel(noticeTimer);
+						noticeTimer = $timeout(function () {
+							blog.notice = null;
+						}, 4000);
+						refresh();
+					});
+				}
+				blog.undo = function () {
+					historyStep('undo');
+				};
+				blog.redo = function () {
+					historyStep('redo');
+				};
+				if (!blog.readOnly) {
+					blogHistory.bindKeys($scope, { undo: blog.undo, redo: blog.redo });
+				}
 
 				// ---- share my blog with other users ----
 				blog.shareDialog = null; // {grants, user, error, loading}
