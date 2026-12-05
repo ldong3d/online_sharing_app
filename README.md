@@ -129,6 +129,10 @@ mvn test
 Surefire runs the tests with `-Djava.awt.headless=true` so the image tests work
 without a display.
 
+GitHub Actions (`.github/workflows/ci.yml`) runs `mvn verify` on Java 17 and 21
+for every push and pull request to `main`, and keeps the built JAR as a
+downloadable artifact for 7 days.
+
 ## Future development
 
 Planned features:

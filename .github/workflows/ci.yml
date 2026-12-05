@@ -1,0 +1,58 @@
+# Builds the app and runs all tests (unit and integration) on every push and pull request.
+# The integration tests use the in-memory H2 databases of the "dev" profile, so no MySQL is needed.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# a newer push to the same branch or pull request cancels the older run
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test (Java ${{ matrix.java }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ['17', '21']
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Java ${{ matrix.java }}
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+
+      - name: Build and test
+        run: mvn -B -ntp verify
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-java-${{ matrix.java }}
+          path: target/surefire-reports/
+          retention-days: 7
+
+      - name: Upload the app jar
+        if: matrix.java == '17'
+        uses: actions/upload-artifact@v7
+        with:
+          name: oldwebapp-jar
+          path: target/oldwebapp.jar
+          retention-days: 7
