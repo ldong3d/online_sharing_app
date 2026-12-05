@@ -24,8 +24,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -91,18 +89,6 @@ public class PublicControllerTest {
 	}
 
 	// ------------------------------------------------------------------ open to everyone
-
-	@Test
-	public void webXmlLeavesPublicOpenAndEverythingElseProtected() throws Exception {
-		String webXml = new String(Files.readAllBytes(Paths.get("src/main/webapp/WEB-INF/web.xml")), StandardCharsets.UTF_8);
-		int open = webXml.indexOf("<web-resource-name>allowed Area</web-resource-name>");
-		int openEnd = webXml.indexOf("</security-constraint>", open);
-		String openArea = webXml.substring(open, openEnd);
-		assertTrue(openArea.contains("<url-pattern>/public/*</url-pattern>"));
-		assertFalse("the open area has no login requirement", openArea.contains("auth-constraint"));
-		String protectedArea = webXml.substring(webXml.indexOf("<web-resource-name>Protected Area</web-resource-name>"), open);
-		assertTrue(protectedArea.contains("<url-pattern>/*</url-pattern>") && protectedArea.contains("<role-name>tomcat</role-name>"));
-	}
 
 	@Test
 	public void everyQueryOnlyReturnsPublicItems() {
@@ -234,10 +220,10 @@ public class PublicControllerTest {
 
 	@Test
 	public void resizeKeepsTheShape() throws Exception {
-		BufferedImage small = decode(PublicController.resize(jpeg(224, 448), 150));
+		BufferedImage small = decode(Pictures.resize(jpeg(224, 448), 150));
 		assertEquals(150, small.getWidth());
 		assertEquals(300, small.getHeight());
-		assertEquals(null, PublicController.resize("not a picture".getBytes(StandardCharsets.UTF_8), 150));
+		assertEquals(null, Pictures.resize("not a picture".getBytes(StandardCharsets.UTF_8), 150));
 	}
 
 	// ------------------------------------------------------------------ download

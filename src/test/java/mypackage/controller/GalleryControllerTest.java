@@ -14,7 +14,6 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import org.springframework.mock.web.MockServletContext;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -35,7 +34,7 @@ public class GalleryControllerTest {
 	public void setUp() throws IOException {
 		photo = temp.newFolder("photo");
 		controller = new GalleryController();
-		ReflectionTestUtils.setField(controller, "photoRoot", photo);
+		ReflectionTestUtils.setField(controller, "photoLocation", photo.toURI().toString());
 		mvc = MockMvcBuilders.standaloneSetup(controller).build();
 	}
 
@@ -69,10 +68,10 @@ public class GalleryControllerTest {
 
 	@Test
 	public void albumsListTheOldAlbumsFirstThenOthersByName() throws Exception {
-		for (String album : new String[] { "zeta", "alice", "Beta", "old", "family" }) {
-			new File(photo, album).mkdirs();
+		for (String album : new String[] { "zeta", "alice", "Beta", "old", "family", "bad name" }) {
+			touch(album + "/1.jpg");
 		}
-		new File(photo, "bad name").mkdirs();
+		new File(photo, "empty").mkdirs(); // no files, so not an album
 		touch("index.html");
 		touch("alice/icon.jpg");
 
@@ -119,9 +118,9 @@ public class GalleryControllerTest {
 	}
 
 	@Test
-	public void defaultsToTheWebAppPhotoFolder() throws Exception {
+	public void defaultsToThePhotosOnTheClasspath() throws Exception {
 		GalleryController real = new GalleryController();
-		ReflectionTestUtils.setField(real, "servletContext", new MockServletContext("file:src/main/webapp"));
+		// default location: static/photo on the classpath (inside the jar when the app runs)
 		MockMvc realMvc = MockMvcBuilders.standaloneSetup(real).build();
 
 		MvcResult albums = realMvc.perform(get("/gallery/albums")).andReturn();

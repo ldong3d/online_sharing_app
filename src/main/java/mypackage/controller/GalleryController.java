@@ -1,18 +1,20 @@
 package mypackage.controller;
 
-import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import javax.servlet.ServletContext;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.core.io.support.ResourcePatternResolver;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -24,8 +26,8 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 /**
  * The static photo gallery (AngularJS, see js/gallery.js). Albums are the folders
- * under the web app's photo/ folder; each holds 1.jpg, 2.jpg, ... with thumbnails in
- * icon/icon1.jpg, ... and a cover picture icon.jpg.
+ * under static/photo/ (packed into the app's jar); each holds 1.jpg, 2.jpg, ... with
+ * thumbnails in icon/icon1.jpg, ... and a cover picture icon.jpg.
  */
 @Controller
 public class GalleryController {
@@ -43,11 +45,10 @@ public class GalleryController {
 		TITLES.put("carol", "CAROL'S PIC");
 	}
 
-	@Autowired(required = false)
-	private ServletContext servletContext;
+	private final ResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
 
-	/** Set by tests; otherwise the web app's photo/ folder. */
-	private File photoRoot;
+	/** Where the albums are; tests point it at a temporary folder ("file:/tmp/.../"). */
+	private String photoLocation = "classpath:static/photo/";
 
 	@RequestMapping(value = "/thumbnail.do", method = RequestMethod.GET)
 	public String getAlbumPage() {
@@ -59,19 +60,18 @@ public class GalleryController {
 		return "displaypicture";
 	}
 
-	/** All albums, in the old gallery's order first, each with its title and cover. */
+	/** All albums with at least one file, the old gallery's albums first, each with its title and cover. */
 	@RequestMapping(value = "/gallery/albums", method = RequestMethod.GET, produces = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseBody
-	public Map<String, Object> albums() {
-		List<String> names = new ArrayList<String>();
-		File[] dirs = photoRoot().listFiles();
-		if (dirs != null) {
-			for (File dir : dirs) {
-				if (dir.isDirectory() && ALBUM_NAME.matcher(dir.getName()).matches()) {
-					names.add(dir.getName());
-				}
+	public Map<String, Object> albums() throws IOException {
+		Set<String> found = new LinkedHashSet<String>();
+		for (Resource file : resolver.getResources(photoLocation + "*/*")) {
+			String album = parentFolderName(file);
+			if (file.isReadable() && album != null && ALBUM_NAME.matcher(album).matches()) {
+				found.add(album);
 			}
 		}
+		List<String> names = new ArrayList<String>(found);
 		final List<String> known = new ArrayList<String>(TITLES.keySet());
 		Collections.sort(names, new Comparator<String>() {
 			@Override
@@ -89,7 +89,7 @@ public class GalleryController {
 			Map<String, Object> album = new LinkedHashMap<String, Object>();
 			album.put("album", name);
 			album.put("title", title(name));
-			album.put("cover", new File(new File(photoRoot(), name), "icon.jpg").isFile() ? "icon.jpg" : null);
+			album.put("cover", exists(name + "/icon.jpg") ? "icon.jpg" : null);
 			albums.add(album);
 		}
 		Map<String, Object> body = new LinkedHashMap<String, Object>();
@@ -100,32 +100,33 @@ public class GalleryController {
 	/** The album's numbered pictures in order, each with its thumbnail when there is one. */
 	@RequestMapping(value = "/gallery/album", method = RequestMethod.GET, produces = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseBody
-	public ResponseEntity<Map<String, Object>> album(@RequestParam("album") String name) {
-		File dir = new File(photoRoot(), name);
-		if (!ALBUM_NAME.matcher(name).matches() || !dir.isDirectory()) {
+	public ResponseEntity<Map<String, Object>> album(@RequestParam("album") String name) throws IOException {
+		Resource[] files = ALBUM_NAME.matcher(name).matches() ? resolver.getResources(photoLocation + name + "/*")
+				: new Resource[0];
+		if (files.length == 0) {
 			Map<String, Object> body = new LinkedHashMap<String, Object>();
 			body.put("error", "No such album");
 			return new ResponseEntity<Map<String, Object>>(body, HttpStatus.NOT_FOUND);
 		}
-		List<File> files = new ArrayList<File>();
-		String[] names = dir.list();
-		for (String file : names == null ? new String[0] : names) {
-			if (PICTURE.matcher(file).matches() && new File(dir, file).isFile()) {
-				files.add(new File(dir, file));
+		List<String> pictureNames = new ArrayList<String>();
+		for (Resource file : files) {
+			String fileName = file.getFilename();
+			if (fileName != null && PICTURE.matcher(fileName).matches() && file.isReadable()) {
+				pictureNames.add(fileName);
 			}
 		}
-		Collections.sort(files, new Comparator<File>() {
+		Collections.sort(pictureNames, new Comparator<String>() {
 			@Override
-			public int compare(File a, File b) {
-				return Long.compare(number(a.getName()), number(b.getName()));
+			public int compare(String a, String b) {
+				return Long.compare(number(a), number(b));
 			}
 		});
 		List<Map<String, Object>> pictures = new ArrayList<Map<String, Object>>();
-		for (File file : files) {
-			String icon = "icon/icon" + number(file.getName()) + ".jpg";
+		for (String fileName : pictureNames) {
+			String icon = "icon/icon" + number(fileName) + ".jpg";
 			Map<String, Object> picture = new LinkedHashMap<String, Object>();
-			picture.put("name", file.getName());
-			picture.put("icon", new File(dir, icon).isFile() ? icon : null);
+			picture.put("name", fileName);
+			picture.put("icon", exists(name + "/" + icon) ? icon : null);
 			pictures.add(picture);
 		}
 		Map<String, Object> body = new LinkedHashMap<String, Object>();
@@ -133,6 +134,21 @@ public class GalleryController {
 		body.put("title", title(name));
 		body.put("pictures", pictures);
 		return new ResponseEntity<Map<String, Object>>(body, HttpStatus.OK);
+	}
+
+	private boolean exists(String path) {
+		Resource resource = resolver.getResource(photoLocation + path);
+		return resource.exists() && resource.isReadable();
+	}
+
+	/** ".../photo/alice/icon.jpg" -> "alice" */
+	private static String parentFolderName(Resource file) throws IOException {
+		String url = file.getURL().toString();
+		if (url.endsWith("/")) {
+			return null; // a folder, not a file
+		}
+		String parent = url.substring(0, url.lastIndexOf('/'));
+		return parent.substring(parent.lastIndexOf('/') + 1);
 	}
 
 	private static long number(String fileName) {
@@ -143,13 +159,5 @@ public class GalleryController {
 	private static String title(String name) {
 		String title = TITLES.get(name);
 		return title != null ? title : name.toUpperCase();
-	}
-
-	private File photoRoot() {
-		if (photoRoot != null) {
-			return photoRoot;
-		}
-		String path = servletContext == null ? null : servletContext.getRealPath("/photo");
-		return new File(path == null ? "photo" : path);
 	}
 }

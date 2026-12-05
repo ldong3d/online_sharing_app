@@ -35,14 +35,38 @@ public class PictureControllerTest {
 
 	private PictureController controller;
 	private JdbcMocks db;
+	private final java.util.Map<String, java.sql.PreparedStatement> statements = new java.util.HashMap<String, java.sql.PreparedStatement>();
+
+	/** One mock statement per SQL text (created before the request runs). */
+	private java.sql.PreparedStatement ps(String sql) throws SQLException {
+		java.sql.PreparedStatement ps = statements.get(sql);
+		if (ps == null) {
+			ps = org.mockito.Mockito.mock(java.sql.PreparedStatement.class);
+			statements.put(sql, ps);
+			when(db.connection.prepareStatement(sql)).thenReturn(ps);
+		}
+		return ps;
+	}
+
+	private static String get(String size) {
+		return String.format(PictureController.GET_PICTURE, size);
+	}
+
+	private static String save(String size) {
+		return String.format(PictureController.SAVE_RESIZED, size);
+	}
 	private MockHttpServletRequest request;
 	private MockHttpServletResponse response;
 
 	@Before
-	public void setUp() {
+	public void setUp() throws SQLException {
 		controller = new PictureController();
 		db = new JdbcMocks();
 		ReflectionTestUtils.setField(controller, "ds", db.dataSource);
+		for (String size : new String[] { "small", "big" }) {
+			when(ps(get(size)).executeQuery()).thenReturn(JdbcMocks.emptyResultSet());
+			ps(save(size));
+		}
 		request = new MockHttpServletRequest("GET", "/getpicture.do");
 		request.setRemoteUser("alice");
 		request.addParameter("folderpath", "home/pics");
@@ -103,26 +127,25 @@ public class PictureControllerTest {
 	}
 
 	@Test
-	public void servesCachedResizedPictureAsIs() throws Exception {
+	public void servesTheKeptResizedCopyAsIs() throws Exception {
 		request.addParameter("size", "small");
 		byte[] cached = jpeg(150, 100);
-		when(db.statement.executeQuery(anyString())).thenReturn(resultSet(row("file_small", cached)));
+		when(ps(get("small")).executeQuery()).thenReturn(resultSet(row("file_small", cached, "file", jpeg(600, 400))));
 
 		controller.doGet(request, response);
 
 		assertArrayEquals(cached, response.getContentAsByteArray());
-		assertEquals("image/jpeg", response.getContentType().split(";")[0]);
-		verify(db.statement).executeQuery("select file_small from user_file where user_name=\"alice\""
-				+ " and folder_path=\"home/pics\"and file_name=\"cat.jpg\"");
-		verify(db.connection, never()).prepareStatement(anyString());
+		assertEquals("image/jpeg", response.getContentType());
+		verify(ps(get("small"))).setObject(1, "alice");
+		verify(ps(get("small"))).setObject(2, "home/pics");
+		verify(ps(get("small"))).setObject(3, "cat.jpg");
+		verify(ps(save("small")), never()).executeUpdate();
 	}
 
 	@Test
-	public void resizesOriginalToThumbnailWidthAndCachesIt() throws Exception {
+	public void resizesOriginalToThumbnailWidthAndKeepsIt() throws Exception {
 		request.addParameter("size", "small");
-		when(db.statement.executeQuery(anyString()))
-				.thenReturn(resultSet(row("file_small", null)))
-				.thenReturn(resultSet(row("file", leftRedRightBlue(600, 400))));
+		when(ps(get("small")).executeQuery()).thenReturn(resultSet(row("file_small", null, "file", leftRedRightBlue(600, 400))));
 
 		controller.doGet(request, response);
 
@@ -131,19 +154,16 @@ public class PictureControllerTest {
 		assertEquals(100, served.getHeight());
 		assertTrue("picture content was drawn, left side", isRed(served, 20, 50));
 		assertTrue("picture content was drawn, right side", isBlue(served, 130, 50));
-		assertEquals(String.valueOf(response.getContentAsByteArray().length), response.getHeader("Content-length"));
-		verify(db.connection).prepareStatement("UPDATE user_file SET file_small = ? WHERE user_name=\"alice\""
-				+ " and folder_path=\"home/pics\"and file_name=\"cat.jpg\"");
-		verify(db.preparedStatement).setBinaryStream(eq(1), any(InputStream.class), eq(response.getContentAsByteArray().length));
-		verify(db.preparedStatement).execute();
+		assertEquals(response.getContentAsByteArray().length, response.getContentLength());
+		verify(ps(save("small"))).setObject(1, response.getContentAsByteArray());
+		verify(ps(save("small"))).setObject(4, "cat.jpg");
+		verify(ps(save("small"))).executeUpdate();
 	}
 
 	@Test
 	public void bigSizeResizesTo800Wide() throws Exception {
 		request.addParameter("size", "big");
-		when(db.statement.executeQuery(anyString()))
-				.thenReturn(resultSet(row("file_big", null)))
-				.thenReturn(resultSet(row("file", leftRedRightBlue(1600, 1200))));
+		when(ps(get("big")).executeQuery()).thenReturn(resultSet(row("file_big", null, "file", leftRedRightBlue(1600, 1200))));
 
 		controller.doGet(request, response);
 
@@ -155,10 +175,10 @@ public class PictureControllerTest {
 	}
 
 	@Test
-	public void rotateTurnsTheCachedPicture90DegreesAndSavesIt() throws Exception {
+	public void rotateTurnsTheKeptPicture90DegreesClockwiseAndSavesIt() throws Exception {
 		request.addParameter("size", "big");
 		request.addParameter("rotate", "true");
-		when(db.statement.executeQuery(anyString())).thenReturn(resultSet(row("file_big", redTopLeftCorner(800, 600))));
+		when(ps(get("big")).executeQuery()).thenReturn(resultSet(row("file_big", redTopLeftCorner(800, 600), "file", null)));
 
 		controller.doGet(request, response);
 
@@ -169,43 +189,63 @@ public class PictureControllerTest {
 		assertTrue("red corner moved to top-right", isRed(served, 450, 200));
 		assertTrue(isBlue(served, 150, 200));
 		assertTrue(isBlue(served, 450, 600));
-		verify(db.connection).prepareStatement(
-				"UPDATE user_file SET file_big = ? WHERE user_name=\"alice\" and folder_path=\"home/pics\"and file_name=\"cat.jpg\"");
-		verify(db.preparedStatement).setBinaryStream(eq(1), any(InputStream.class), anyInt());
-		verify(db.preparedStatement).execute();
+		verify(ps(save("big"))).setObject(1, response.getContentAsByteArray());
+		verify(ps(save("big"))).executeUpdate();
 	}
 
 	@Test
-	public void folderPathDefaultsToHome() throws Exception {
+	public void rotatingWithNothingKeptResizesFirst() throws Exception {
+		request.addParameter("size", "small");
+		request.addParameter("rotate", "true");
+		when(ps(get("small")).executeQuery()).thenReturn(resultSet(row("file_small", null, "file", jpeg(600, 400))));
+
+		controller.doGet(request, response);
+
+		BufferedImage served = decode(response.getContentAsByteArray());
+		assertEquals(100, served.getWidth());
+		assertEquals(150, served.getHeight());
+	}
+
+	@Test
+	public void folderPathDefaultsToHomeAndOtherSizesMeanSmall() throws Exception {
 		request.removeParameter("folderpath");
-		request.addParameter("size", "small");
-		when(db.statement.executeQuery(anyString())).thenReturn(resultSet(row("file_small", jpeg(10, 10))));
+		request.addParameter("size", "file");
+		when(ps(get("small")).executeQuery()).thenReturn(resultSet(row("file_small", jpeg(10, 10), "file", null)));
 
 		controller.doGet(request, response);
 
-		verify(db.statement).executeQuery(
-				"select file_small from user_file where user_name=\"alice\" and folder_path=\"home\"and file_name=\"cat.jpg\"");
+		verify(ps(get("small"))).setObject(2, "home");
+		assertEquals(200, response.getStatus());
 	}
 
 	@Test
-	public void missingPictureNameDoesNothing() throws Exception {
+	public void missingOrUnsafePictureNamesAreRejectedWithoutTheDatabase() throws Exception {
 		request.removeParameter("pic");
-		request.addParameter("size", "small");
-
 		controller.doGet(request, response);
+		assertEquals(400, response.getStatus());
+
+		MockHttpServletResponse second = new MockHttpServletResponse();
+		request.addParameter("pic", "../secret.jpg");
+		controller.doGet(request, second);
+		assertEquals(400, second.getStatus());
 
 		verifyNoInteractions(db.dataSource);
-		assertEquals(0, response.getContentAsByteArray().length);
+	}
+
+	@Test
+	public void unknownPictureIsNotFound() throws Exception {
+		controller.doGet(request, response);
+
+		assertEquals(404, response.getStatus());
 	}
 
 	@Test
 	public void closesConnectionWhenDatabaseFails() throws Exception {
-		request.addParameter("size", "small");
-		when(db.statement.executeQuery(anyString())).thenThrow(new SQLException("down"));
+		when(ps(get("small")).executeQuery()).thenThrow(new SQLException("down"));
 
 		controller.doGet(request, response);
 
 		verify(db.connection).close();
-		assertTrue(response.getContentAsByteArray().length == 0);
+		assertEquals(500, response.getStatus());
 	}
 }

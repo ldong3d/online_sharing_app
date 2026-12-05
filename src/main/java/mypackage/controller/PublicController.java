@@ -1,16 +1,7 @@
 package mypackage.controller;
 
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URLEncoder;
-import java.nio.charset.Charset;
-import java.nio.file.Files;
 import java.sql.Blob;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -22,12 +13,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import javax.imageio.ImageIO;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import javax.sql.DataSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,8 +53,6 @@ public class PublicController {
 	static final String LIST_SUBTREE_FILES = "select folder_path,file_name,file_size,file from user_file"
 			+ " where user_name=? and (folder_path=? or folder_path like ?) and " + String.format(PUBLIC, "file_share")
 			+ " order by folder_path,file_name";
-
-	private static final Charset GB2312 = Charset.forName("GB2312");
 
 	@Autowired
 	@Qualifier("webDataSource")
@@ -153,7 +140,7 @@ public class PublicController {
 		body.put("lang", source.get("lang"));
 		if (listing.getStatusCode() != HttpStatus.OK) {
 			body.put("error", source.get("error"));
-			return respond(listing.getStatusCode(), body);
+			return new ResponseEntity<Map<String, Object>>(body, listing.getStatusCode());
 		}
 		body.put("folderPath", source.get("folderPath"));
 		body.put("folders", names(source.get("folders"), false));
@@ -186,7 +173,7 @@ public class PublicController {
 			}
 			image = bytes(rs.getBlob("file_" + size));
 			if (image == null) {
-				image = resize(bytes(rs.getBlob("file")), "big".equals(size) ? 800 : 150);
+				image = Pictures.resize(bytes(rs.getBlob("file")), "big".equals(size) ? Pictures.BIG_WIDTH : Pictures.SMALL_WIDTH);
 				if (image == null) {
 					response.sendError(HttpServletResponse.SC_NOT_FOUND);
 					return;
@@ -227,18 +214,15 @@ public class PublicController {
 			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
 			return;
 		}
-		String zipName = folderPath.substring(folderPath.lastIndexOf('/') + 1);
-		String encoded = URLEncoder.encode(zipName, "UTF-8").replace("+", "%20");
 		response.setContentType("application/zip");
-		response.setHeader("Content-Disposition",
-				"attachment; filename=\"" + encoded + ".zip\"; filename*=UTF-8''" + encoded + ".zip");
+		response.setHeader("Content-Disposition", Zips.contentDisposition(folderPath.substring(folderPath.lastIndexOf('/') + 1)));
 		try (Connection con = ds.getConnection();
-				ZipOutputStream zip = new ZipOutputStream(response.getOutputStream(), GB2312)) {
+				ZipOutputStream zip = new ZipOutputStream(response.getOutputStream(), Zips.ENTRY_NAMES)) {
 			for (String name : files) {
 				try (PreparedStatement ps = statement(con, GET_FILE, user, folderPath, name);
 						ResultSet rs = ps.executeQuery()) {
 					if (rs.next()) {
-						addEntry(zip, name, rs, user, folderPath, name);
+						Zips.addEntry(zip, name, rs, user, folderPath, name);
 					}
 				}
 			}
@@ -250,7 +234,7 @@ public class PublicController {
 						String rowPath = rs.getString("folder_path");
 						String fileName = rs.getString("file_name");
 						String entry = rowPath.substring(folderPath.length() + 1) + "/" + fileName;
-						addEntry(zip, entry, rs, user, rowPath, fileName);
+						Zips.addEntry(zip, entry, rs, user, rowPath, fileName);
 					}
 				}
 			}
@@ -263,48 +247,6 @@ public class PublicController {
 	}
 
 	// ------------------------------------------------------------------ helpers
-
-	private static void addEntry(ZipOutputStream zip, String entry, ResultSet rs, String user, String folderPath,
-			String fileName) throws SQLException, IOException {
-		if (rs.getLong("file_size") < UploadController.DISK_THRESHOLD) {
-			Blob blob = rs.getBlob("file");
-			if (blob == null) {
-				return;
-			}
-			zip.putNextEntry(new ZipEntry(entry));
-			try (InputStream in = blob.getBinaryStream()) {
-				StreamUtils.copy(in, zip);
-			}
-		} else {
-			File onDisk = FileController.onDisk(user, folderPath, fileName);
-			if (!onDisk.isFile()) {
-				return;
-			}
-			zip.putNextEntry(new ZipEntry(entry));
-			Files.copy(onDisk.toPath(), zip);
-		}
-		zip.closeEntry();
-	}
-
-	/** Scales to the given width keeping the shape; null if the bytes are not a picture. */
-	static byte[] resize(byte[] original, int width) throws IOException {
-		if (original == null) {
-			return null;
-		}
-		BufferedImage image = ImageIO.read(new ByteArrayInputStream(original));
-		if (image == null) {
-			return null;
-		}
-		int height = Math.max(1, Math.round(width * (float) image.getHeight() / image.getWidth()));
-		BufferedImage resized = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-		Graphics2D g = resized.createGraphics();
-		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-		g.drawImage(image, 0, 0, width, height, null);
-		g.dispose();
-		ByteArrayOutputStream out = new ByteArrayOutputStream();
-		ImageIO.write(resized, "jpg", out);
-		return out.toByteArray();
-	}
 
 	private Map<String, Object> owner(String user) {
 		Map<String, Object> owner = new LinkedHashMap<String, Object>();

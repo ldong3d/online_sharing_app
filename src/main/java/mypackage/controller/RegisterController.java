@@ -14,6 +14,7 @@ import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import mypackage.config.SecurityConfig;
 import mypackage.model.RegistrationForm;
 import mypackage.model.RegistrationResult;
 
@@ -37,14 +39,17 @@ public class RegisterController {
 	static final String FIND_EMAIL = "select 1 from users where email=?";
 	static final String INSERT_USER = "insert into users(user_name,user_pass,email,firstname,lastname,login_time)"
 			+ " values(?,?,?,?,?,?)";
-	static final String INSERT_ROLE = "insert into user_roles(user_name,role_name) values(?,'tomcat')";
+	static final String INSERT_ROLE = "insert into user_roles(user_name,role_name) values(?,'" + SecurityConfig.USER_ROLE + "')";
 
 	/** Same rule as AngularJS's type="email" check, so browser and server agree. */
 	private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
 	@Autowired
-	@Qualifier("webDataSource")
+	@Qualifier("authDataSource") // the users table lives in the authority database, where login reads it
 	private DataSource ds;
+
+	@Autowired
+	private PasswordEncoder passwordEncoder;
 
 	@RequestMapping(value = "/register", method = RequestMethod.GET)
 	public String getRegistrationPage(Model model) {
@@ -93,7 +98,7 @@ public class RegisterController {
 			if (exists(con, FIND_EMAIL, email)) {
 				return respond(HttpStatus.CONFLICT, RegistrationResult.failed("Email (" + email + ") Already Registered!"));
 			}
-			insertUser(con, user, pass1, email, firstName, lastName);
+			insertUser(con, user, passwordEncoder.encode(pass1), email, firstName, lastName);
 			return respond(HttpStatus.OK, RegistrationResult.succeeded());
 		} catch (SQLException e) {
 			return respond(HttpStatus.INTERNAL_SERVER_ERROR,

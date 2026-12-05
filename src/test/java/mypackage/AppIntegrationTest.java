@@ -1,0 +1,254 @@
+package mypackage;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+import javax.sql.DataSource;
+
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+import com.google.gson.Gson;
+
+/**
+ * Starts the whole app (Spring Security, Gson, the controllers) on the "dev" profile's
+ * in-memory H2 databases and drives it through MockMvc: access rules, CSRF, login with
+ * old and new passwords, and the file manager, sharing and blog on real SQL.
+ */
+@SpringBootTest(properties = "app.weather.url=http://127.0.0.1:9/no-weather-in-tests")
+@ActiveProfiles("dev")
+@AutoConfigureMockMvc
+class AppIntegrationTest {
+
+	@Autowired
+	private MockMvc mvc;
+
+	@Autowired
+	@Qualifier("authDataSource")
+	private DataSource authDb;
+
+	@Autowired
+	private PasswordEncoder passwordEncoder;
+
+	/** A fresh user name per test, so tests do not see each other's files. */
+	private final String me = "it-" + UUID.randomUUID().toString().substring(0, 8);
+
+	private RequestPostProcessor loggedIn() {
+		return user(me).authorities(() -> "tomcat");
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Map<String, Object> json(MvcResult result) throws Exception {
+		return new Gson().fromJson(result.getResponse().getContentAsString(StandardCharsets.UTF_8), Map.class);
+	}
+
+	private MvcResult send(MockHttpServletRequestBuilder request, String jsonBody) throws Exception {
+		return mvc.perform(request.with(loggedIn()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(jsonBody))
+				.andReturn();
+	}
+
+	private String storedPassword(String user) throws Exception {
+		try (Connection con = authDb.getConnection();
+				PreparedStatement ps = con.prepareStatement("select user_pass from users where user_name=?")) {
+			ps.setString(1, user);
+			try (ResultSet rs = ps.executeQuery()) {
+				return rs.next() ? rs.getString(1) : null;
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------ access rules
+
+	@Test
+	void pagesNeedLoginAndRedirectThere() throws Exception {
+		for (String url : new String[] { "/index", "/upload", "/blog.do", "/thumbnail.do", "/files/list", "/photo/alice/1.jpg" }) {
+			MvcResult result = mvc.perform(get(url)).andReturn();
+			assertThat(result.getResponse().getStatus()).as(url).isEqualTo(302);
+			assertThat(result.getResponse().getRedirectedUrl()).as(url).endsWith("/login");
+		}
+	}
+
+	@Test
+	void loginRegisterStaticFilesWeatherAndPublicSharesAreOpen() throws Exception {
+		assertThat(mvc.perform(get("/login")).andReturn().getResponse().getForwardedUrl()).isEqualTo("/views/login.html");
+		assertThat(mvc.perform(get("/register")).andReturn().getResponse().getForwardedUrl()).isEqualTo("/views/register.html");
+		for (String url : new String[] { "/css/login.css", "/js/login.js", "/js/angular.1.8.2.min.js", "/images/icon/icons.png",
+				"/weather/current", "/public/files?user=demo" }) {
+			assertThat(mvc.perform(get(url)).andReturn().getResponse().getStatus()).as(url).isEqualTo(200);
+		}
+	}
+
+	@Test
+	void loggedInUsersGetThePagesButOnlyWithTheRole() throws Exception {
+		assertThat(mvc.perform(get("/index").with(loggedIn())).andReturn().getResponse().getForwardedUrl())
+				.isEqualTo("/views/index.html");
+		assertThat(mvc.perform(get("/photo/alice/1.jpg").with(loggedIn())).andReturn().getResponse().getStatus()).isEqualTo(200);
+		assertThat(mvc.perform(get("/index").with(user("x").authorities(() -> "other"))).andReturn().getResponse().getStatus())
+				.isEqualTo(403);
+	}
+
+	@Test
+	void jsonIsWrittenByGson() throws Exception {
+		// the weather service is unreachable in tests, so every field is null; Gson leaves nulls out
+		assertThat(mvc.perform(get("/weather/current")).andReturn().getResponse().getContentAsString()).isEqualTo("{}");
+	}
+
+	@Test
+	void changesWithoutTheCsrfTokenAreRefused() throws Exception {
+		MvcResult result = mvc.perform(post("/files/folder").with(loggedIn()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"folderPath\":\"home\",\"name\":\"x\"}")).andReturn();
+		assertThat(result.getResponse().getStatus()).isEqualTo(403);
+	}
+
+	@Test
+	void wrongPasswordGoesBackToTheLoginPage() throws Exception {
+		MvcResult result = mvc.perform(post("/j_security_check").with(csrf()).param("j_username", "demo")
+				.param("j_password", "wrong")).andReturn();
+		assertThat(result.getResponse().getRedirectedUrl()).endsWith("/login?error");
+	}
+
+	@Test
+	void registeringStoresAHashedPasswordWhereLoginReadsIt() throws Exception {
+		String body = "{\"firstname\":\"New\",\"lastname\":\"Person\",\"email\":\"" + me + "@example.com\",\"username\":\"" + me
+				+ "\",\"password1\":\"pa55word\",\"password2\":\"pa55word\"}";
+		MvcResult registered = mvc.perform(post("/register").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+				.andReturn();
+		assertThat(registered.getResponse().getStatus()).isEqualTo(200);
+		assertThat(storedPassword(me)).startsWith("{bcrypt}");
+
+		MvcResult login = mvc.perform(post("/j_security_check").with(csrf()).param("j_username", me)
+				.param("j_password", "pa55word")).andReturn();
+		assertThat(login.getResponse().getRedirectedUrl()).endsWith("/index");
+	}
+
+	@Test
+	void logoutIsAPost() throws Exception {
+		MvcResult result = mvc.perform(post("/logout").with(loggedIn()).with(csrf())).andReturn();
+		assertThat(result.getResponse().getRedirectedUrl()).endsWith("/login?logout");
+	}
+
+	// ------------------------------------------------------------------ file manager on real SQL
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void fileManagerSharingAndPublicDownloadWorkOnTheDatabase() throws Exception {
+		assertThat(send(post("/files/folder"), "{\"folderPath\":\"home\",\"name\":\"docs_1\"}").getResponse().getStatus()).isEqualTo(201);
+		assertThat(send(post("/files/folder"), "{\"folderPath\":\"home/docs_1\",\"name\":\"2024\"}").getResponse().getStatus()).isEqualTo(201);
+		assertThat(send(post("/files/folder"), "{\"folderPath\":\"home\",\"name\":\"docsX1\"}").getResponse().getStatus()).isEqualTo(201);
+		assertThat(send(post("/files/folder"), "{\"folderPath\":\"home/docsX1\",\"name\":\"keep\"}").getResponse().getStatus()).isEqualTo(201);
+		MvcResult upload = mvc.perform(post("/upload").with(loggedIn()).with(csrf()).param("folderpath", "home/docs_1/2024")
+				.header("X-File-Name", "a%20b.txt").contentType("application/octet-stream")
+				.content("hello".getBytes(StandardCharsets.UTF_8))).andReturn();
+		assertThat(upload.getResponse().getStatus()).isEqualTo(200);
+
+		// rename the folder: everything inside follows, and "_" is not a wildcard (docsX1 is untouched)
+		assertThat(send(post("/files/rename"), "{\"folderPath\":\"home\",\"type\":\"folder\",\"oldName\":\"docs_1\",\"newName\":\"papers\"}")
+				.getResponse().getStatus()).isEqualTo(200);
+		Map<String, Object> inside = json(mvc.perform(get("/files/list").param("folderpath", "home/papers/2024").with(loggedIn())).andReturn());
+		assertThat((List<Map<String, Object>>) inside.get("files")).extracting(f -> f.get("name")).containsExactly("a b.txt");
+		Map<String, Object> other = json(mvc.perform(get("/files/list").param("folderpath", "home/docsX1").with(loggedIn())).andReturn());
+		assertThat((List<Map<String, Object>>) other.get("folders")).extracting(f -> f.get("name")).containsExactly("keep");
+
+		// copy, then move
+		send(post("/files/folder"), "{\"folderPath\":\"home\",\"name\":\"backup\"}");
+		Map<String, Object> copied = json(send(post("/files/copy"), "{\"folderPath\":\"home\",\"destFolder\":\"home/backup\",\"folders\":[\"papers\"]}"));
+		assertThat(copied.get("results").toString()).contains("copied");
+		Map<String, Object> copy = json(mvc.perform(get("/files/list").param("folderpath", "home/backup/papers/2024").with(loggedIn())).andReturn());
+		assertThat((List<Map<String, Object>>) copy.get("files")).extracting(f -> f.get("name")).containsExactly("a b.txt");
+		Map<String, Object> moved = json(send(post("/files/move"), "{\"folderPath\":\"home/papers/2024\",\"destFolder\":\"home\",\"files\":[\"a b.txt\"]}"));
+		assertThat(moved.get("results").toString()).contains("moved");
+
+		// share the copy publicly: a visitor sees it and can download it
+		send(post("/files/share"), "{\"folderPath\":\"home/backup\",\"shareType\":\"Public\",\"folders\":[\"papers\"]}");
+		Map<String, Object> shared = json(mvc.perform(get("/public/files").param("user", me).param("folderpath", "home/backup")).andReturn());
+		assertThat((List<Map<String, Object>>) shared.get("folders")).extracting(f -> f.get("name")).containsExactly("papers");
+		Map<String, Object> notShared = json(mvc.perform(get("/public/files").param("user", me).param("folderpath", "home")).andReturn());
+		assertThat((List<Map<String, Object>>) notShared.get("files")).as("the moved original is not shared").isEmpty();
+		MvcResult zip = mvc.perform(get("/public/download").param("user", me).param("folderpath", "home/backup").param("folder", "papers"))
+				.andReturn();
+		try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(zip.getResponse().getContentAsByteArray()))) {
+			ZipEntry entry = in.getNextEntry();
+			assertThat(entry.getName()).isEqualTo("papers/2024/a b.txt");
+			assertThat(new String(in.readAllBytes(), StandardCharsets.UTF_8)).isEqualTo("hello");
+		}
+
+		// remove
+		send(post("/files/remove"), "{\"folderPath\":\"home\",\"folders\":[\"backup\",\"papers\"],\"files\":[\"a b.txt\"]}");
+		Map<String, Object> home = json(mvc.perform(get("/files/list").with(loggedIn())).andReturn());
+		assertThat((List<Map<String, Object>>) home.get("folders")).extracting(f -> f.get("name")).containsExactly("docsX1");
+		assertThat((List<Map<String, Object>>) home.get("files")).isEmpty();
+	}
+
+	@Test
+	void privatePicturesAndDownloadsWorkOnTheDatabase() throws Exception {
+		java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(600, 400, java.awt.image.BufferedImage.TYPE_INT_RGB);
+		java.io.ByteArrayOutputStream jpeg = new java.io.ByteArrayOutputStream();
+		javax.imageio.ImageIO.write(image, "jpg", jpeg);
+		mvc.perform(post("/upload").with(loggedIn()).with(csrf()).param("folderpath", "home").header("X-File-Name", "cat.jpg")
+				.contentType("application/octet-stream").content(jpeg.toByteArray())).andReturn();
+
+		MvcResult picture = mvc.perform(get("/getpicture.do").param("folderpath", "home").param("pic", "cat.jpg")
+				.param("size", "small").with(loggedIn())).andReturn();
+		assertThat(picture.getResponse().getContentType()).isEqualTo("image/jpeg");
+		assertThat(javax.imageio.ImageIO.read(new ByteArrayInputStream(picture.getResponse().getContentAsByteArray())).getWidth())
+				.isEqualTo(150);
+
+		MvcResult zip = mvc.perform(get("/download.do").param("folderpath", "home").param("file", "cat.jpg").with(loggedIn()))
+				.andReturn();
+		try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(zip.getResponse().getContentAsByteArray()))) {
+			assertThat(in.getNextEntry().getName()).isEqualTo("cat.jpg");
+			assertThat(in.readAllBytes()).isEqualTo(jpeg.toByteArray());
+		}
+	}
+
+	// ------------------------------------------------------------------ blog on real SQL
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void blogPostsCanBeWrittenFoundChangedAndDeleted() throws Exception {
+		assertThat(send(post("/blog/post"), "{\"topic\":\"Tom's <trip>\",\"text\":\"day 1\"}").getResponse().getStatus()).isEqualTo(201);
+		String today = LocalDate.now().toString();
+		Map<String, Object> list = json(mvc.perform(get("/blog/posts").param("from", today).param("to", today).with(loggedIn())).andReturn());
+		assertThat((List<Map<String, Object>>) list.get("posts")).extracting(p -> p.get("topic")).containsExactly("Tom's <trip>");
+		Map<String, Object> found = json(mvc.perform(get("/blog/posts").param("search", "<trip").with(loggedIn())).andReturn());
+		assertThat((List<Map<String, Object>>) found.get("posts")).hasSize(1);
+
+		assertThat(send(put("/blog/post").param("topic", "Tom's <trip>"), "{\"topic\":\"Trip\",\"text\":\"day 2\"}").getResponse().getStatus())
+				.isEqualTo(200);
+		Map<String, Object> post = json(mvc.perform(get("/blog/post").param("topic", "Trip").with(loggedIn())).andReturn());
+		assertThat(post.get("text")).isEqualTo("day 2");
+
+		assertThat(mvc.perform(delete("/blog/post").param("topic", "Trip").with(loggedIn()).with(csrf())).andReturn()
+				.getResponse().getStatus()).isEqualTo(200);
+		assertThat(mvc.perform(get("/blog/post").param("topic", "Trip").with(loggedIn())).andReturn().getResponse().getStatus())
+				.isEqualTo(404);
+	}
+}

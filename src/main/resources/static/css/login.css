@@ -1,0 +1,331 @@
+body {
+	margin-left: 10px;
+	margin-right: 10px;
+	position:relative;
+	z-index:1;
+}
+
+
+#page {
+	width:1000px;
+	margin: 0 auto;
+	background-color: #006699;
+	color:white;
+	border-top-width: 3px;
+	border-right-width: 3px;
+	border-bottom-width: 3px;
+	border-left-width: 3px;
+	border-top-style: none;
+	border-right-style: solid;
+	border-bottom-style: solid;
+	border-left-style: solid;
+	border-top-color: #999999;
+	border-right-color: #999999;
+	border-bottom-color: #999999;
+	border-left-color: #999999;
+}
+#header{
+	text-align:center;
+	vertical-align: middle;
+	padding: 5px;
+	margin: 0px;
+}
+
+#slideshow{
+	width: 455px;
+	height: 390px;
+	margin-left: 0px;
+	top: 20px;
+	position: relative;
+	vertical-align: middle;
+	float: right;
+	padding-right: 5px;
+}
+#leftbar{
+	color: white;
+	height: 400px;
+	width: 250px;
+	float: none;
+	line-height: normal;
+	position: relative;
+	top: 10px;
+	clear: left;
+}
+#rightbar{
+	left: 0px;
+	top: 10px;
+	height: 400px;
+	width: 270px;
+	float: right;
+	line-height: normal;
+	position: relative;
+}
+a.weathera {
+	text-decoration: none;
+	border-top-style: none;
+	border-right-style: none;
+	border-bottom-style: none;
+	border-left-style: none;
+}
+a.weathera:hover{
+cursor:pointer;
+color:#FFFF00;
+}
+a.weathera img{
+	border-top-style: none;
+	border-right-style: none;
+	border-bottom-style: none;
+	border-left-style: none;
+}
+#weathertable{
+	color: #000000;
+	word-spacing: 1px;
+	line-height: normal;
+	text-align: right;
+	padding: 0px;
+	border-top-width: thin;
+	border-right-width: thin;
+	border-bottom-width: thin;
+	border-left-width: thin;
+	border-top-style: inset;
+	border-right-style: inset;
+	border-bottom-style: inset;
+	border-left-style: inset;
+	margin-top: 10px;
+	margin-right: 10px;
+	margin-bottom: 0px;
+	margin-left: 0px;
+	float: right;
+	font-size: 11px;
+	font-weight: normal;
+	background-color: #eeeeee;
+}
+
+.loginform {
+	font-size: 11px;
+	border-top-width: thin;
+	border-right-width: thin;
+	border-bottom-width: thin;
+	border-left-width: thin;
+	border-top-style: outset;
+	border-right-style: outset;
+	border-bottom-style: outset;
+	border-left-style: outset;
+	padding: 10px;
+	width: 190px;
+	background-color: #eeeeee;
+	color: #333333;
+	font-weight: bold;
+	text-align: left;
+	line-height: 130%;
+	display: block;
+	font-family: "Courier New", Courier, monospace;
+	margin-top: 10px;
+	margin-right: 0px;
+	margin-bottom: 0px;
+	margin-left: 10px;
+}
+.loginform input {
+	font-family: "Courier New", Courier, monospace;
+	/* specify font type to help text and password input field line up in IE */
+}
+.loginlist{
+	list-style:none;
+	text-align: left;
+	margin: 0px;
+	padding: 0px;
+}
+.register {
+	text-decoration: none;
+	list-style-type: none;
+	font-size: 12px;
+	font-weight: normal;
+	line-height: 20px;
+	padding: 10px;
+	color: #333333;
+	position: relative;
+	clear: none;
+	border-top-width: 1px;
+	border-right-width: 1px;
+	border-bottom-width: 1px;
+	border-left-width: 1px;
+	border-top-style: solid;
+	border-right-style: solid;
+	border-bottom-style: solid;
+	border-left-style: solid;
+	width: 190px;
+	margin-top: 10px;
+	margin-right: 10px;
+	margin-bottom: 10px;
+	margin-left: 10px;
+	background-color: #dddddd;
+}
+.register a {
+	text-decoration: underline;
+	color: #000000;
+	font-weight: bold;
+	font-size: 14px;
+}
+ .register a:hover{
+color:#FF9900;
+cursor:pointer;
+}
+ 
+.menu{
+	height: 30px;
+	background: #444444;
+	border-top:1px solid white;
+	border-bottom:1px solid white;
+	font-family:arial, verdana, sans-serif;
+
+}
+.menu .menu1list{
+	margin:0;
+	padding:0;
+	list-style:none;
+	white-space:nowrap;
+	position: relative;
+	height: 30px;
+	width: auto;
+	z-index: 500;
+}
+.menu li{
+position:relative;
+z-index:500;
+border-top-width: 0px;
+	border-right-width: 0px;
+	border-bottom-width: 0px;
+	border-left-width: 1px;
+	border-right-style: none;
+	border-left-style: solid;
+	border-top-style: none;
+	border-bottom-style: none;
+	margin: 0px;
+	padding: 0px;
+}
+
+.menu ul ul ul, .menu ul ul{position:absolute;}
+.menu1list .menu1{
+    float:left;
+	width: 124px;
+	text-align: center;
+	height: 30px;
+	display:block;
+}
+.menu1list .menu1 a{
+    display:block;
+	height: 30px;
+	color: white;
+	text-decoration: none;
+	text-align: center;
+	line-height:30px;
+}
+.menu1list .menu1 a:hover{
+color:#FFFF00;
+cursor:pointer;
+text-decoration:underline;
+}
+.menu1list .menu1 strong{
+	display:block;
+	height: 30px;
+	white-space:nowrap;
+	font-size: 12px;
+	}
+.menu ul.menu1list ul.menu2list,
+.menu ul.menu1list ul.menu2list ul.menu3list{
+display:none;
+}
+.menu .menu2list{
+margin:0;
+padding:0;
+list-style:none;
+width:150px;
+top:30px;
+left:0px;
+text-align:center;
+background:#888888;
+	z-index: 500;
+}
+.menu .menu1list .menu2list .menu3list{
+margin:0;
+padding:0;
+list-style:none;
+width:150px;
+top:-1px;
+left:149px;
+}
+.menu li.menu2, .menu li.menu3{
+	height:30px;
+	margin:0px;
+	padding:0px;
+	text-align:center;
+	border-top-width:1px;
+	border-right-width: 1px;
+	border-bottom-width: 1px;
+	border-left-width: 1px;
+	border-top-style: solid;
+	border-right-style: solid;
+	border-bottom-style: solid;
+	border-left-style: solid;
+}
+
+.menu ul.menu1list li:hover ul.menu2list{
+display:block;
+background:#888888;
+}
+.menu ul.menu1list ul.menu2list li:hover ul.menu3list{
+display:block;
+background:#888888;
+}
+
+/* AngularJS login page */
+[ng-cloak] {
+	display: none !important;
+}
+#slideshow .slide {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 450px;
+	height: 300px;
+	border: 2px solid white;
+	opacity: 0;
+	transition: opacity 1s ease-in-out;
+}
+#slideshow .slide.visible {
+	opacity: 1;
+}
+.notice-overlay {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 10;
+	background-color: rgba(0, 0, 0, 0.4);
+}
+.notice {
+	width: 300px;
+	margin: 150px auto 0;
+	padding: 15px;
+	background-color: #eeeeee;
+	color: #333333;
+	text-align: center;
+	border: 2px solid #999999;
+}
+.notice p {
+	margin: 0 0 10px;
+	font-weight: bold;
+}
+.loginmessage {
+	width: 190px;
+	margin: 0 0 6px;
+	padding: 4px 10px;
+	background-color: #eeeeee;
+	color: #333333;
+	font-size: 11px;
+	font-weight: bold;
+}
+.loginmessage.error {
+	color: #CC0000;
+}

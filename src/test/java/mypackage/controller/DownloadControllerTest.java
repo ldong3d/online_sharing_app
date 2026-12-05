@@ -7,19 +7,20 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.Map;
 
 import org.apache.commons.io.FileUtils;
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -31,6 +32,8 @@ public class DownloadControllerTest {
 	private JdbcMocks db;
 	private MockHttpServletRequest request;
 	private MockHttpServletResponse response;
+	private PreparedStatement getFile;
+	private PreparedStatement listFolder;
 	private final UploadDirFixture uploads = new UploadDirFixture();
 
 	@Before
@@ -38,7 +41,12 @@ public class DownloadControllerTest {
 		controller = new DownloadController();
 		db = new JdbcMocks();
 		ReflectionTestUtils.setField(controller, "ds", db.dataSource);
-		when(db.statement.executeQuery(anyString())).thenReturn(emptyResultSet());
+		getFile = mock(PreparedStatement.class);
+		listFolder = mock(PreparedStatement.class);
+		when(db.connection.prepareStatement(DownloadController.GET_FILE)).thenReturn(getFile);
+		when(db.connection.prepareStatement(DownloadController.LIST_SUBTREE_FILES)).thenReturn(listFolder);
+		when(getFile.executeQuery()).thenReturn(emptyResultSet());
+		when(listFolder.executeQuery()).thenReturn(emptyResultSet());
 		request = new MockHttpServletRequest("GET", "/download.do");
 		request.setRemoteUser("alice");
 		request.addParameter("folderpath", "home/docs");
@@ -57,10 +65,8 @@ public class DownloadControllerTest {
 	@Test
 	public void zipsSelectedFilesFromTheDatabase() throws Exception {
 		request.addParameter("file", "a.txt", "b.txt");
-		when(db.statement.executeQuery(contains("file_name=\"a.txt\"")))
-				.thenReturn(resultSet(row("file_size", 5, "file", bytes("hello"))));
-		when(db.statement.executeQuery(contains("file_name=\"b.txt\"")))
-				.thenReturn(resultSet(row("file_size", 5, "file", bytes("world"))));
+		when(getFile.executeQuery()).thenReturn(resultSet(row("file_size", 5, "file", bytes("hello"))),
+				resultSet(row("file_size", 5, "file", bytes("world"))));
 
 		controller.doGet(request, response);
 
@@ -69,14 +75,16 @@ public class DownloadControllerTest {
 		assertEquals("hello", zip.get("a.txt"));
 		assertEquals("world", zip.get("b.txt"));
 		assertEquals("application/zip", response.getContentType());
-		verify(db.statement).executeQuery(
-				"select file_size,file from user_file where user_name=\"alice\" and folder_path=\"home/docs\"and file_name=\"a.txt\"");
+		verify(getFile, org.mockito.Mockito.times(2)).setObject(1, "alice");
+		verify(getFile, org.mockito.Mockito.times(2)).setObject(2, "home/docs");
+		verify(getFile).setObject(3, "a.txt");
+		verify(getFile).setObject(3, "b.txt");
 	}
 
 	@Test
 	public void zipsSelectedFoldersKeepingRelativePaths() throws Exception {
 		request.addParameter("folder", "photos");
-		when(db.statement.executeQuery(contains("folder_path=\"home/docs/photos\""))).thenReturn(resultSet(
+		when(listFolder.executeQuery()).thenReturn(resultSet(
 				row("folder_path", "home/docs/photos", "file_name", "1.txt", "file_size", 3, "file", bytes("one")),
 				row("folder_path", "home/docs/photos/2024", "file_name", "2.txt", "file_size", 3, "file", bytes("two"))));
 
@@ -85,15 +93,15 @@ public class DownloadControllerTest {
 		Map<String, String> zip = ZipContents.read(response.getContentAsByteArray());
 		assertEquals("one", zip.get("photos/1.txt"));
 		assertEquals("two", zip.get("photos/2024/2.txt"));
+		verify(listFolder).setObject(2, "home/docs/photos");
+		verify(listFolder).setObject(3, "home/docs/photos/%");
 	}
 
 	@Test
 	public void zipIsNamedAfterTheCurrentFolder() throws Exception {
-		request.addHeader("user-agent", "Mozilla/5.0 (X11)");
-
 		controller.doGet(request, response);
 
-		assertEquals("attachment; filename=\"docs.zip\"", response.getHeader("Content-Disposition"));
+		assertEquals("attachment; filename=\"docs.zip\"; filename*=UTF-8''docs.zip", response.getHeader("Content-Disposition"));
 	}
 
 	@Test
@@ -103,6 +111,16 @@ public class DownloadControllerTest {
 		controller.doGet(request, response);
 
 		assertTrue(response.getHeader("Content-Disposition").contains("home.zip"));
+	}
+
+	@Test
+	public void nonAsciiFolderNamesAreEncodedInTheZipName() throws Exception {
+		request.setParameter("folderpath", "home/照片");
+
+		controller.doGet(request, response);
+
+		assertEquals("attachment; filename=\"%E7%85%A7%E7%89%87.zip\"; filename*=UTF-8''%E7%85%A7%E7%89%87.zip",
+				response.getHeader("Content-Disposition"));
 	}
 
 	@Test
@@ -116,22 +134,11 @@ public class DownloadControllerTest {
 	@Test
 	public void chineseFileNamesSurviveInTheZip() throws Exception {
 		request.addParameter("file", "照片.txt");
-		when(db.statement.executeQuery(contains("file_name=\"照片.txt\"")))
-				.thenReturn(resultSet(row("file_size", 2, "file", bytes("hi"))));
+		when(getFile.executeQuery()).thenReturn(resultSet(row("file_size", 2, "file", bytes("hi"))));
 
 		controller.doGet(request, response);
 
 		assertEquals("hi", ZipContents.read(response.getContentAsByteArray()).get("照片.txt"));
-	}
-
-	@Test
-	public void nonMozillaBrowsersGetUrlEncodedZipName() throws Exception {
-		request.setParameter("folderpath", "home/照片");
-		request.addHeader("user-agent", "Opera/9.80");
-
-		controller.doGet(request, response);
-
-		assertEquals("attachment; filename=\"%E7%85%A7%E7%89%87.zip\"", response.getHeader("Content-Disposition"));
 	}
 
 	@Test
@@ -142,23 +149,31 @@ public class DownloadControllerTest {
 		File onDisk = uploads.file("home", "big.bin");
 		FileUtils.writeStringToFile(onDisk, "stored on disk", StandardCharsets.UTF_8);
 		// the database row only holds the size; the content lives on disk
-		when(db.statement.executeQuery(contains("file_name=\"big.bin\"")))
-				.thenReturn(resultSet(row("file_size", 20000000, "file", bytes("c:/path/in/db"))));
+		when(getFile.executeQuery()).thenReturn(resultSet(row("file_size", 20000000, "file", bytes("c:/path/in/db"))));
 
 		controller.doGet(request, response);
 
 		assertEquals("stored on disk", ZipContents.read(response.getContentAsByteArray()).get("big.bin"));
 	}
 
-	@Ignore("Known bug: when a query fails, DownloadController's catch block never closes the connection, "
-			+ "so it leaks. Remove @Ignore once the connection is closed in a finally block.")
+	@Test
+	public void namesWithPathsAreRejected() throws Exception {
+		request.addParameter("folder", "..");
+
+		controller.doGet(request, response);
+
+		assertEquals(400, response.getStatus());
+		verifyNoInteractions(db.dataSource);
+	}
+
 	@Test
 	public void closesConnectionWhenDatabaseFails() throws Exception {
 		request.addParameter("file", "a.txt");
-		when(db.statement.executeQuery(anyString())).thenThrow(new SQLException("down"));
+		when(getFile.executeQuery()).thenThrow(new SQLException("down"));
 
 		controller.doGet(request, response);
 
 		verify(db.connection).close();
+		assertEquals("the zip is still complete", 0, ZipContents.read(response.getContentAsByteArray()).size());
 	}
 }

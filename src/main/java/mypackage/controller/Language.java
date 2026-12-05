@@ -1,6 +1,6 @@
 package mypackage.controller;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 /** The page language (en or ch), chosen with ?lang= and remembered in the session. */
 final class Language {

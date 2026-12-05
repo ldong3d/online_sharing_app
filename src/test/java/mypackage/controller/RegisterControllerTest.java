@@ -57,6 +57,7 @@ public class RegisterControllerTest {
 		controller = new RegisterController();
 		db = new JdbcMocks();
 		ReflectionTestUtils.setField(controller, "ds", db.dataSource);
+		ReflectionTestUtils.setField(controller, "passwordEncoder", passwordEncoder);
 		mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
 		findUser = statementFor(RegisterController.FIND_USER);
@@ -73,6 +74,17 @@ public class RegisterControllerTest {
 		form.put("username", "alice");
 		form.put("password1", "secret");
 		form.put("password2", "secret");
+	}
+
+	private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder =
+			new mypackage.config.SecurityConfig().passwordEncoder();
+
+	/** The password is stored as a BCrypt hash of what was typed, never as plain text. */
+	private void assertStoredPassword(String typed) throws SQLException {
+		org.mockito.ArgumentCaptor<String> stored = org.mockito.ArgumentCaptor.forClass(String.class);
+		verify(insertUser).setString(org.mockito.ArgumentMatchers.eq(2), stored.capture());
+		assertTrue(stored.getValue(), stored.getValue().startsWith("{bcrypt}$2"));
+		assertTrue(passwordEncoder.matches(typed, stored.getValue()));
 	}
 
 	private PreparedStatement statementFor(String sql) throws SQLException {
@@ -115,7 +127,7 @@ public class RegisterControllerTest {
 		verify(findUser).setString(1, "alice");
 		verify(findEmail).setString(1, "alice@example.com");
 		verify(insertUser).setString(1, "alice");
-		verify(insertUser).setString(2, "secret");
+		assertStoredPassword("secret");
 		verify(insertUser).setString(3, "alice@example.com");
 		verify(insertUser).setString(4, "Alice");
 		verify(insertUser).setString(5, "Smith");
@@ -151,7 +163,7 @@ public class RegisterControllerTest {
 		postForm();
 
 		verify(insertUser).setString(1, "alice");
-		verify(insertUser).setString(2, " secret ");
+		assertStoredPassword(" secret ");
 		verify(insertUser).setString(3, "alice@example.com");
 		verify(insertUser).setString(4, "Alice");
 	}

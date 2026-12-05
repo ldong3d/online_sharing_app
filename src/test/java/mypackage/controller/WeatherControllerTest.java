@@ -30,7 +30,9 @@ public class WeatherControllerTest {
 		WeatherController controller = new WeatherController();
 		weather = mock(WeatherInfo.class);
 		ReflectionTestUtils.setField(controller, "wi", weather);
-		mvc = MockMvcBuilders.standaloneSetup(controller).build();
+		// Gson, as the app uses (spring.http.converters.preferred-json-mapper=gson)
+		mvc = MockMvcBuilders.standaloneSetup(controller)
+				.setMessageConverters(new org.springframework.http.converter.json.GsonHttpMessageConverter()).build();
 	}
 
 	@SuppressWarnings("unchecked")
