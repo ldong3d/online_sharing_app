@@ -166,7 +166,7 @@ a img {border: 0;}
 .menu ul ul ul, .menu ul ul{position:absolute;}
 .menu1list .menu1{
     float:left;
-	width: 122px; /* nine items in the 1100px page */
+	width: 110px; /* ten items in the 1100px page */
 	text-align: center;
 	height: 30px;
 	display:block;

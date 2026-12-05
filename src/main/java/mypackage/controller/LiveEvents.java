@@ -24,6 +24,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * the owner types, so readers see a post change as it is written.</li>
  * <li>{@link #board(long)}: a project board (GET /boards/events?board=).</li>
  * <li>{@link #boardsOf(String)}: a user's list of boards (GET /boards/events).</li>
+ * <li>{@link #eventsOf(String)}: a user's events and meetings (GET /events/live).</li>
  * </ul>
  * Each stream knows who reads it, so a user who loses access can be cut off. Kept in
  * memory, so it reaches the pages connected to this running copy of the app.
@@ -48,6 +49,11 @@ public class LiveEvents {
 
 	public static String boardsOf(String user) {
 		return "boards:" + user;
+	}
+
+	/** A user's events page (GET /events/live). */
+	public static String eventsOf(String user) {
+		return "events:" + user;
 	}
 
 	/** topic -> (open stream -> who is reading) */

@@ -13,6 +13,13 @@ AngularJS front end. Signed-in users get:
   and remove friends, and share a folder or your blog with a whole group. A
   share follows the group: friends added later get access, friends removed lose
   it (and a removed friend's open blog page stops updating at once).
+- **My Events**: book events and meetings with other users. Invite users, or a
+  group of friends (everyone in it at the time); each invitee confirms or
+  declines, and can change their answer. The organizer can cancel the event,
+  which stays listed as cancelled. Events that overlap are flagged. Every status
+  updates without reloading the page: answers, bookings and cancellations by
+  others come in live, an event shows "Happening now" from its start and moves to
+  the past events when it ends.
 - **Picture viewing**: thumbnails and full-size views of uploaded pictures,
   resized on demand and cached in the database, with 90° rotation.
 - **Blog**: write, edit, search, and delete posts, and share the whole blog
@@ -94,6 +101,7 @@ src/test/java/mypackage/   unit tests per class, plus integration tests of the w
 | `/public/files`, `/public/pictures`, `/public/picture`, `/public/download` | `PublicController` | Shared files as JSON, picture bytes and zip downloads; only items marked Public |
 | `/files/grants`, `/files/grant`, `/files/revoke` | `FileController` | Share With User: who a folder is shared with; share it; stop sharing |
 | `/shared.do` | `SharedController` | Shared With Me page (AngularJS, `js/shared.js`) |
+| `/events.do`, `/events/list`, `/events/event`, `/events/reply`, `/events/cancel`, `/events/live` | `EventsController`, `EventStore` | My Events: your events (`?past=true` for the ones over); book (POST); confirm or decline (`{"answer"}`); the organizer cancels; live updates |
 | `/friends.do`, `/friends/groups`, `/friends/group`, `/friends/member` | `FriendsController`, `FriendGroups` | My Friends: your groups; create, rename (PUT), delete a group; add and remove friends. `/files/grant` and `/blog/grant` (and revoke) take `group` instead of `user` to share with a group |
 | `/shared/browse.do`, `/shared/viewthumbnail.do`, `/shared/viewpicture.do` | `SharedController` | Browse a folder shared with you (the share and picture pages in "shared" mode) |
 | `/shared/list`, `/shared/files`, `/shared/pictures`, `/shared/picture`, `/shared/download` | `SharedController` | Folders shared with you as JSON, picture bytes and zips; checks access on every request |
@@ -120,9 +128,10 @@ There are two MySQL databases (see `src/main/resources/database.ddl`):
   `text_value` for text, a user's login name or a `yyyy-mm-dd` date) and `board_grant` (who it is shared with, and whether they can edit);
   for groups of friends `friend_group`, `friend_group_member`,
   `user_folder_group_grant` and `user_blog_group_grant` (a folder or blog
-  shared with a group).
+  shared with a group); for events `user_event` and `event_invite` (each
+  invitee's answer: waiting, confirmed or declined).
 
-`user_folder_grant`, `user_blog_grant`, the board tables and the friend group tables were added in
+`user_folder_grant`, `user_blog_grant`, and the board, friend group and event tables were added in
 December 2026. On an existing MySQL database, create them with their
 `create table` and `create index` statements in `database.ddl`.
 A share follows the folder when it is renamed or moved, and is removed when the
@@ -161,10 +170,10 @@ With MySQL:
    The database URLs and other settings are in `application.properties`; any of
    them can be overridden on the command line, e.g. `--server.port=9090`.
 
-Live updates (blog and boards) are kept in memory, so run one copy of the app.
-Behind a reverse proxy, turn off response buffering for `/oldwebapp/blog/events`
-and `/oldwebapp/boards/events` (for nginx: `proxy_buffering off;`) so the
-updates are not held back.
+Live updates (blog, boards and events) are kept in memory, so run one copy of
+the app. Behind a reverse proxy, turn off response buffering for
+`/oldwebapp/blog/events`, `/oldwebapp/boards/events` and `/oldwebapp/events/live`
+(for nginx: `proxy_buffering off;`) so the updates are not held back.
 
 ## Tests
 

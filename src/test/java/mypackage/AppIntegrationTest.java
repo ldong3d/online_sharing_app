@@ -654,6 +654,61 @@ class AppIntegrationTest {
 	}
 
 	@Test
+	@SuppressWarnings("unchecked")
+	void anEventIsBookedAnsweredAndCancelledWithEveryoneSeeingIt() throws Exception {
+		String bob = me + "-ebob";
+		String carol = me + "-ecarol";
+		String dave = me + "-edave";
+		String stranger = me + "-estranger";
+		for (String user : new String[] { me, bob, carol, dave, stranger }) {
+			createUser(user);
+		}
+		Map<String, Object> made = json(send(post("/friends/group"), "{\"name\":\"Team\"}"));
+		long team = ((Number) ((List<Map<String, Object>>) made.get("groups")).get(0).get("id")).longValue();
+		send(post("/friends/member").param("group", "" + team), "{\"user\":\"" + carol + "\"}");
+		send(post("/friends/member").param("group", "" + team), "{\"user\":\"" + dave + "\"}");
+
+		MvcResult bobsPage = mvc.perform(get("/events/live").with(as(bob))).andReturn();
+		java.time.LocalDateTime start = java.time.LocalDateTime.now().plusDays(3).withHour(10).withMinute(0).withSecond(0).withNano(0);
+		MvcResult booked = send(post("/events/event"), "{\"title\":\"Kickoff\",\"place\":\"Room 3\",\"start\":\"" + start + "\",\"end\":\""
+				+ start.plusHours(1) + "\",\"invitees\":[\"" + bob + "\"],\"groups\":[" + team + "]}");
+		assertThat(booked.getResponse().getStatus()).isEqualTo(201);
+		long id = ((Number) json(booked).get("id")).longValue();
+		assertThat(streamed(bobsPage, "events")).contains("\"type\":\"events\"");
+
+		// everyone invited sees it, waiting for their answer; the stranger does not
+		Map<String, Object> bobs = ((List<Map<String, Object>>) json(mvc.perform(get("/events/list").with(as(bob))).andReturn()).get("events")).get(0);
+		assertThat(bobs.get("title")).isEqualTo("Kickoff");
+		assertThat(bobs.get("myAnswer")).isEqualTo("waiting");
+		assertThat(bobs.get("start")).isEqualTo(start.toString());
+		assertThat((List<Map<String, Object>>) bobs.get("invites")).extracting(i -> i.get("user")).containsExactlyInAnyOrder(bob, carol, dave);
+		assertThat((List<Object>) json(mvc.perform(get("/events/list").with(as(stranger))).andReturn()).get("events")).isEmpty();
+		assertThat(mvc.perform(post("/events/reply").param("id", "" + id).with(as(stranger)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"answer\":\"confirmed\"}")).andReturn().getResponse().getStatus()).isEqualTo(404);
+
+		// bob confirms, carol declines; the organizer sees it
+		mvc.perform(post("/events/reply").param("id", "" + id).with(as(bob)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"answer\":\"confirmed\"}")).andReturn();
+		mvc.perform(post("/events/reply").param("id", "" + id).with(as(carol)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"answer\":\"declined\"}")).andReturn();
+		Map<String, Object> mine = ((List<Map<String, Object>>) json(mvc.perform(get("/events/list").with(loggedIn())).andReturn()).get("events")).get(0);
+		assertThat(mine.get("mine")).isEqualTo(true);
+		assertThat((List<Map<String, Object>>) mine.get("invites")).extracting(i -> i.get("user") + "=" + i.get("status"))
+				.containsExactlyInAnyOrder(bob + "=confirmed", carol + "=declined", dave + "=waiting");
+
+		// only the organizer cancels; then nobody can answer, and it stays listed as cancelled
+		assertThat(mvc.perform(post("/events/cancel").param("id", "" + id).with(as(bob)).with(csrf())).andReturn().getResponse().getStatus())
+				.isEqualTo(403);
+		assertThat(mvc.perform(post("/events/cancel").param("id", "" + id).with(loggedIn()).with(csrf())).andReturn().getResponse().getStatus())
+				.isEqualTo(200);
+		assertThat(mvc.perform(post("/events/reply").param("id", "" + id).with(as(dave)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"answer\":\"confirmed\"}")).andReturn().getResponse().getStatus()).isEqualTo(409);
+		Map<String, Object> davesView = ((List<Map<String, Object>>) json(mvc.perform(get("/events/list").with(as(dave))).andReturn()).get("events")).get(0);
+		assertThat(davesView.get("status")).isEqualTo("cancelled");
+		assertThat(status(get("/events.do"))).isEqualTo(302);
+	}
+
+	@Test
 	void sharedWithMePagesNeedLogin() throws Exception {
 		assertThat(mvc.perform(get("/shared.do")).andReturn().getResponse().getRedirectedUrl()).endsWith("/login");
 		assertThat(mvc.perform(get("/shared.do").with(loggedIn())).andReturn().getResponse().getForwardedUrl())

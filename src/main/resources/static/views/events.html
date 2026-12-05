@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html ng-app="eventsApp">
+<head>
+<meta charset="UTF-8">
+<title>My Events</title>
+<link rel="stylesheet" href="/oldwebapp/css/common.css" type="text/css"/>
+<link rel="stylesheet" href="/oldwebapp/css/blog.css" type="text/css"/>
+<link rel="stylesheet" href="/oldwebapp/css/board.css" type="text/css"/>
+<link rel="stylesheet" href="/oldwebapp/css/events.css" type="text/css"/>
+<script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
+<script type="text/javascript" src="/oldwebapp/js/common.js"></script>
+<script type="text/javascript" src="/oldwebapp/js/events.js"></script>
+</head>
+<body ng-controller="EventsController as view" ng-cloak>
+<app-dialog></app-dialog>
+<div id="page" class="boards events">
+	<div id="header">
+		<p class="pagetitle">My Events
+			<span class="live" ng-class="{on: view.live.connected}" title="Changes made by others appear here as they happen">{{view.live.connected ? 'Live' : 'Not live'}}</span></p>
+	</div>
+
+	<div class="menu">
+		<ul class="menu1list">
+			<li class="menu1"><a href="/oldwebapp/index"><strong>Home</strong></a></li>
+			<li class="menu1"><a href="" ng-click="view.openForm()"><strong>Book an Event</strong></a></li>
+			<li class="menu1"><a href="" ng-click="view.showPast(!view.past)"><strong>{{view.past ? 'Upcoming Events' : 'Past Events'}}</strong></a></li>
+			<li class="menu1"><a href="/oldwebapp/friends.do"><strong>My Friends</strong></a></li>
+		</ul>
+	</div>
+
+	<div class="eventpage">
+		<form class="bookform" ng-if="view.form" ng-submit="view.book()">
+			<h3>Book an event</h3>
+			<table>
+				<tr><td class="label">Title</td><td><input type="text" class="title" ng-model="view.form.title" maxlength="255" placeholder="e.g. Project kickoff"></td></tr>
+				<tr><td class="label">Starts</td><td><input type="datetime-local" class="start" ng-model="view.form.start" step="60"></td></tr>
+				<tr><td class="label">Ends</td><td><input type="datetime-local" class="end" ng-model="view.form.end" step="60"></td></tr>
+				<tr><td class="label">Place</td><td><input type="text" class="place" ng-model="view.form.place" maxlength="255" placeholder="optional"></td></tr>
+				<tr><td class="label">Notes</td><td><textarea class="notes" ng-model="view.form.notes" maxlength="4000" placeholder="optional"></textarea></td></tr>
+				<tr><td class="label">Invite</td><td><input type="text" class="invitees" ng-model="view.form.invitees" placeholder="usernames, separated by commas"></td></tr>
+				<tr ng-if="view.myGroups.length"><td class="label">Groups</td><td>
+					<label class="groupchoice" ng-repeat="group in view.myGroups">
+						<input type="checkbox" ng-model="view.form.groups[group.id]"> {{group.name}} ({{group.members.length}})</label>
+				</td></tr>
+			</table>
+			<p class="formerror" ng-if="view.form.error">{{view.form.error}}</p>
+			<button type="submit" ng-disabled="view.form.saving">Book and Invite</button>
+			<button type="button" ng-click="view.form = null">Cancel</button>
+		</form>
+
+		<p class="error" ng-if="view.error">{{view.error}}</p>
+		<h3>{{view.past ? 'Past events' : 'Upcoming events'}}</h3>
+		<p class="none" ng-if="!view.loading && !view.events.length">{{view.past ? 'No past events.' : 'Nothing booked. Book an event to invite people.'}}</p>
+
+		<div class="event" ng-repeat="event in view.events track by event.id"
+			ng-class="{cancelled: event.status === 'cancelled', waiting: event.myAnswer === 'waiting' && event.status === 'booked' && event.phase !== 'over',
+				now: event.phase === 'now' && event.status === 'booked', over: event.phase === 'over', updated: view.flash[event.id]}">
+			<div class="when">{{event.when}}</div>
+			<div class="what">
+				<span class="title">{{event.title}}</span>
+				<span class="badge cancelledbadge" ng-if="event.status === 'cancelled'">Cancelled</span>
+				<span class="badge nowbadge" ng-if="event.status === 'booked' && event.phase === 'now'">Happening now</span>
+				<span class="badge overbadge" ng-if="event.phase === 'over' && !view.past">Over</span>
+				<span class="badge overlap" ng-if="event.overlaps.length" title="Also at this time: {{event.overlaps.join(', ')}}">&#9888; overlaps {{event.overlaps.join(', ')}}</span>
+			</div>
+			<div class="details">
+				<span class="place" ng-if="event.place">{{event.place}} &middot; </span>
+				<span class="organizer">organised by {{event.mine ? 'you' : event.organizerName}}</span>
+			</div>
+			<div class="notes" ng-if="event.notes">{{event.notes}}</div>
+			<ul class="invites">
+				<li ng-repeat="invite in event.invites" ng-class="invite.status" title="{{invite.user}}">
+					<span class="mark">{{view.marks[invite.status]}}</span> {{invite.name}}
+				</li>
+			</ul>
+			<div class="actions" ng-if="event.status === 'booked' && event.phase !== 'over'">
+				<span ng-if="!event.mine" class="you">You: {{view.answerText[event.myAnswer]}}</span>
+				<button type="button" class="confirm" ng-if="!event.mine && event.myAnswer !== 'confirmed'" ng-click="view.reply(event, 'confirmed')">Confirm</button>
+				<button type="button" class="decline" ng-if="!event.mine && event.myAnswer === 'waiting'" ng-click="view.reply(event, 'declined')">Decline</button>
+				<button type="button" class="decline" ng-if="!event.mine && event.myAnswer === 'confirmed'" ng-click="view.reply(event, 'declined')">Cancel My Attendance</button>
+				<button type="button" class="cancelevent" ng-if="event.mine" ng-click="view.cancel(event)">Cancel Event</button>
+			</div>
+		</div>
+	</div>
+</div>
+</body>
+</html>

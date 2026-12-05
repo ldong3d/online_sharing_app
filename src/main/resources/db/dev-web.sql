@@ -121,3 +121,25 @@ create index if not exists friend_group_owner on friend_group (owner_name);
 create index if not exists friend_group_member_name on friend_group_member (member_name);
 create index if not exists user_folder_group_grant_group on user_folder_group_grant (group_id);
 create index if not exists user_blog_group_grant_group on user_blog_group_grant (group_id);
+create table if not exists user_event (
+  event_id bigint not null auto_increment,
+  organizer varchar(255) not null,
+  title varchar(255) not null,
+  place varchar(255),
+  notes varchar(4000),
+  start_time timestamp not null,
+  end_time timestamp not null,
+  status varchar(10) not null,
+  create_date timestamp,
+  modify_date timestamp,
+  primary key (event_id)
+);
+create table if not exists event_invite (
+  event_id bigint not null,
+  invitee varchar(255) not null,
+  status varchar(10) not null,
+  reply_date timestamp,
+  primary key (event_id, invitee)
+);
+create index if not exists user_event_organizer on user_event (organizer);
+create index if not exists event_invite_invitee on event_invite (invitee);

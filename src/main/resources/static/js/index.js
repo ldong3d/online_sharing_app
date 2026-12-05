@@ -13,7 +13,7 @@
 			rename: 'Rename / Edit', remove: 'Remove / Delete', viewPictures: 'View Pictures', myHome: 'My Home',
 			name: 'Name', size: 'Size', modified: 'Modified', signedInAs: 'You Signed In As:',
 			lastLogin: 'You Last Login On:', logout: 'Log Out', parent: 'Parent Folder', albums: 'Create Albums',
-			friends: 'My Friends', shareFiles: 'Share Files', shareAlbums: 'Share Albums', blog: 'My Blog', boards: 'Project Boards',
+			friends: 'My Friends', shareFiles: 'Share Files', shareAlbums: 'Share Albums', blog: 'My Blog', boards: 'Project Boards', events: 'My Events',
 			moveTo: 'Move To', copyTo: 'Copy To', nothingSelected: 'You Did Not Select Any Folder or File!',
 			confirmDelete: 'Do You Want to Delete Selected?', selectToDownload: 'Please Select Files to Download',
 			confirmRename: function (oldName, newName) {
@@ -48,7 +48,7 @@
 			remove: '删除文档', viewPictures: '浏览图片', myHome: '我的家', name: '文件名', size: '大小',
 			modified: '修改日期', signedInAs: '欢迎你回来:', lastLogin: '你上次登陆是:', logout: '退出',
 			parent: '上级目录', albums: '创建相册', friends: '我的好友', shareFiles: '共享文件', shareAlbums: '共享相册',
-			blog: '我的博客', boards: '项目看板', moveTo: '移动到', copyTo: '复制到', nothingSelected: '请先选择文件夹和文件！',
+			blog: '我的博客', boards: '项目看板', events: '我的活动', moveTo: '移动到', copyTo: '复制到', nothingSelected: '请先选择文件夹和文件！',
 			confirmDelete: '请确认你要删除这些文件夹和文件？', selectToDownload: '请选择你要下载的文件和文件夹！',
 			confirmRename: function (oldName, newName) {
 				return '请确认更改\n旧文件(夹): ' + oldName + '\n为新文件(夹): ' + newName;
