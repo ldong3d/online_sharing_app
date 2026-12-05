@@ -469,4 +469,74 @@ public class BlogControllerTest {
 		verify(deleteGrant).setString(2, "bob");
 		verify(deleteGrant).executeUpdate();
 	}
+
+	// ----- live updates -----
+
+	private static MockHttpServletRequestBuilder asUser(MockHttpServletRequestBuilder builder, String user) {
+		return builder.with(r -> {
+			r.setRemoteUser(user);
+			return r;
+		});
+	}
+
+	/** The stream's text once it contains what, waiting for the background sender. */
+	private static String streamed(MvcResult stream, String what) throws Exception {
+		for (int i = 0; i < 100 && !stream.getResponse().getContentAsString().contains(what); i++) {
+			Thread.sleep(20);
+		}
+		return stream.getResponse().getContentAsString();
+	}
+
+	@Test
+	public void savesReturnTheStoredPostAndReachOpenPages() throws Exception {
+		BlogEvents events = new BlogEvents();
+		ReflectionTestUtils.setField(controller, "events", events);
+		try {
+			MvcResult stream = mvc.perform(as(get("/blog/events"))).andReturn();
+			assertTrue(stream.getRequest().isAsyncStarted());
+			assertEquals(1, events.openStreams("alice"));
+			assertTrue(streamed(stream, "event:ready").contains("event:ready"));
+
+			// the title is free, then the saved post is read back
+			when(getPost.executeQuery()).thenReturn(emptyResultSet(), resultSet(storedPost("Trip", "Day one")));
+			MvcResult saved = mvc.perform(json(post("/blog/post"), "{\"topic\":\"Trip\",\"text\":\"Day one\"}")
+					.header("X-Client-Id", "page-1")).andReturn();
+
+			assertEquals("Day one", ((Map<?, ?>) body(saved).get("post")).get("text"));
+			String text = streamed(stream, "event:post");
+			assertTrue(text, text.contains("event:post"));
+			assertTrue(text, text.contains("\"type\":\"created\""));
+			assertTrue(text, text.contains("\"text\":\"Day one\""));
+			assertTrue(text, text.contains("\"client\":\"page-1\""));
+
+			mvc.perform(as(delete("/blog/post")).param("topic", "Trip"));
+			assertTrue(streamed(stream, "deleted").contains("\"type\":\"deleted\",\"topic\":\"Trip\""));
+		} finally {
+			events.stop();
+		}
+	}
+
+	@Test
+	public void onlyReadersOfTheBlogGetItsStreamAndStoppingTheShareEndsIt() throws Exception {
+		BlogEvents events = new BlogEvents();
+		ReflectionTestUtils.setField(controller, "events", events);
+		try {
+			MvcResult refused = mvc.perform(asUser(get("/blog/events").param("owner", "alice"), "carol")).andReturn();
+			assertEquals(404, refused.getResponse().getStatus());
+			assertFalse(refused.getRequest().isAsyncStarted());
+			assertEquals(0, events.openStreams("alice"));
+
+			when(grantExists.executeQuery()).thenReturn(resultSet(row("1", 1)));
+			MvcResult reader = mvc.perform(asUser(get("/blog/events").param("owner", "alice"), "bob")).andReturn();
+			mvc.perform(as(get("/blog/events")));
+			assertTrue(reader.getRequest().isAsyncStarted());
+			assertEquals(2, events.openStreams("alice"));
+
+			mvc.perform(json(post("/blog/revoke"), "{\"user\":\"bob\"}"));
+
+			assertEquals("bob's page is closed, alice's own stays", 1, events.openStreams("alice"));
+		} finally {
+			events.stop();
+		}
+	}
 }

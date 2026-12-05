@@ -219,3 +219,25 @@ color: #CC6600;
 	opacity: 0.5;
 	cursor: default;
 }
+
+/* auto-save state next to DONE / CANCEL */
+.savestatus {
+	margin-left: 12px;
+	font-size: 11px;
+	color: #888888;
+}
+.savestatus.saved {
+	color: #2e7d32;
+}
+.savestatus.failed {
+	color: #c62828;
+}
+
+/* a reader's copy of the post just changed */
+.posttextareareadonly {
+	transition: background-color 1.5s;
+}
+.posttextareareadonly.updated {
+	background-color: #fff8d6;
+	transition: none;
+}

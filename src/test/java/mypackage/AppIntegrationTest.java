@@ -354,6 +354,49 @@ class AppIntegrationTest {
 	}
 
 	@Test
+	void readersOfASharedBlogSeeEachSaveLive() throws Exception {
+		String friend = me + "-live";
+		String stranger = me + "-nolive";
+		createUser(me);
+		createUser(friend);
+		createUser(stranger);
+		send(post("/blog/grant"), "{\"user\":\"" + friend + "\"}");
+
+		assertThat(status(get("/blog/events").param("owner", me).with(as(stranger)))).isEqualTo(404);
+		MvcResult stream = mvc.perform(get("/blog/events").param("owner", me).with(as(friend))).andReturn();
+		assertThat(stream.getRequest().isAsyncStarted()).isTrue();
+		assertThat(stream.getResponse().getContentType()).startsWith("text/event-stream");
+
+		// the editor's auto-saves: create, then keep changing the text
+		send(post("/blog/post"), "{\"topic\":\"Live trip\",\"text\":\"Day\"}");
+		MvcResult update = mvc.perform(put("/blog/post").param("topic", "Live trip").with(loggedIn()).with(csrf())
+				.header("X-Client-Id", "editor-1").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"topic\":\"Live trip\",\"text\":\"Day one at the beach\"}")).andReturn();
+		assertThat(json(update).get("post")).asString().contains("Day one at the beach");
+
+		String seen = streamed(stream, "Day one at the beach");
+		assertThat(seen).contains("event:post").contains("\"type\":\"created\"").contains("\"type\":\"updated\"")
+				.contains("\"text\":\"Day one at the beach\"").contains("\"client\":\"editor-1\"");
+
+		// stopping the share ends the friend's stream
+		send(post("/blog/revoke"), "{\"user\":\"" + friend + "\"}");
+		for (int i = 0; i < 100 && !stream.getRequest().getAsyncContext().getResponse().isCommitted(); i++) {
+			Thread.sleep(20);
+		}
+		send(post("/blog/post"), "{\"topic\":\"After\",\"text\":\"secret\"}");
+		Thread.sleep(200);
+		assertThat(stream.getResponse().getContentAsString()).doesNotContain("secret");
+	}
+
+	/** The stream's text once it contains what (it is sent from a background thread). */
+	private static String streamed(MvcResult stream, String what) throws Exception {
+		for (int i = 0; i < 100 && !stream.getResponse().getContentAsString().contains(what); i++) {
+			Thread.sleep(20);
+		}
+		return stream.getResponse().getContentAsString();
+	}
+
+	@Test
 	void sharedWithMePagesNeedLogin() throws Exception {
 		assertThat(mvc.perform(get("/shared.do")).andReturn().getResponse().getRedirectedUrl()).endsWith("/login");
 		assertThat(mvc.perform(get("/shared.do").with(loggedIn())).andReturn().getResponse().getForwardedUrl())

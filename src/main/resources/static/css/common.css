@@ -95,3 +95,23 @@
 .dialog.grants .granterror {
 	color: #CC0000;
 }
+
+/* live updates: a small dot that is green while the page receives them */
+.live {
+	display: inline-block;
+	margin-left: 10px;
+	font-size: 11px;
+	font-weight: normal;
+	color: #888888;
+}
+.live:before {
+	content: "\25CF";
+	margin-right: 3px;
+	color: #bbbbbb;
+}
+.live.on {
+	color: #2e7d32;
+}
+.live.on:before {
+	color: #2e7d32;
+}

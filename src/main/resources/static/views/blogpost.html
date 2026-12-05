@@ -12,7 +12,7 @@
 <body ng-controller="BlogPostController as page" ng-cloak>
 <app-dialog></app-dialog>
 <div id="page">
-	<div id="header"><p>&nbsp;</p></div>
+	<div id="header"><p>&nbsp;<span class="live" ng-if="page.mode === 'view' && page.post" ng-class="{on: page.live.connected}" title="Changes to this post appear here as they are saved">{{page.live.connected ? 'Live' : 'Not live'}}</span></p></div>
 
 	<div class="menu">
 		<ul class="menu1list">
@@ -35,18 +35,19 @@
 			<tr><td class="postlabel1">Title:&nbsp;&nbsp;</td><td class="postlabel2">{{page.post.topic}}</td></tr>
 			<tr><td class="postlabel1">Post Date:&nbsp;&nbsp;</td><td class="postlabel2">{{page.post.postDate | date:'yyyy/MM/dd HH:mm a'}}</td></tr>
 			<tr><td class="postlabel1">Last Modify Date:&nbsp;&nbsp;</td><td class="postlabel2">{{page.post.modifyDate | date:'yyyy/MM/dd HH:mm a'}}</td></tr>
-			<tr><td colspan="2" class="posttext"><div class="posttextareareadonly">{{page.post.text}}</div></td></tr>
+			<tr><td colspan="2" class="posttext"><div class="posttextareareadonly" ng-class="{updated: page.updated}">{{page.post.text}}</div></td></tr>
 		</table>
 
 		<form name="postForm" ng-submit="page.submit()" ng-if="page.mode === 'new' || (page.mode === 'edit' && page.post)">
 			<table id="posttable" cellpadding="0" cellspacing="0">
 				<tr ng-if="page.post"><td class="postlabel1">Author:&nbsp;&nbsp;</td><td class="postlabel2">{{page.post.author}}</td></tr>
-				<tr><td class="postlabel1">Title:&nbsp;&nbsp;</td><td class="postlabel2"><input type="text" class="inputtitle" ng-model="page.form.topic" maxlength="255" required></td></tr>
+				<tr><td class="postlabel1">Title:&nbsp;&nbsp;</td><td class="postlabel2"><input type="text" class="inputtitle" ng-model="page.form.topic" ng-change="page.changed()" maxlength="255" required></td></tr>
 				<tr ng-if="page.post"><td class="postlabel1">Post Date:&nbsp;&nbsp;</td><td class="postlabel2">{{page.post.postDate | date:'yyyy/MM/dd HH:mm a'}}</td></tr>
 				<tr ng-if="page.post"><td class="postlabel1">Last Modify Date:&nbsp;&nbsp;</td><td class="postlabel2">{{page.post.modifyDate | date:'yyyy/MM/dd HH:mm a'}}</td></tr>
-				<tr><td align="right" colspan="2" class="posttext"><textarea class="posttextarea" ng-model="page.form.text" ng-trim="false" spellcheck="true"></textarea></td></tr>
+				<tr><td align="right" colspan="2" class="posttext"><textarea class="posttextarea" ng-model="page.form.text" ng-change="page.changed()" ng-trim="false" spellcheck="true"></textarea></td></tr>
 				<tr><td colspan="2">
-					<input type="submit" value="SUBMIT" ng-disabled="page.saving"><input type="button" ng-click="page.cancel()" value="CANCEL">
+					<input type="submit" value="DONE" ng-disabled="page.saving"><input type="button" ng-click="page.cancel()" value="CANCEL">
+					<span class="savestatus" ng-class="page.status">{{page.statusText()}}</span>
 				</td></tr>
 			</table>
 		</form>

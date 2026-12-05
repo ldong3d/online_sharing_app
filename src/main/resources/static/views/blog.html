@@ -45,6 +45,7 @@
 			<span ng-if="blog.mode === 'range'">Posts from {{blog.rangeFrom | date:'yyyy/MM/dd'}} to {{blog.rangeTo | date:'yyyy/MM/dd'}}</span>
 			<span ng-if="blog.mode === 'search'">Topics matching "{{blog.searchText}}"</span>
 			<span class="error" ng-if="blog.loadError">{{blog.loadError}}</span>
+			<span class="live" ng-if="!blog.loadError" ng-class="{on: blog.live.connected}" title="New and changed posts appear here as they are saved">{{blog.live.connected ? 'Live' : 'Not live'}}</span>
 		</p>
 		<table id="blogtable" cellpadding="0" cellspacing="0" border="0">
 			<tr id="blogtablehead">

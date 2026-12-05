@@ -4,6 +4,8 @@
  * a date range (?from=&to=) or a title search (?search=), from /blog/posts.
  * Selected posts can be renamed in place or deleted.
  * With ?owner=name it shows another user's blog that they shared with you, read-only.
+ * The list follows live updates (/blog/events): posts appear, change title and go
+ * away as the owner saves them, without reloading the page.
  */
 (function (angular) {
 	'use strict';
@@ -59,8 +61,8 @@
 
 	angular.module('blogApp', ['oldwebapp.common'])
 
-		.controller('BlogController', ['$http', '$location', '$scope', '$q', 'dialog',
-			function ($http, $location, $scope, $q, dialog) {
+		.controller('BlogController', ['$http', '$location', '$scope', '$q', 'dialog', 'liveEvents', 'clientId',
+			function ($http, $location, $scope, $q, dialog, liveEvents, clientId) {
 				var blog = this;
 
 				blog.posts = [];
@@ -122,12 +124,15 @@
 					load({ from: day, to: day });
 				}
 
+				var lastParams = null; // what the list shows, for live refreshes
+
 				function load(params) {
 					blog.loading = true;
 					blog.loadError = null;
 					if (blog.owner) {
 						params.owner = blog.owner;
 					}
+					lastParams = params;
 					$http.get('/oldwebapp/blog/posts', { params: params }).then(function (response) {
 						blog.posts = response.data.posts || [];
 						blog.ownerName = response.data.ownerName || blog.owner;
@@ -142,6 +147,66 @@
 				function reload() {
 					readUrl();
 				}
+
+				// ---- live updates ----
+
+				/** Fetches the same list again quietly, keeping the ticks on posts still there. */
+				function refresh() {
+					if (!lastParams || blog.loading) {
+						return;
+					}
+					var params = lastParams;
+					$http.get('/oldwebapp/blog/posts', { params: params }).then(function (response) {
+						if (params !== lastParams) {
+							return; // the list changed meanwhile
+						}
+						var checked = {};
+						angular.forEach(blog.posts, function (post) {
+							if (post.checked) {
+								checked[post.topic] = true;
+							}
+						});
+						blog.posts = (response.data.posts || []).map(function (post) {
+							post.checked = !!checked[post.topic];
+							return post;
+						});
+						blog.loadError = null;
+					});
+				}
+
+				function onLiveChange(event) {
+					if (event.client === clientId || blog.renaming) {
+						return; // our own change (already shown), or the user is renaming here
+					}
+					var topic = event.oldTopic || event.topic;
+					var shown = blog.posts.filter(function (post) {
+						return post.topic === topic;
+					})[0];
+					if (event.type === 'deleted') {
+						blog.posts = blog.posts.filter(function (post) {
+							return post.topic !== event.topic;
+						});
+					} else if (event.type === 'updated' && shown && event.post) {
+						shown.topic = event.post.topic;
+						shown.modifyDate = event.post.modifyDate;
+						if (blog.mode === 'search') {
+							refresh(); // the new title may no longer match
+						}
+					} else {
+						refresh(); // a new post, or one that may now belong in this list
+					}
+				}
+
+				var live = liveEvents('/oldwebapp/blog/events' + (blog.owner ? '?owner=' + encodeURIComponent(blog.owner) : ''), {
+					post: onLiveChange,
+					ready: function (firstTime) {
+						if (!firstTime) {
+							refresh(); // reconnected: catch up on anything missed
+						}
+					}
+				});
+				blog.live = live.state;
+				$scope.$on('$destroy', live.close);
 
 				blog.selectedIso = function () {
 					return isoDay(blog.selectedDay);

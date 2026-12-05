@@ -71,6 +71,10 @@ public class BlogController {
 	@Qualifier("authDataSource")
 	private DataSource authDs;
 
+	/** Pushes saved changes to open blog pages (live updates). */
+	@Autowired(required = false)
+	private BlogEvents events;
+
 	@RequestMapping(value = "/blog.do", method = RequestMethod.GET)
 	public String getBlogPage() {
 		return "blog";
@@ -185,6 +189,7 @@ public class BlogController {
 			}
 			Map<String, Object> body = new LinkedHashMap<String, Object>();
 			body.put("topic", topic);
+			body.put("post", publish(con, user, "created", topic, null, request));
 			return respond(HttpStatus.CREATED, body);
 		} catch (SQLException e) {
 			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not save the post"));
@@ -225,6 +230,7 @@ public class BlogController {
 			}
 			Map<String, Object> body = new LinkedHashMap<String, Object>();
 			body.put("topic", topic);
+			body.put("post", publish(con, user, "updated", topic, oldTopic, request));
 			return respond(HttpStatus.OK, body);
 		} catch (SQLException e) {
 			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not save the post"));
@@ -240,12 +246,68 @@ public class BlogController {
 			if (ps.executeUpdate() == 0) {
 				return respond(HttpStatus.NOT_FOUND, error("This post does not exist"));
 			}
+			publish(con, request.getRemoteUser(), "deleted", topic, null, request);
 			Map<String, Object> body = new LinkedHashMap<String, Object>();
 			body.put("deleted", topic);
 			return respond(HttpStatus.OK, body);
 		} catch (SQLException e) {
 			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not delete the post"));
 		}
+	}
+
+	// ------------------------------------------------------------------ live updates
+
+	/**
+	 * Server-Sent Events for an open blog page: event "post" with
+	 * {"type":"created|updated|deleted","topic":..,"oldTopic":..,"post":{..with text..},"client":..}
+	 * whenever the blog's owner saves, renames or deletes a post. ?owner= as for reading.
+	 */
+	@RequestMapping(value = "/blog/events", method = RequestMethod.GET, produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+	@ResponseBody // also when the stream ends: no page to show
+	public Object events(@RequestParam(value = "owner", required = false) String owner, HttpServletRequest request) {
+		String user = readableBlog(owner, request);
+		if (user == null || events == null) {
+			return ResponseEntity.notFound().build(); // the page's EventSource gives up
+		}
+		return events.subscribe(user, request.getRemoteUser());
+	}
+
+	/**
+	 * Tells the open pages on user's blog what changed, and returns the stored post (null
+	 * for "deleted"). "client" is the X-Client-Id of the page that saved, so that page can
+	 * ignore its own change.
+	 */
+	private Map<String, Object> publish(Connection con, String user, String type, String topic, String oldTopic,
+			HttpServletRequest request) throws SQLException {
+		Map<String, Object> saved = null;
+		if (!"deleted".equals(type)) {
+			try (PreparedStatement ps = con.prepareStatement(GET_POST)) {
+				ps.setString(1, user);
+				ps.setString(2, BlogText.encode(topic));
+				try (ResultSet rs = ps.executeQuery()) {
+					if (rs.next()) {
+						saved = post(rs, user, true);
+					}
+				}
+			}
+		}
+		if (events != null) {
+			Map<String, Object> event = new LinkedHashMap<String, Object>();
+			event.put("type", type);
+			event.put("topic", topic);
+			if (oldTopic != null) {
+				event.put("oldTopic", oldTopic);
+			}
+			if (saved != null) {
+				event.put("post", saved);
+			}
+			String client = request.getHeader("X-Client-Id");
+			if (client != null) {
+				event.put("client", client);
+			}
+			events.publish(user, event);
+		}
+		return saved;
 	}
 
 	// ------------------------------------------------------------------ share my blog
@@ -329,6 +391,9 @@ public class BlogController {
 			ps.executeUpdate();
 		} catch (SQLException e) {
 			return respond(HttpStatus.INTERNAL_SERVER_ERROR, error("Could not stop sharing"));
+		}
+		if (events != null) {
+			events.drop(request.getRemoteUser(), form.get("user")); // their open pages stop updating now
 		}
 		Map<String, Object> body = new LinkedHashMap<String, Object>();
 		body.put("success", true);

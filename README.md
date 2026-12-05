@@ -13,6 +13,9 @@ AngularJS front end. Signed-in users get:
   resized on demand and cached in the database, with 90° rotation.
 - **Blog**: write, edit, search, and delete posts, and share the whole blog
   with other users, who can read it (but not change it) from "Shared With Me".
+  The editor saves by itself as you type, and open blog pages update live: readers
+  see a post change as it is written, and new, renamed and deleted posts appear in
+  the list without reloading.
 - **Login page with current weather**, from the [Open-Meteo](https://open-meteo.com/) API.
 - **Registration** for new accounts.
 - **English / Chinese** text on the file pages.
@@ -77,6 +80,7 @@ src/test/java/mypackage/   unit tests per class, plus integration tests of the w
 | `/shared/list`, `/shared/files`, `/shared/pictures`, `/shared/picture`, `/shared/download` | `SharedController` | Folders shared with you as JSON, picture bytes and zips; checks access on every request |
 | `/blog/posts`, `/blog/post` | `BlogController` | Blog posts as JSON: list by date or title search; get, create (POST), change (PUT), delete. `?owner=` reads a blog shared with you |
 | `/blog/grants`, `/blog/grant`, `/blog/revoke` | `BlogController` | Share My Blog: who can read your blog; share it; stop sharing |
+| `/blog/events` | `BlogController`, `BlogEvents` | Live updates: a Server-Sent Events stream of each save, rename and delete on a blog (`?owner=` for a shared one) |
 
 ## Data storage
 
@@ -127,6 +131,10 @@ With MySQL:
    ```
    The database URLs and other settings are in `application.properties`; any of
    them can be overridden on the command line, e.g. `--server.port=9090`.
+
+Live blog updates are kept in memory, so run one copy of the app. Behind a
+reverse proxy, turn off response buffering for `/oldwebapp/blog/events` (for
+nginx: `proxy_buffering off;`) so the updates are not held back.
 
 ## Tests
 

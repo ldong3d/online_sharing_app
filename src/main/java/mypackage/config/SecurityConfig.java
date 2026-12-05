@@ -39,8 +39,9 @@ public class SecurityConfig {
 	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 		http
 			.authorizeHttpRequests(auth -> auth
-				// the page controllers forward to static/views/*.html; the request was already checked
-				.dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR).permitAll()
+				// the page controllers forward to static/views/*.html, and live blog streams finish
+				// with an async dispatch; in both cases the request was already checked
+				.dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR, DispatcherType.ASYNC).permitAll()
 				.requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
 				.requestMatchers("/login", "/register", "/weather/**", "/public/**").permitAll()
 				.anyRequest().hasAuthority(USER_ROLE))
