@@ -40,7 +40,9 @@ AngularJS front end. Signed-in users get:
   properties and sharing, renames or deletes the board. Boards update live for
   everyone who can view them: cards, columns and properties change on every open
   page as soon as anyone changes them, and a page is told at once if its board is
-  deleted or no longer shared with that user.
+  deleted or no longer shared with that user. In an open card, text and number
+  values save as you type, and someone else with the same card open sees them
+  change as they are typed (except in a field they are changing themselves).
 - **Login page with current weather**, from the [Open-Meteo](https://open-meteo.com/) API.
 - **Registration** for new accounts.
 - **English / Chinese** text on the file pages.

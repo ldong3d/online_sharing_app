@@ -83,14 +83,15 @@
 						<span class="kind">date</span></td>
 					<td ng-switch-default>
 						<input type="text" class="propinput" ng-class="p.kind" ng-model="view.cardDialog.values[p.id]" ng-readonly="!view.canEdit"
-							ng-attr-inputmode="{{p.kind === 'number' ? 'decimal' : 'text'}}"> <span class="kind">{{p.kind}}</span></td>
+							ng-change="view.typed()" ng-attr-inputmode="{{p.kind === 'number' ? 'decimal' : 'text'}}"> <span class="kind">{{p.kind}}</span></td>
 				</tr>
 			</table>
+			<p class="savestate" ng-if="view.canEdit && !view.cardDialog.gone">{{view.saveState() || 'Text and numbers save as you type'}}</p>
 			<p class="formerror" ng-if="view.cardDialog.error">{{view.cardDialog.error}}</p>
 			<div class="dialog-buttons">
-				<button type="submit" ng-if="view.canEdit">Save</button>
-				<button type="button" class="deletecard" ng-if="view.canEdit" ng-click="view.deleteCard()">Delete Card</button>
-				<button type="button" ng-click="view.cardDialog = null">Close</button>
+				<button type="submit" ng-if="view.canEdit" ng-disabled="view.cardDialog.gone">Save</button>
+				<button type="button" class="deletecard" ng-if="view.canEdit" ng-disabled="view.cardDialog.gone" ng-click="view.deleteCard()">Delete Card</button>
+				<button type="button" ng-click="view.closeCard()">Close</button>
 			</div>
 		</form>
 	</div>

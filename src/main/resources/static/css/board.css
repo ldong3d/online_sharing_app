@@ -197,6 +197,11 @@
 	color: #999999;
 	font-size: 10px;
 }
+.dialog .savestate {
+	color: #888888;
+	font-size: 11px;
+	margin: 2px 0;
+}
 .dialog .formerror {
 	color: #c62828;
 	font-weight: normal;

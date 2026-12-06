@@ -9,8 +9,14 @@
  * (drag and drop, or the card's Column) and deletes cards; "can view" only looks.
  * Every change answers with the whole board, which replaces the one shown.
  *
+ * In an open card, text and number values save by themselves while you type (shortly
+ * after you pause, and at least every few seconds while you keep typing); Save saves the
+ * rest (title, column, users, dates). Save and the auto-save send only the fields you
+ * changed, so they never put back an older value someone else has since changed.
+ *
  * Live updates (/boards/events?board=): changes made by anyone else viewing the board
- * appear at once, the cards they touched briefly highlighted; a change to the sharing
+ * appear at once, the cards they touched briefly highlighted, also in a card you have
+ * open (as someone types in it), except in the fields you are changing; a change to the sharing
  * makes the page look again (your role may differ); if the board is deleted or no
  * longer shared with you, the page says so.
  */
@@ -27,6 +33,18 @@
 			return a + Math.round(Number(b) * 10000);
 		}, 0);
 		return total / 10000;
+	}
+
+	/** Save typed text and numbers this long after the last key press... */
+	var QUIET_MS = 600;
+	/** ...but no later than this after the first unsaved key press. */
+	var MAX_WAIT_MS = 2000;
+
+	/** A number BigDecimal reads (BoardController checks it again). */
+	var NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+
+	function blank(value) {
+		return value === undefined || value === null || String(value).trim() === '';
 	}
 
 	function pad(n) {
@@ -191,6 +209,7 @@
 						});
 					}
 					$window.document.title = board.title + ' - Project Boards';
+					refreshCard();
 				}
 
 				function load() {
@@ -314,46 +333,224 @@
 					}, alertFailure);
 				};
 
+				/** A card's value as its field in the card dialog holds it: a Date for a date, else a string. */
+				function fieldValue(property, value) {
+					if (property.kind === 'date') {
+						return blank(value) ? null : toDate(value);
+					}
+					return blank(value) ? '' : String(value);
+				}
+
+				/** Whether two field values are the same value (1.50 is 1.5; spaces alone are empty). */
+				function same(property, a, b) {
+					if (property.kind === 'date') {
+						return toDay(a) === toDay(b);
+					}
+					if (blank(a) || blank(b)) {
+						return blank(a) && blank(b);
+					}
+					if (property.kind === 'number' && NUMBER.test(String(a).trim()) && NUMBER.test(String(b).trim())) {
+						return Number(a) === Number(b);
+					}
+					return property.kind === 'text' ? a === b : String(a).trim() === String(b).trim();
+				}
+
+				/** A field value as the server takes it. */
+				function sendValue(property, value) {
+					return property.kind === 'date' ? toDay(value) : (value === null || value === undefined ? '' : String(value));
+				}
+
 				view.openCard = function (item) {
-					var values = {};
+					var d = {
+						card: item.card, title: item.card.title, columnId: item.card.columnId, values: {}, people: [],
+						// the card as the server last told it: a field that differs from it is one you are changing
+						base: { title: item.card.title, columnId: item.card.columnId, values: {} },
+						error: null, status: null, timer: null, firstChange: null, inFlight: null, again: false
+					};
 					// who a user property can be set to: the members, and anyone the card already has
-					var people = (view.board.members || []).map(function (m) {
+					d.people = (view.board.members || []).map(function (m) {
 						return { user: m.user, name: m.name };
 					});
-					angular.forEach(view.board.properties, function (p) {
-						var value = item.card.values[p.id];
-						var empty = value === undefined || value === null;
-						if (p.kind === 'date') {
-							values[p.id] = empty ? null : toDate(value);
-						} else {
-							values[p.id] = empty ? '' : String(value);
-						}
-						if (p.kind === 'user' && !empty && !people.some(function (m) { return m.user === value; })) {
-							people.push({ user: value, name: view.memberName(value) });
-						}
-					});
-					view.cardDialog = { card: item.card, title: item.card.title, columnId: item.card.columnId, values: values,
-						people: people, error: null };
+					view.cardDialog = d;
+					refreshCard();
 				};
-				view.saveCard = function () {
+
+				/**
+				 * Brings the open card up to date with the board (after any change, yours or someone
+				 * else's): every field you are not changing takes the card's value.
+				 */
+				function refreshCard() {
 					var d = view.cardDialog;
-					if (!view.canEdit || !d) {
+					if (!d || !view.board || d.gone) {
 						return;
 					}
-					var values = {};
-					angular.forEach(view.board.properties, function (p) {
-						var value = d.values[p.id];
-						values[p.id] = p.kind === 'date' ? toDay(value) : (value === null || value === undefined ? '' : String(value));
-					});
-					var body = { title: d.title, values: values };
-					if (d.columnId !== d.card.columnId) {
-						body.columnId = d.columnId;
+					var card = view.board.cards.filter(function (c) {
+						return c.id === d.card.id;
+					})[0];
+					if (!card) {
+						d.gone = true;
+						$timeout.cancel(d.timer);
+						d.status = null;
+						d.error = 'Someone else deleted this card';
+						return;
 					}
-					change('PUT', 'card', { board: boardId, card: d.card.id }, body).then(function () {
-						view.cardDialog = null;
+					d.card = card;
+					if (d.title === d.base.title) {
+						d.title = card.title;
+					}
+					if (d.columnId === d.base.columnId) {
+						d.columnId = card.columnId;
+					}
+					d.base.title = card.title;
+					d.base.columnId = card.columnId;
+					angular.forEach(view.board.properties, function (p) {
+						var value = fieldValue(p, card.values[p.id]);
+						if (!(p.id in d.base.values) || same(p, d.values[p.id], d.base.values[p.id])) {
+							d.values[p.id] = value;
+						}
+						d.base.values[p.id] = value;
+						var user = card.values[p.id];
+						if (p.kind === 'user' && !blank(user) && !d.people.some(function (m) { return m.user === user; })) {
+							d.people.push({ user: user, name: view.memberName(user) });
+						}
+					});
+				}
+
+				/** The fields of d you changed, as the server takes them; typedOnly: just text and numbers. */
+				function changes(d, typedOnly) {
+					var body = {};
+					var values = {};
+					var count = 0;
+					angular.forEach(view.board.properties, function (p) {
+						var typed = p.kind === 'text' || p.kind === 'number';
+						if ((typed || !typedOnly) && !same(p, d.values[p.id], d.base.values[p.id])) {
+							if (typedOnly && p.kind === 'number' && !blank(d.values[p.id]) && !NUMBER.test(String(d.values[p.id]).trim())) {
+								return; // not a number yet: wait for the rest of it
+							}
+							values[p.id] = sendValue(p, d.values[p.id]);
+							count++;
+						}
+					});
+					if (count) {
+						body.values = values;
+					}
+					if (!typedOnly && d.title !== d.base.title) {
+						body.title = d.title;
+						count++;
+					}
+					if (!typedOnly && d.columnId !== d.base.columnId) {
+						body.columnId = d.columnId;
+						count++;
+					}
+					return count ? body : null;
+				}
+
+				/** A number property of d you changed to something that is not a number, or undefined. */
+				function notANumber(d) {
+					return view.board.properties.filter(function (p) {
+						var value = d.values[p.id];
+						return p.kind === 'number' && !same(p, value, d.base.values[p.id]) && !blank(value)
+							&& !NUMBER.test(String(value).trim());
+					})[0];
+				}
+
+				/** ng-change on a text or number value: save it shortly. */
+				view.typed = function () {
+					var d = view.cardDialog;
+					if (!view.canEdit || !d || d.gone) {
+						return;
+					}
+					d.status = 'pending';
+					if (!d.firstChange) {
+						d.firstChange = Date.now();
+					}
+					$timeout.cancel(d.timer);
+					d.timer = $timeout(function () {
+						autoSave(d);
+					}, Math.max(0, Math.min(QUIET_MS, d.firstChange + MAX_WAIT_MS - Date.now())));
+				};
+
+				/** Saves the text and numbers typed in d; one save at a time. Resolves to true when they are saved. */
+				function autoSave(d) {
+					$timeout.cancel(d.timer);
+					d.timer = null;
+					if (d.inFlight) {
+						d.again = true;
+						return d.inFlight;
+					}
+					d.firstChange = null;
+					if (d.gone) {
+						return $q.resolve(false);
+					}
+					var body = changes(d, true);
+					if (!body) {
+						var wrong = notANumber(d);
+						d.status = wrong ? 'pending' : (d.status ? 'saved' : null);
+						d.error = wrong ? wrong.name + ' must be a number' : null;
+						return $q.resolve(!wrong);
+					}
+					d.status = 'saving';
+					d.inFlight = change('PUT', 'card', { board: boardId, card: d.card.id }, body).then(function () {
+						d.error = null;
+						return true;
 					}, function (problem) {
 						d.error = problem;
+						return false;
+					}).then(function (ok) {
+						d.inFlight = null;
+						if (d.again) {
+							d.again = false;
+							return autoSave(d);
+						}
+						d.status = ok ? 'saved' : 'failed';
+						return ok;
 					});
+					return d.inFlight;
+				}
+
+				view.saveState = function () {
+					switch (view.cardDialog && view.cardDialog.status) {
+						case 'pending': return 'Unsaved changes';
+						case 'saving': return 'Saving...';
+						case 'saved': return 'Saved';
+						default: return '';
+					}
+				};
+
+				view.saveCard = function () {
+					var d = view.cardDialog;
+					if (!view.canEdit || !d || d.gone) {
+						return;
+					}
+					autoSave(d).then(function () {
+						var body = changes(d, false);
+						if (!body) {
+							if (!d.error) {
+								view.cardDialog = null;
+							}
+							return;
+						}
+						change('PUT', 'card', { board: boardId, card: d.card.id }, body).then(function () {
+							if (view.cardDialog === d) {
+								view.cardDialog = null;
+							}
+						}, function (problem) {
+							d.error = problem;
+						});
+					});
+				};
+
+				/** Close: what you typed is saved (the auto-save), the rest is let go. */
+				view.closeCard = function () {
+					var d = view.cardDialog;
+					view.cardDialog = null;
+					if (d && view.canEdit && !d.gone && (d.timer || d.inFlight)) {
+						autoSave(d).then(function (ok) {
+							if (!ok) {
+								alertFailure(d.error || 'Could not save the change');
+							}
+						});
+					}
 				};
 				view.deleteCard = function () {
 					var d = view.cardDialog;
@@ -482,6 +679,9 @@
 
 				/** The board went away (deleted, or no longer shared with you). */
 				function gone(message) {
+					if (view.cardDialog) {
+						$timeout.cancel(view.cardDialog.timer);
+					}
 					view.board = null;
 					view.columns = [];
 					view.isOwner = false;
@@ -497,10 +697,7 @@
 					if (event.type === 'board' && event.board && view.board) {
 						event.board.role = view.board.role; // the same for us as before
 						flashChanges(event.board);
-						setBoard(event.board);
-						if (view.cardDialog && !view.board.cards.some(function (card) { return card.id === view.cardDialog.card.id; })) {
-							view.cardDialog.error = 'Someone else deleted this card';
-						}
+						setBoard(event.board); // also brings an open card up to date
 					} else if (event.type === 'access') {
 						load(); // your role, or the members, may have changed
 					} else if (event.type === 'revoked') {
