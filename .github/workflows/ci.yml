@@ -53,6 +53,6 @@ jobs:
         if: matrix.java == '17'
         uses: actions/upload-artifact@v7
         with:
-          name: oldwebapp-jar
-          path: target/oldwebapp.jar
+          name: kanban_project-jar
+          path: target/kanban_project.jar
           retention-days: 7

@@ -127,7 +127,7 @@
 			function load(fromLive) {
 				view.loading = true;
 				var past = view.past;
-				return $http.get('/oldwebapp/events/list', { params: past ? { past: true } : {} }).then(function (response) {
+				return $http.get('/kanban_project/events/list', { params: past ? { past: true } : {} }).then(function (response) {
 					if (past !== view.past) {
 						return; // switched lists meanwhile
 					}
@@ -161,7 +161,7 @@
 				start.setHours(start.getHours() + 1, 0, 0, 0); // the next full hour
 				var end = new Date(start.getTime() + 60 * 60 * 1000);
 				view.form = { title: '', place: '', notes: '', invitees: '', groups: {}, start: start, end: end, error: null, saving: false };
-				$http.get('/oldwebapp/friends/groups').then(function (response) {
+				$http.get('/kanban_project/friends/groups').then(function (response) {
 					view.myGroups = response.data.groups || [];
 				}, function () {
 					view.myGroups = [];
@@ -188,7 +188,7 @@
 					return;
 				}
 				f.saving = true;
-				$http.post('/oldwebapp/events/event', {
+				$http.post('/kanban_project/events/event', {
 					title: f.title, place: f.place, notes: f.notes, start: format(f.start), end: format(f.end),
 					invitees: invitees, groups: groups
 				}).then(function () {
@@ -205,7 +205,7 @@
 			// ---- answering and cancelling ----
 
 			view.reply = function (event, answer) {
-				$http.post('/oldwebapp/events/reply', { answer: answer }, { params: { id: event.id } }).then(load, function (response) {
+				$http.post('/kanban_project/events/reply', { answer: answer }, { params: { id: event.id } }).then(load, function (response) {
 					dialog.alert(errorOf(response, 'Could not save your answer'));
 					load();
 				});
@@ -214,7 +214,7 @@
 			view.cancel = function (event) {
 				dialog.confirm('Cancel "' + event.title + '"?\nEveryone invited will see it cancelled.', 'Cancel Event', 'Keep It').then(function (yes) {
 					if (yes) {
-						$http.post('/oldwebapp/events/cancel', null, { params: { id: event.id } }).then(load, function (response) {
+						$http.post('/kanban_project/events/cancel', null, { params: { id: event.id } }).then(load, function (response) {
 							dialog.alert(errorOf(response, 'Could not cancel the event'));
 						});
 					}
@@ -222,7 +222,7 @@
 			};
 
 			// ---- live updates ----
-			var live = liveEvents('/oldwebapp/events/live', {
+			var live = liveEvents('/kanban_project/events/live', {
 				post: function () {
 					load(true);
 				},

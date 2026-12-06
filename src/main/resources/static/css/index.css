@@ -481,7 +481,7 @@ ul.foldertree span.folder {
 	display: inline-block;
 	padding-left: 34px;
 	position: relative;
-	background: url(/oldwebapp/images/treeview/folder.gif) no-repeat 16px 1px;
+	background: url(/kanban_project/images/treeview/folder.gif) no-repeat 16px 1px;
 }
 ul.foldertree a.toggle {
 	position: absolute;

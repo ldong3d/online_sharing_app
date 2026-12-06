@@ -25,7 +25,7 @@
 
 			function load() {
 				list.loading = true;
-				$http.get('/oldwebapp/boards/list').then(function (response) {
+				$http.get('/kanban_project/boards/list').then(function (response) {
 					list.mine = response.data.mine || [];
 					list.shared = response.data.shared || [];
 					list.error = null;
@@ -37,7 +37,7 @@
 			}
 
 			list.boardUrl = function (board) {
-				return '/oldwebapp/board.do?id=' + board.id;
+				return '/kanban_project/board.do?id=' + board.id;
 			};
 
 			list.create = function () {
@@ -47,7 +47,7 @@
 					return;
 				}
 				list.creating = true;
-				$http.post('/oldwebapp/boards/board', { title: title }).then(function (response) {
+				$http.post('/kanban_project/boards/board', { title: title }).then(function (response) {
 					$window.location.href = list.boardUrl(response.data.board);
 				}, function (response) {
 					list.error = errorOf(response, 'Could not create the board');
@@ -62,13 +62,13 @@
 						if (!yes) {
 							return;
 						}
-						$http['delete']('/oldwebapp/boards/board', { params: { id: board.id } }).then(load, function (response) {
+						$http['delete']('/kanban_project/boards/board', { params: { id: board.id } }).then(load, function (response) {
 							dialog.alert(errorOf(response, 'Could not delete the board'));
 						});
 					});
 			};
 
-			var live = liveEvents('/oldwebapp/boards/events', {
+			var live = liveEvents('/kanban_project/boards/events', {
 				post: load,
 				ready: function (firstTime) {
 					if (!firstTime) {

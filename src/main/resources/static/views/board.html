@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <title>Project Board</title>
-<link rel="stylesheet" href="/oldwebapp/css/common.css" type="text/css"/>
-<link rel="stylesheet" href="/oldwebapp/css/blog.css" type="text/css"/>
-<link rel="stylesheet" href="/oldwebapp/css/board.css" type="text/css"/>
-<script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/common.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/board.js"></script>
+<link rel="stylesheet" href="/kanban_project/css/common.css" type="text/css"/>
+<link rel="stylesheet" href="/kanban_project/css/blog.css" type="text/css"/>
+<link rel="stylesheet" href="/kanban_project/css/board.css" type="text/css"/>
+<script type="text/javascript" src="/kanban_project/js/angular.1.8.2.min.js"></script>
+<script type="text/javascript" src="/kanban_project/js/common.js"></script>
+<script type="text/javascript" src="/kanban_project/js/board.js"></script>
 </head>
 <body ng-controller="BoardController as view" ng-cloak>
 <app-dialog></app-dialog>
@@ -21,14 +21,14 @@
 
 	<div class="menu">
 		<ul class="menu1list">
-			<li class="menu1"><a href="/oldwebapp/index"><strong>Home</strong></a></li>
-			<li class="menu1"><a href="/oldwebapp/boards.do"><strong>All Boards</strong></a></li>
+			<li class="menu1"><a href="/kanban_project/index"><strong>Home</strong></a></li>
+			<li class="menu1"><a href="/kanban_project/boards.do"><strong>All Boards</strong></a></li>
 			<li class="menu1" ng-if="view.isOwner"><a href="" ng-click="view.addColumn()"><strong>Add Column</strong></a></li>
 			<li class="menu1" ng-if="view.isOwner"><a href="" ng-click="view.openProperties()"><strong>Properties...</strong></a></li>
 			<li class="menu1" ng-if="view.isOwner"><a href="" ng-click="view.renameBoard()"><strong>Rename Board...</strong></a></li>
 			<li class="menu1" ng-if="view.isOwner"><a href="" ng-click="view.openShare()"><strong>Share Board...</strong></a></li>
 			<li class="menu1" ng-if="view.isOwner"><a href="" ng-click="view.deleteBoard()"><strong>Delete Board</strong></a></li>
-			<li class="menu1" ng-if="view.board && !view.isOwner"><a href="/oldwebapp/shared.do"><strong>Shared With Me</strong></a></li>
+			<li class="menu1" ng-if="view.board && !view.isOwner"><a href="/kanban_project/shared.do"><strong>Shared With Me</strong></a></li>
 		</ul>
 	</div>
 

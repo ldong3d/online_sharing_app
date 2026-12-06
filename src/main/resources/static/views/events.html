@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <title>My Events</title>
-<link rel="stylesheet" href="/oldwebapp/css/common.css" type="text/css"/>
-<link rel="stylesheet" href="/oldwebapp/css/blog.css" type="text/css"/>
-<link rel="stylesheet" href="/oldwebapp/css/board.css" type="text/css"/>
-<link rel="stylesheet" href="/oldwebapp/css/events.css" type="text/css"/>
-<script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/common.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/events.js"></script>
+<link rel="stylesheet" href="/kanban_project/css/common.css" type="text/css"/>
+<link rel="stylesheet" href="/kanban_project/css/blog.css" type="text/css"/>
+<link rel="stylesheet" href="/kanban_project/css/board.css" type="text/css"/>
+<link rel="stylesheet" href="/kanban_project/css/events.css" type="text/css"/>
+<script type="text/javascript" src="/kanban_project/js/angular.1.8.2.min.js"></script>
+<script type="text/javascript" src="/kanban_project/js/common.js"></script>
+<script type="text/javascript" src="/kanban_project/js/events.js"></script>
 </head>
 <body ng-controller="EventsController as view" ng-cloak>
 <app-dialog></app-dialog>
@@ -21,10 +21,10 @@
 
 	<div class="menu">
 		<ul class="menu1list">
-			<li class="menu1"><a href="/oldwebapp/index"><strong>Home</strong></a></li>
+			<li class="menu1"><a href="/kanban_project/index"><strong>Home</strong></a></li>
 			<li class="menu1"><a href="" ng-click="view.openForm()"><strong>Book an Event</strong></a></li>
 			<li class="menu1"><a href="" ng-click="view.showPast(!view.past)"><strong>{{view.past ? 'Upcoming Events' : 'Past Events'}}</strong></a></li>
-			<li class="menu1"><a href="/oldwebapp/friends.do"><strong>My Friends</strong></a></li>
+			<li class="menu1"><a href="/kanban_project/friends.do"><strong>My Friends</strong></a></li>
 		</ul>
 	</div>
 

@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <title>Alice's Home Page</title>
 <link rel="shortcut icon" href="/favicon.ico"/>
-<link rel="stylesheet" href="/oldwebapp/css/icons.css" type="text/css"/>
-<link rel="stylesheet" href="/oldwebapp/css/common.css" type="text/css"/>
-<link rel="stylesheet" href="/oldwebapp/css/index.css" type="text/css"/>
-<script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/common.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/index.js"></script>
+<link rel="stylesheet" href="/kanban_project/css/icons.css" type="text/css"/>
+<link rel="stylesheet" href="/kanban_project/css/common.css" type="text/css"/>
+<link rel="stylesheet" href="/kanban_project/css/index.css" type="text/css"/>
+<script type="text/javascript" src="/kanban_project/js/angular.1.8.2.min.js"></script>
+<script type="text/javascript" src="/kanban_project/js/common.js"></script>
+<script type="text/javascript" src="/kanban_project/js/index.js"></script>
 </head>
 <body ng-controller="IndexController as home" ng-cloak>
 <app-dialog></app-dialog>
@@ -43,7 +43,7 @@
 					<li class="menu2"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.deleteAlbum}}</strong></a></li>
 				</ul>
 			</li>
-			<li class="menu1"><a href="/oldwebapp/friends.do"><strong>{{home.text.friends}}</strong></a></li>
+			<li class="menu1"><a href="/kanban_project/friends.do"><strong>{{home.text.friends}}</strong></a></li>
 			<li class="menu1"><a href=""><strong>{{home.text.shareFiles}}</strong></a>
 				<ul class="menu2list">
 					<li class="menu2"><a href="" ng-click="home.share('Public')"><strong>{{home.text.sharePublic}}</strong></a></li>
@@ -55,9 +55,9 @@
 			</li>
 			<li class="menu1"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.shareAlbums}}</strong></a></li>
 			<li class="menu1"><a href="" ng-click="home.notAvailable()"><strong>{{home.text.manageAccount}}</strong></a></li>
-			<li class="menu1"><a href="/oldwebapp/blog.do"><strong>{{home.text.blog}}</strong></a></li>
-			<li class="menu1"><a href="/oldwebapp/boards.do"><strong>{{home.text.boards}}</strong></a></li>
-			<li class="menu1"><a href="/oldwebapp/events.do"><strong>{{home.text.events}}</strong></a></li>
+			<li class="menu1"><a href="/kanban_project/blog.do"><strong>{{home.text.blog}}</strong></a></li>
+			<li class="menu1"><a href="/kanban_project/boards.do"><strong>{{home.text.boards}}</strong></a></li>
+			<li class="menu1"><a href="/kanban_project/events.do"><strong>{{home.text.events}}</strong></a></li>
 		</ul>
 	</div>
 
@@ -73,15 +73,15 @@
 
 	<div id="middlebar">
 		<table cellpadding="0" cellspacing="0">
-			<tr><td class="nav"><a href="" ng-click="home.open('home')"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_star" />{{home.text.myHome}}</a><span ng-repeat="crumb in home.crumbs"> &gt;&gt;<a href="" ng-click="home.open(crumb.path)">{{crumb.name}}</a></span></td></tr>
+			<tr><td class="nav"><a href="" ng-click="home.open('home')"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_star" />{{home.text.myHome}}</a><span ng-repeat="crumb in home.crumbs"> &gt;&gt;<a href="" ng-click="home.open(crumb.path)">{{crumb.name}}</a></span></td></tr>
 		</table>
 		<ul class="filelist">
 			<li class="desc"><input class="checkbox" type="checkbox" ng-model="home.allChecked" ng-change="home.checkAll()"><strong class="label1">{{home.text.name}}</strong><strong class="label2">{{home.text.size}}</strong><strong class="label3">{{home.text.modified}}</strong><strong class="label4">{{home.text.shareTo}}</strong></li>
-			<li class="parentfolder" ng-if="home.folderPath && home.folderPath !== 'home'"><a href="" ng-click="home.open(home.parentPath())"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_turn_up" /> {{home.text.parent}}</a></li>
+			<li class="parentfolder" ng-if="home.folderPath && home.folderPath !== 'home'"><a href="" ng-click="home.open(home.parentPath())"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_turn_up" /> {{home.text.parent}}</a></li>
 		</ul>
 		<div id="navdetail">
 			<ul class="filelist">
-				<li id="newfolderli" ng-if="home.creating"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" /><input id="newfolderinput" type="text" ng-model="home.newFolderName"
+				<li id="newfolderli" ng-if="home.creating"><strong class="label1"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" /><input id="newfolderinput" type="text" ng-model="home.newFolderName"
 					ng-keyup="$event.keyCode === 13 && home.createFolder()"><input type="button" value="{{home.text.create}}" ng-click="home.createFolder()"><input type="button" value="{{home.text.cancel}}" ng-click="home.cancelNewFolder()"></strong></li>
 
 				<li class="message" ng-if="home.loadError">{{home.text.loadFailed}}</li>
@@ -89,17 +89,17 @@
 
 				<li ng-repeat="folder in home.folders" ng-class="home.renaming.item === folder ? 'detaillistrename' : 'detaillist'">
 					<input class="checkbox" type="checkbox" ng-model="folder.checked" ng-disabled="home.renaming.item === folder">
-					<a href="" ng-if="home.renaming.item !== folder" ng-click="home.open(home.childPath(folder.name))"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" />{{folder.name}}</strong><strong class="label2">&nbsp;</strong><strong class="label3">{{folder.modified | date:'yyyy/MM/dd HH:mm a'}}</strong><strong class="label4">{{home.folderShareText(folder)}}</strong></a>
-					<span ng-if="home.renaming.item === folder"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" /><input class="folderinputrename" type="text" ng-model="home.renameTo" ng-keyup="$event.keyCode === 13 && home.confirmRename()"><input type="button" value="{{home.text.renameButton}}" ng-click="home.confirmRename()"><input type="button" value="{{home.text.cancel}}" ng-click="home.cancelRename()"></strong><strong class="label4">{{home.folderShareText(folder)}}</strong></span>
+					<a href="" ng-if="home.renaming.item !== folder" ng-click="home.open(home.childPath(folder.name))"><strong class="label1"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" />{{folder.name}}</strong><strong class="label2">&nbsp;</strong><strong class="label3">{{folder.modified | date:'yyyy/MM/dd HH:mm a'}}</strong><strong class="label4">{{home.folderShareText(folder)}}</strong></a>
+					<span ng-if="home.renaming.item === folder"><strong class="label1"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder" /><input class="folderinputrename" type="text" ng-model="home.renameTo" ng-keyup="$event.keyCode === 13 && home.confirmRename()"><input type="button" value="{{home.text.renameButton}}" ng-click="home.confirmRename()"><input type="button" value="{{home.text.cancel}}" ng-click="home.cancelRename()"></strong><strong class="label4">{{home.folderShareText(folder)}}</strong></span>
 				</li>
 
 				<li ng-repeat="file in home.files" ng-class="home.renaming.item === file ? 'detaillistrename' : 'detaillist'">
 					<input class="checkbox" type="checkbox" ng-model="file.checked" ng-disabled="home.renaming.item === file">
 					<span ng-if="home.renaming.item !== file">
-						<a ng-if="home.isPicture(file)" ng-href="{{home.pictureUrl(file)}}"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_blue" />{{file.name}}</strong></a>
-						<strong class="label1" ng-if="!home.isPicture(file)"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_blue" />{{file.name}}</strong><strong class="label2">{{home.sizeText(file.size)}}</strong><strong class="label3">{{file.modified | date:'yyyy/MM/dd HH:mm a'}}</strong><strong class="label4">{{home.shareText(file.share)}}</strong>
+						<a ng-if="home.isPicture(file)" ng-href="{{home.pictureUrl(file)}}"><strong class="label1"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_blue" />{{file.name}}</strong></a>
+						<strong class="label1" ng-if="!home.isPicture(file)"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_blue" />{{file.name}}</strong><strong class="label2">{{home.sizeText(file.size)}}</strong><strong class="label3">{{file.modified | date:'yyyy/MM/dd HH:mm a'}}</strong><strong class="label4">{{home.shareText(file.share)}}</strong>
 					</span>
-					<span ng-if="home.renaming.item === file"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_blue" /><input class="fileinputrename" type="text" ng-model="home.renameTo" ng-keyup="$event.keyCode === 13 && home.confirmRename()"><input type="button" value="{{home.text.renameButton}}" ng-click="home.confirmRename()"><input type="button" value="{{home.text.cancel}}" ng-click="home.cancelRename()"></strong><strong class="label2">{{home.sizeText(file.size)}}</strong><strong class="label3">{{file.modified | date:'yyyy/MM/dd HH:mm a'}}</strong><strong class="label4">{{home.shareText(file.share)}}</strong></span>
+					<span ng-if="home.renaming.item === file"><strong class="label1"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_blue" /><input class="fileinputrename" type="text" ng-model="home.renameTo" ng-keyup="$event.keyCode === 13 && home.confirmRename()"><input type="button" value="{{home.text.renameButton}}" ng-click="home.confirmRename()"><input type="button" value="{{home.text.cancel}}" ng-click="home.cancelRename()"></strong><strong class="label2">{{home.sizeText(file.size)}}</strong><strong class="label3">{{file.modified | date:'yyyy/MM/dd HH:mm a'}}</strong><strong class="label4">{{home.shareText(file.share)}}</strong></span>
 				</li>
 			</ul>
 		</div>
@@ -107,16 +107,16 @@
 
 	<div class="leftbar">
 		<ul class="fileactionlist">
-			<li><a href="" ng-click="home.startNewFolder()"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_add" /> {{home.text.newFolder}}</strong></a></li>
-			<li><a href="" ng-click="home.upload()"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_get_blue" /> {{home.text.upload}}</strong></a></li>
-			<li><a href="" ng-click="home.download()"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_put_blue" /> {{home.text.download}}</strong></a></li>
-			<li><a href="" ng-click="home.viewPictures()"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_camera_blue" /> {{home.text.viewPictures}}</strong></a></li>
-			<li><a href="" ng-click="home.startRename()"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_edit_blue" /> {{home.text.rename}}</strong></a></li>
-			<li><a href="" ng-click="home.startMoveOrCopy(true)"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_page_blue" /> {{home.text.copyTo}}</strong></a></li>
-			<li><a href="" ng-click="home.startMoveOrCopy(false)"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_go_blue" /> {{home.text.moveTo}}</strong></a></li>
-			<li><a href="" ng-click="home.remove()"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_cross" /> {{home.text.remove}}</strong></a></li>
-			<li><a href="" ng-click="home.startShareWithUser()"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_user_add" /> {{home.text.shareWithUser}}</strong></a></li>
-			<li><a href="" ng-click="home.sharedWithMe()"><strong class="actionlabel"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_user" /> {{home.text.sharedWithMe}}</strong></a></li>
+			<li><a href="" ng-click="home.startNewFolder()"><strong class="actionlabel"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_add" /> {{home.text.newFolder}}</strong></a></li>
+			<li><a href="" ng-click="home.upload()"><strong class="actionlabel"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_get_blue" /> {{home.text.upload}}</strong></a></li>
+			<li><a href="" ng-click="home.download()"><strong class="actionlabel"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_put_blue" /> {{home.text.download}}</strong></a></li>
+			<li><a href="" ng-click="home.viewPictures()"><strong class="actionlabel"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_camera_blue" /> {{home.text.viewPictures}}</strong></a></li>
+			<li><a href="" ng-click="home.startRename()"><strong class="actionlabel"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_edit_blue" /> {{home.text.rename}}</strong></a></li>
+			<li><a href="" ng-click="home.startMoveOrCopy(true)"><strong class="actionlabel"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_page_blue" /> {{home.text.copyTo}}</strong></a></li>
+			<li><a href="" ng-click="home.startMoveOrCopy(false)"><strong class="actionlabel"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_go_blue" /> {{home.text.moveTo}}</strong></a></li>
+			<li><a href="" ng-click="home.remove()"><strong class="actionlabel"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_cross" /> {{home.text.remove}}</strong></a></li>
+			<li><a href="" ng-click="home.startShareWithUser()"><strong class="actionlabel"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_user_add" /> {{home.text.shareWithUser}}</strong></a></li>
+			<li><a href="" ng-click="home.sharedWithMe()"><strong class="actionlabel"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_user" /> {{home.text.sharedWithMe}}</strong></a></li>
 		</ul>
 	</div>
 </div>
@@ -134,7 +134,7 @@
 
 <div class="dialog-overlay" ng-if="home.picker">
 	<div class="dialog picker" role="dialog">
-		<p><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons" ng-class="home.picker.copy ? 's_folder_page_blue' : 's_folder_go_blue'" />
+		<p><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons" ng-class="home.picker.copy ? 's_folder_page_blue' : 's_folder_go_blue'" />
 			{{home.picker.copy ? home.text.copyTo : home.text.moveTo}}:</p>
 		<p>{{home.text.selectDestination}}</p>
 		<div class="pickertree">
@@ -174,7 +174,7 @@
 			<button type="submit">{{home.text.shareButton}}</button>
 		</form>
 		<p class="nogroups" ng-if="home.grantDialog.myGroups && !home.grantDialog.myGroups.length">{{home.text.noGroups}}
-			<a href="/oldwebapp/friends.do">{{home.text.friends}}</a></p>
+			<a href="/kanban_project/friends.do">{{home.text.friends}}</a></p>
 		<p class="granterror" ng-if="home.grantDialog.error">{{home.grantDialog.error}}</p>
 		<div class="dialog-buttons"><button type="button" ng-click="home.closeGrantDialog()">{{home.text.close}}</button></div>
 	</div>

@@ -82,7 +82,7 @@
   </dependencies>
 
   <build>
-    <finalName>oldwebapp</finalName>
+    <finalName>kanban_project</finalName>
     <plugins>
       <plugin>
         <groupId>org.springframework.boot</groupId>

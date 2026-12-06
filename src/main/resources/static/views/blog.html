@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <title>My Blog</title>
-<link rel="stylesheet" href="/oldwebapp/css/common.css" type="text/css"/>
-<link rel="stylesheet" href="/oldwebapp/css/blog.css" type="text/css"/>
-<script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/common.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/bloghistory.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/blog.js"></script>
+<link rel="stylesheet" href="/kanban_project/css/common.css" type="text/css"/>
+<link rel="stylesheet" href="/kanban_project/css/blog.css" type="text/css"/>
+<script type="text/javascript" src="/kanban_project/js/angular.1.8.2.min.js"></script>
+<script type="text/javascript" src="/kanban_project/js/common.js"></script>
+<script type="text/javascript" src="/kanban_project/js/bloghistory.js"></script>
+<script type="text/javascript" src="/kanban_project/js/blog.js"></script>
 </head>
 <body ng-controller="BlogController as blog" ng-cloak>
 <app-dialog></app-dialog>
@@ -17,9 +17,9 @@
 
 	<div class="menu">
 		<ul class="menu1list">
-			<li class="menu1"><a href="/oldwebapp/index"><strong>Home</strong></a></li>
+			<li class="menu1"><a href="/kanban_project/index"><strong>Home</strong></a></li>
 			<li class="menu1"><a href="" ng-click="blog.listToday()"><strong>List Topics</strong></a></li>
-			<li class="menu1" ng-if="!blog.readOnly"><a href="/oldwebapp/blogpost.do?new=true"><strong>New Topic</strong></a></li>
+			<li class="menu1" ng-if="!blog.readOnly"><a href="/kanban_project/blogpost.do?new=true"><strong>New Topic</strong></a></li>
 			<li class="menu1" ng-if="!blog.readOnly"><a href="" ng-click="blog.startRename()"><strong>Edit / Rename</strong></a></li>
 			<li class="menu1" ng-if="!blog.readOnly"><a href="" ng-click="blog.deleteSelected()"><strong>Remove / Delete</strong></a></li>
 			<li class="menu1 undo" ng-if="!blog.readOnly" ng-class="{disabled: !blog.history.canUndo()}"><a href="" ng-click="blog.undo()" title="{{blog.history.undoLabel()}} (Ctrl+Z)"><strong>Undo</strong></a></li>
@@ -27,7 +27,7 @@
 			<li class="menu1"><a href="" ng-click="blog.openPanel('search')"><strong>Search Topics</strong></a></li>
 			<li class="menu1"><a href="" ng-click="blog.openPanel('date')"><strong>Search By Date</strong></a></li>
 			<li class="menu1" ng-if="!blog.readOnly"><a href="" ng-click="blog.openShareDialog()"><strong>Share My Blog...</strong></a></li>
-			<li class="menu1" ng-if="blog.readOnly"><a href="/oldwebapp/shared.do"><strong>Shared With Me</strong></a></li>
+			<li class="menu1" ng-if="blog.readOnly"><a href="/kanban_project/shared.do"><strong>Shared With Me</strong></a></li>
 		</ul>
 	</div>
 
@@ -123,7 +123,7 @@
 			<button type="submit">Share</button>
 		</form>
 		<p class="nogroups" ng-if="blog.shareDialog.myGroups && !blog.shareDialog.myGroups.length">To share with a whole group of friends at once,
-			make one on <a href="/oldwebapp/friends.do">My Friends</a></p>
+			make one on <a href="/kanban_project/friends.do">My Friends</a></p>
 		<p class="granterror" ng-if="blog.shareDialog.error">{{blog.shareDialog.error}}</p>
 		<div class="dialog-buttons"><button type="button" ng-click="blog.closeShareDialog()">Close</button></div>
 	</div>

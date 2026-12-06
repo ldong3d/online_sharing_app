@@ -108,7 +108,7 @@
 			}
 
 			function load(lang) {
-				var url = '/oldwebapp/upload/folders' + (lang ? '?lang=' + lang : '');
+				var url = '/kanban_project/upload/folders' + (lang ? '?lang=' + lang : '');
 				$http.get(url).then(function (response) {
 					up.lang = response.data.lang === 'ch' ? 'ch' : 'en';
 					up.text = TEXT[up.lang];
@@ -164,7 +164,7 @@
 				}
 				busy = true;
 				item.status = 'uploading';
-				$http.post('/oldwebapp/upload?folderpath=' + encodeURIComponent(item.folderPath), item.file, {
+				$http.post('/kanban_project/upload?folderpath=' + encodeURIComponent(item.folderPath), item.file, {
 					headers: { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(item.name) },
 					transformRequest: angular.identity,
 					uploadEventHandlers: {

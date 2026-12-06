@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <link rel="SHORTCUT ICON" href="/favicon.ico" />
 <title>Alice's Home Page</title>
-<link rel="stylesheet" href="/oldwebapp/css/login.css" type="text/css"/>
-<script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/login.js"></script>
+<link rel="stylesheet" href="/kanban_project/css/login.css" type="text/css"/>
+<script type="text/javascript" src="/kanban_project/js/angular.1.8.2.min.js"></script>
+<script type="text/javascript" src="/kanban_project/js/login.js"></script>
 </head>
 <body ng-controller="LoginController as login" ng-cloak>
 	<div id="page">
@@ -56,7 +56,7 @@
 		<div id="leftbar">
 			<p class="loginmessage error" ng-if="login.failed">Wrong username or password.</p>
 			<p class="loginmessage" ng-if="login.loggedOut">You have logged out.</p>
-			<form name="loginForm" class="loginform" method="POST" action="/oldwebapp/j_security_check" ng-submit="login.beforeSubmit()">
+			<form name="loginForm" class="loginform" method="POST" action="/kanban_project/j_security_check" ng-submit="login.beforeSubmit()">
 				<input type="hidden" name="_csrf" ng-value="login.csrfToken">
 				<ul class="loginlist"><!-- list keeps labels and inputs lined up -->
 					<li>
@@ -72,7 +72,7 @@
 			</form>
 			<ul class="register" style="background-color:#FFFFFF;">
 				<li>NOT A MEMBER?</li>
-				<li>PLEASE REGISTER <a href="/oldwebapp/register">HERE</a></li>
+				<li>PLEASE REGISTER <a href="/kanban_project/register">HERE</a></li>
 			</ul>
 		</div>
 	</div>

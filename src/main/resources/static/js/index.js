@@ -125,7 +125,7 @@
 						params.lang = lang;
 					}
 					home.loading = true;
-					return $http.get('/oldwebapp/files/list', { params: params }).then(function (response) {
+					return $http.get('/kanban_project/files/list', { params: params }).then(function (response) {
 						var data = response.data;
 						setLanguage(data.lang);
 						home.user = data.user;
@@ -163,7 +163,7 @@
 
 				function post(action, body) {
 					body.folderPath = home.folderPath;
-					return $http.post('/oldwebapp/files/' + action, body);
+					return $http.post('/kanban_project/files/' + action, body);
 				}
 
 				home.setLanguage = function (lang) {
@@ -184,18 +184,18 @@
 					return /\.jpg$/i.test(file.name);
 				};
 				home.pictureUrl = function (file) {
-					return '/oldwebapp/viewpicture.do?folderpath=' + encodeURIComponent(home.folderPath) +
+					return '/kanban_project/viewpicture.do?folderpath=' + encodeURIComponent(home.folderPath) +
 						'&pic=' + encodeURIComponent(file.name);
 				};
 				home.viewPictures = function () {
-					$window.location.href = '/oldwebapp/viewthumbnail.do?folderpath=' + encodeURIComponent(home.folderPath);
+					$window.location.href = '/kanban_project/viewthumbnail.do?folderpath=' + encodeURIComponent(home.folderPath);
 				};
 				// POST, so another site cannot log you out; the page then goes to the login page
 				home.logout = function () {
 					function toLogin() {
-						$window.location.href = '/oldwebapp/login?logout';
+						$window.location.href = '/kanban_project/login?logout';
 					}
-					$http.post('/oldwebapp/logout').then(toLogin, toLogin);
+					$http.post('/kanban_project/logout').then(toLogin, toLogin);
 				};
 				home.notAvailable = function () {
 					dialog.alert(home.text.notAvailable);
@@ -337,7 +337,7 @@
 						dialog.alert(home.text.selectToDownload);
 						return;
 					}
-					var url = '/oldwebapp/download.do?folderpath=' + encodeURIComponent(home.folderPath);
+					var url = '/kanban_project/download.do?folderpath=' + encodeURIComponent(home.folderPath);
 					s.files.forEach(function (f) {
 						url += '&file=' + encodeURIComponent(f.name);
 					});
@@ -347,7 +347,7 @@
 					$window.location.href = url;
 				};
 				home.upload = function () {
-					$window.open('/oldwebapp/upload?folderpath=' + encodeURIComponent(home.folderPath), 'UploadFiles',
+					$window.open('/kanban_project/upload?folderpath=' + encodeURIComponent(home.folderPath), 'UploadFiles',
 						'width=800,height=800,resizable=0,menubar=0,scrollbars=0,location=0,toolbar=0,status=0');
 				};
 				// coming back from the upload window: show the new files
@@ -375,7 +375,7 @@
 				};
 				home.showShareLink = function () {
 					home.shareLink = $window.location.protocol + '//' + $window.location.host +
-						'/oldwebapp/public/publicshare.do?p1=' + encodeURIComponent(home.folderPath) +
+						'/kanban_project/public/publicshare.do?p1=' + encodeURIComponent(home.folderPath) +
 						'&p2=' + encodeURIComponent(home.user);
 				};
 				home.closeShareLink = function () {
@@ -388,7 +388,7 @@
 				function loadGrants() {
 					var d = home.grantDialog;
 					d.loading = true;
-					$http.get('/oldwebapp/files/grants', { params: { folderpath: home.folderPath, name: d.folder.name } })
+					$http.get('/kanban_project/files/grants', { params: { folderpath: home.folderPath, name: d.folder.name } })
 						.then(function (response) {
 							d.grants = response.data.grants || [];
 							d.groupGrants = response.data.groups || [];
@@ -408,7 +408,7 @@
 						error: null, loading: true };
 					loadGrants();
 					var d = home.grantDialog;
-					$http.get('/oldwebapp/friends/groups').then(function (response) {
+					$http.get('/kanban_project/friends/groups').then(function (response) {
 						d.myGroups = response.data.groups || [];
 						d.group = d.myGroups.length ? d.myGroups[0].id : null;
 					}, function () {
@@ -458,7 +458,7 @@
 					load(null); // the Share column shows the new count
 				};
 				home.sharedWithMe = function () {
-					$window.location.href = '/oldwebapp/shared.do';
+					$window.location.href = '/kanban_project/shared.do';
 				};
 
 				// ---------- move / copy ----------
@@ -469,7 +469,7 @@
 						return;
 					}
 					home.picker = { copy: copy, root: null, open: { home: true }, selected: null, items: s };
-					$http.get('/oldwebapp/upload/folders').then(function (response) {
+					$http.get('/kanban_project/upload/folders').then(function (response) {
 						if (home.picker) {
 							home.picker.root = response.data.root;
 						}

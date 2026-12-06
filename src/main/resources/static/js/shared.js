@@ -41,7 +41,7 @@
 
 			function load(lang) {
 				view.loading = true;
-				$http.get('/oldwebapp/shared/list', { params: lang ? { lang: lang } : {} }).then(function (response) {
+				$http.get('/kanban_project/shared/list', { params: lang ? { lang: lang } : {} }).then(function (response) {
 					view.lang = response.data.lang === 'ch' ? 'ch' : 'en';
 					view.text = TEXT[view.lang];
 					view.shares = response.data.shares || [];
@@ -60,16 +60,16 @@
 			};
 
 			view.browseUrl = function (share) {
-				return '/oldwebapp/shared/browse.do?p1=' + encodeURIComponent(share.folderPath) +
+				return '/kanban_project/shared/browse.do?p1=' + encodeURIComponent(share.folderPath) +
 					'&p2=' + encodeURIComponent(share.owner);
 			};
 
 			view.blogUrl = function (blog) {
-				return '/oldwebapp/blog.do?owner=' + encodeURIComponent(blog.owner);
+				return '/kanban_project/blog.do?owner=' + encodeURIComponent(blog.owner);
 			};
 
 			view.boardUrl = function (board) {
-				return '/oldwebapp/board.do?id=' + board.id;
+				return '/kanban_project/board.do?id=' + board.id;
 			};
 
 			view.pathText = function (share) {

@@ -29,7 +29,7 @@
 
 			function load() {
 				view.loading = true;
-				$http.get('/oldwebapp/friends/groups').then(show, function (response) {
+				$http.get('/kanban_project/friends/groups').then(show, function (response) {
 					view.error = errorOf(response, 'Could not load your groups');
 				}).finally(function () {
 					view.loading = false;
@@ -46,7 +46,7 @@
 					view.error = 'Please type in a name for the group';
 					return;
 				}
-				$http.post('/oldwebapp/friends/group', { name: name }).then(function (response) {
+				$http.post('/kanban_project/friends/group', { name: name }).then(function (response) {
 					show(response);
 					view.newName = '';
 					view.error = null;
@@ -63,7 +63,7 @@
 			};
 			view.rename = function (group) {
 				var ui = view.ui(group);
-				$http.put('/oldwebapp/friends/group', { name: ui.name }, { params: { id: group.id } }).then(function (response) {
+				$http.put('/kanban_project/friends/group', { name: ui.name }, { params: { id: group.id } }).then(function (response) {
 					show(response);
 					ui.renaming = false;
 					ui.error = null;
@@ -76,7 +76,7 @@
 				dialog.confirm('Delete the group "' + group.name + '"?\nFolders and your blog shared with it will no longer be shared with its friends.',
 					'Delete').then(function (yes) {
 					if (yes) {
-						$http['delete']('/oldwebapp/friends/group', { params: { id: group.id } }).then(show, function (response) {
+						$http['delete']('/kanban_project/friends/group', { params: { id: group.id } }).then(show, function (response) {
 							dialog.alert(errorOf(response, 'Could not delete the group'));
 						});
 					}
@@ -90,7 +90,7 @@
 					ui.error = 'Please type in a username';
 					return;
 				}
-				$http.post('/oldwebapp/friends/member', { user: user }, { params: { group: group.id } }).then(function (response) {
+				$http.post('/kanban_project/friends/member', { user: user }, { params: { group: group.id } }).then(function (response) {
 					show(response);
 					ui.user = '';
 					ui.error = null;
@@ -103,7 +103,7 @@
 				dialog.confirm('Remove ' + member.name + ' from "' + group.name + '"?\nThey will no longer see what is shared with the group.',
 					'Remove').then(function (yes) {
 					if (yes) {
-						$http['delete']('/oldwebapp/friends/member', { params: { group: group.id, user: member.user } }).then(show,
+						$http['delete']('/kanban_project/friends/member', { params: { group: group.id, user: member.user } }).then(show,
 							function (response) {
 								view.ui(group).error = errorOf(response, 'Could not remove the friend');
 							});

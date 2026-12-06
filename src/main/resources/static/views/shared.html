@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <title>Shared With Me</title>
 <link rel="shortcut icon" href="/favicon.ico"/>
-<link rel="stylesheet" href="/oldwebapp/css/icons.css" type="text/css"/>
-<link rel="stylesheet" href="/oldwebapp/css/common.css" type="text/css"/>
-<link rel="stylesheet" href="/oldwebapp/css/index.css" type="text/css"/>
-<script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/common.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/shared.js"></script>
+<link rel="stylesheet" href="/kanban_project/css/icons.css" type="text/css"/>
+<link rel="stylesheet" href="/kanban_project/css/common.css" type="text/css"/>
+<link rel="stylesheet" href="/kanban_project/css/index.css" type="text/css"/>
+<script type="text/javascript" src="/kanban_project/js/angular.1.8.2.min.js"></script>
+<script type="text/javascript" src="/kanban_project/js/common.js"></script>
+<script type="text/javascript" src="/kanban_project/js/shared.js"></script>
 </head>
 <body ng-controller="SharedController as view" ng-cloak>
 <div id="page" class="sharedwithme">
@@ -23,7 +23,7 @@
 
 	<div class="menu">
 		<ul class="menu1list">
-			<li class="menu1"><a href="/oldwebapp/index"><strong>{{view.text.home}}</strong></a></li>
+			<li class="menu1"><a href="/kanban_project/index"><strong>{{view.text.home}}</strong></a></li>
 		</ul>
 	</div>
 
@@ -37,7 +37,7 @@
 				<li class="message" ng-if="view.loadError">{{view.text.loadFailed}}</li>
 				<li class="message" ng-if="!view.loading && !view.loadError && !view.shares.length">{{view.text.empty}}</li>
 				<li class="detaillist" ng-repeat="share in view.shares">
-					<a ng-href="{{view.browseUrl(share)}}"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_user" />{{view.pathText(share)}}</strong><strong class="label2">{{share.ownerName}}</strong><strong class="label3">{{share.date | date:'yyyy/MM/dd HH:mm a'}}</strong></a>
+					<a ng-href="{{view.browseUrl(share)}}"><strong class="label1"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_folder_user" />{{view.pathText(share)}}</strong><strong class="label2">{{share.ownerName}}</strong><strong class="label3">{{share.date | date:'yyyy/MM/dd HH:mm a'}}</strong></a>
 				</li>
 			</ul>
 		</div>
@@ -49,7 +49,7 @@
 		<ul class="filelist bloglist">
 			<li class="message" ng-if="!view.loading && !view.loadError && !view.blogs.length">{{view.text.noBlogs}}</li>
 			<li class="detaillist" ng-repeat="blog in view.blogs">
-				<a ng-href="{{view.blogUrl(blog)}}"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_book_open" />{{view.text.blogOf(blog.ownerName)}}</strong><strong class="label2">{{blog.ownerName}}</strong><strong class="label3">{{blog.date | date:'yyyy/MM/dd HH:mm a'}}</strong></a>
+				<a ng-href="{{view.blogUrl(blog)}}"><strong class="label1"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_book_open" />{{view.text.blogOf(blog.ownerName)}}</strong><strong class="label2">{{blog.ownerName}}</strong><strong class="label3">{{blog.date | date:'yyyy/MM/dd HH:mm a'}}</strong></a>
 			</li>
 		</ul>
 
@@ -60,7 +60,7 @@
 		<ul class="filelist boardlist">
 			<li class="message" ng-if="!view.loading && !view.loadError && !view.boards.length">{{view.text.noBoards}}</li>
 			<li class="detaillist" ng-repeat="board in view.boards">
-				<a ng-href="{{view.boardUrl(board)}}"><strong class="label1"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_table" />{{board.title}} <span class="access">({{board.canEdit ? view.text.canEdit : view.text.canView}})</span></strong><strong class="label2">{{board.ownerName}}</strong><strong class="label3">{{board.date | date:'yyyy/MM/dd HH:mm a'}}</strong></a>
+				<a ng-href="{{view.boardUrl(board)}}"><strong class="label1"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_table" />{{board.title}} <span class="access">({{board.canEdit ? view.text.canEdit : view.text.canView}})</span></strong><strong class="label2">{{board.ownerName}}</strong><strong class="label3">{{board.date | date:'yyyy/MM/dd HH:mm a'}}</strong></a>
 			</li>
 		</ul>
 	</div>

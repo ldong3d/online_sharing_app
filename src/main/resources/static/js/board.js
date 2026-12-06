@@ -199,7 +199,7 @@
 						view.loading = false;
 						return $q.resolve();
 					}
-					return $http.get('/oldwebapp/boards/board', { params: { id: boardId } }).then(function (response) {
+					return $http.get('/kanban_project/boards/board', { params: { id: boardId } }).then(function (response) {
 						setBoard(response.data.board);
 						view.error = null;
 					}, function (response) {
@@ -211,7 +211,7 @@
 
 				/** Sends a change; the answer is the board as it now is. Rejects with the reason. */
 				function change(method, url, params, body) {
-					return $http({ method: method, url: '/oldwebapp/boards/' + url, params: params, data: body }).then(function (response) {
+					return $http({ method: method, url: '/kanban_project/boards/' + url, params: params, data: body }).then(function (response) {
 						if (response.data.board) {
 							setBoard(response.data.board);
 						}
@@ -260,7 +260,7 @@
 						'Delete').then(function (yes) {
 						if (yes) {
 							change('DELETE', 'board', { id: boardId }).then(function () {
-								$window.location.href = '/oldwebapp/boards.do';
+								$window.location.href = '/kanban_project/boards.do';
 							}, alertFailure);
 						}
 					});
@@ -514,7 +514,7 @@
 
 				var live = { state: view.live, close: angular.noop };
 				if (boardId) {
-					live = liveEvents('/oldwebapp/boards/events?board=' + boardId, {
+					live = liveEvents('/kanban_project/boards/events?board=' + boardId, {
 						post: onLiveChange,
 						ready: function (firstTime) {
 							if (!firstTime && view.board) {

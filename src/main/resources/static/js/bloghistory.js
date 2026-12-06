@@ -18,7 +18,7 @@
 	var KEY = 'oldwebapp.blog.history';
 	var INSIDE = 'oldwebapp.blog.history.inside'; // set just before going to another blog page
 	var MAX = 100;
-	var BLOG_PAGES = /^\/oldwebapp\/(blog|blogpost)\.do$/;
+	var BLOG_PAGES = /^\/kanban_project\/(blog|blogpost)\.do$/;
 
 	angular.module('oldwebapp.blogHistory', [])
 
@@ -132,7 +132,7 @@
 
 			/** The post as it is now, or a refusal when it is not as this entry left it. */
 			function expect(topic, text) {
-				return $http.get('/oldwebapp/blog/post', { params: { topic: topic } }).then(function (response) {
+				return $http.get('/kanban_project/blog/post', { params: { topic: topic } }).then(function (response) {
 					if (text !== null && text !== undefined && response.data.text !== text) {
 						return $q.reject(quote(topic) + ' was changed somewhere else');
 					}
@@ -147,7 +147,7 @@
 				if (post.postDate) {
 					body.postDate = post.postDate;
 				}
-				return $http.post('/oldwebapp/blog/post', body).then(function (response) {
+				return $http.post('/kanban_project/blog/post', body).then(function (response) {
 					return response.data.post || body;
 				}, function (response) {
 					return $q.reject(errorOf(response, 'Could not create ' + quote(post.topic)));
@@ -156,7 +156,7 @@
 
 			function remove(post) {
 				return expect(post.topic, post.text).then(function () {
-					return $http['delete']('/oldwebapp/blog/post', { params: { topic: post.topic } }).catch(function (response) {
+					return $http['delete']('/kanban_project/blog/post', { params: { topic: post.topic } }).catch(function (response) {
 						return $q.reject(errorOf(response, 'Could not delete ' + quote(post.topic)));
 					});
 				});
@@ -174,7 +174,7 @@
 					var renameOnly = to.text === null || to.text === undefined;
 					return expect(from.topic, renameOnly ? null : from.text).then(function () {
 						var body = renameOnly ? { topic: to.topic } : { topic: to.topic, text: to.text };
-						return $http.put('/oldwebapp/blog/post', body, { params: { topic: from.topic } });
+						return $http.put('/kanban_project/blog/post', body, { params: { topic: from.topic } });
 					}).then(function (response) {
 						result.changed.push({ topic: to.topic, oldTopic: from.topic, post: response.data.post });
 						return result;

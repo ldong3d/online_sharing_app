@@ -135,7 +135,7 @@
 						params.owner = blog.owner;
 					}
 					lastParams = params;
-					$http.get('/oldwebapp/blog/posts', { params: params }).then(function (response) {
+					$http.get('/kanban_project/blog/posts', { params: params }).then(function (response) {
 						blog.posts = response.data.posts || [];
 						blog.ownerName = response.data.ownerName || blog.owner;
 					}, function (response) {
@@ -158,7 +158,7 @@
 						return;
 					}
 					var params = lastParams;
-					$http.get('/oldwebapp/blog/posts', { params: params }).then(function (response) {
+					$http.get('/kanban_project/blog/posts', { params: params }).then(function (response) {
 						if (params !== lastParams) {
 							return; // the list changed meanwhile
 						}
@@ -199,7 +199,7 @@
 					}
 				}
 
-				var live = liveEvents('/oldwebapp/blog/events' + (blog.owner ? '?owner=' + encodeURIComponent(blog.owner) : ''), {
+				var live = liveEvents('/kanban_project/blog/events' + (blog.owner ? '?owner=' + encodeURIComponent(blog.owner) : ''), {
 					post: onLiveChange,
 					ready: function (firstTime) {
 						if (!firstTime) {
@@ -301,7 +301,7 @@
 							if (!yes) {
 								return;
 							}
-							$http.put('/oldwebapp/blog/post', { topic: newTopic }, { params: { topic: post.topic } })
+							$http.put('/kanban_project/blog/post', { topic: newTopic }, { params: { topic: post.topic } })
 								.then(function () {
 									blogHistory.record({ type: 'edit', before: { topic: post.topic, text: null }, after: { topic: newTopic, text: null } });
 									reload();
@@ -328,12 +328,12 @@
 						var removed = [];
 						$q.all(names.map(function (topic) {
 							// keep the text first, so Undo can put the post back
-							return $http.get('/oldwebapp/blog/post', { params: { topic: topic } }).then(function (response) {
+							return $http.get('/kanban_project/blog/post', { params: { topic: topic } }).then(function (response) {
 								return response.data;
 							}, function () {
 								return null;
 							}).then(function (post) {
-								return $http.delete('/oldwebapp/blog/post', { params: { topic: topic } }).then(function () {
+								return $http.delete('/kanban_project/blog/post', { params: { topic: topic } }).then(function () {
 									if (post) {
 										removed.push({ topic: post.topic, text: post.text, postDate: post.postDate });
 									}
@@ -357,7 +357,7 @@
 				};
 
 				blog.postUrl = function (post) {
-					return '/oldwebapp/blogpost.do?topic=' + encodeURIComponent(post.topic) +
+					return '/kanban_project/blogpost.do?topic=' + encodeURIComponent(post.topic) +
 						(blog.owner ? '&owner=' + encodeURIComponent(blog.owner) : '');
 				};
 
@@ -403,7 +403,7 @@
 				function loadGrants() {
 					var d = blog.shareDialog;
 					d.loading = true;
-					$http.get('/oldwebapp/blog/grants').then(function (response) {
+					$http.get('/kanban_project/blog/grants').then(function (response) {
 						d.grants = response.data.grants || [];
 						d.groupGrants = response.data.groups || [];
 					}, function (response) {
@@ -416,7 +416,7 @@
 					blog.shareDialog = { grants: [], groupGrants: [], user: '', group: null, myGroups: null, error: null, loading: true };
 					loadGrants();
 					var d = blog.shareDialog;
-					$http.get('/oldwebapp/friends/groups').then(function (response) {
+					$http.get('/kanban_project/friends/groups').then(function (response) {
 						d.myGroups = response.data.groups || [];
 						d.group = d.myGroups.length ? d.myGroups[0].id : null;
 					}, function () {
@@ -431,7 +431,7 @@
 						return;
 					}
 					d.error = null;
-					$http.post('/oldwebapp/blog/grant', { user: name }).then(function () {
+					$http.post('/kanban_project/blog/grant', { user: name }).then(function () {
 						d.user = '';
 						loadGrants();
 					}, function (response) {
@@ -446,19 +446,19 @@
 						return;
 					}
 					d.error = null;
-					$http.post('/oldwebapp/blog/grant', { group: String(d.group) }).then(loadGrants, function (response) {
+					$http.post('/kanban_project/blog/grant', { group: String(d.group) }).then(loadGrants, function (response) {
 						d.error = (response.data && response.data.error) || 'Could not share the blog';
 					});
 				};
 				blog.stopSharingWithGroup = function (grant) {
 					var d = blog.shareDialog;
-					$http.post('/oldwebapp/blog/revoke', { group: String(grant.id) }).then(loadGrants, function (response) {
+					$http.post('/kanban_project/blog/revoke', { group: String(grant.id) }).then(loadGrants, function (response) {
 						d.error = (response.data && response.data.error) || 'Could not stop sharing';
 					});
 				};
 				blog.stopSharing = function (user) {
 					var d = blog.shareDialog;
-					$http.post('/oldwebapp/blog/revoke', { user: user }).then(loadGrants, function (response) {
+					$http.post('/kanban_project/blog/revoke', { user: user }).then(loadGrants, function (response) {
 						d.error = (response.data && response.data.error) || 'Could not stop sharing';
 					});
 				};

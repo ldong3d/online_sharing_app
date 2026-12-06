@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <title>View Thumbnail</title>
-<link rel="stylesheet" href="/oldwebapp/css/icons.css" type="text/css"/>
-<link rel="stylesheet" href="/oldwebapp/css/viewthumbnail.css" type="text/css"/>
-<script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/common.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/picturesource.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/viewthumbnail.js"></script>
+<link rel="stylesheet" href="/kanban_project/css/icons.css" type="text/css"/>
+<link rel="stylesheet" href="/kanban_project/css/viewthumbnail.css" type="text/css"/>
+<script type="text/javascript" src="/kanban_project/js/angular.1.8.2.min.js"></script>
+<script type="text/javascript" src="/kanban_project/js/common.js"></script>
+<script type="text/javascript" src="/kanban_project/js/picturesource.js"></script>
+<script type="text/javascript" src="/kanban_project/js/viewthumbnail.js"></script>
 </head>
 <body ng-controller="ThumbnailController as view" ng-cloak>
 <div class="page">
@@ -21,13 +21,13 @@
 
 	<div class="head" ng-if="view.folderPath">
 		<div id="backhome">
-			<a ng-href="{{view.homeUrl()}}"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_star" />
+			<a ng-href="{{view.homeUrl()}}"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_star" />
 				<strong>{{view.isPublic ? view.text.backShare : view.text.backHome}}</strong></a>
 		</div>
 
 		<div id="parentfolder">
 			<table cellpadding="0" cellspacing="0" border="0" ng-if="!view.isRoot()"><tr><td>
-				<a href="" ng-click="view.open(view.parentPath())"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_turn_up" /> {{view.text.parent}}</a>
+				<a href="" ng-click="view.open(view.parentPath())"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_turn_up" /> {{view.text.parent}}</a>
 			</td></tr></table>
 		</div>
 
@@ -44,7 +44,7 @@
 		<ul class="grid">
 			<li ng-repeat="name in view.folders track by $index">
 				<a href="" ng-click="view.open(view.childPath(name))">
-					<label><img alt="folder" src="/oldwebapp/images/icon/folder.JPG" /></label>
+					<label><img alt="folder" src="/kanban_project/images/icon/folder.JPG" /></label>
 					<label>{{name}}</label>
 				</a>
 			</li>

@@ -34,24 +34,24 @@
 					setFolder: function (path) {
 						$location.search('folderpath', path === 'home' ? null : path);
 					},
-					listUrl: '/oldwebapp/pictures',
+					listUrl: '/kanban_project/pictures',
 					listParams: function (folder) {
 						return { folderpath: folder };
 					},
 					thumbnailUrl: function (folder, name) {
-						return '/oldwebapp/getpicture.do?folderpath=' + enc(folder) + '&pic=' + enc(name) + '&size=small';
+						return '/kanban_project/getpicture.do?folderpath=' + enc(folder) + '&pic=' + enc(name) + '&size=small';
 					},
 					imageUrl: function (folder, name) {
-						return '/oldwebapp/getpicture.do?folderpath=' + enc(folder) + '&pic=' + enc(name) + '&size=big';
+						return '/kanban_project/getpicture.do?folderpath=' + enc(folder) + '&pic=' + enc(name) + '&size=big';
 					},
 					pictureUrl: function (folder, name) {
-						return '/oldwebapp/viewpicture.do?folderpath=' + enc(folder) + '&pic=' + enc(name);
+						return '/kanban_project/viewpicture.do?folderpath=' + enc(folder) + '&pic=' + enc(name);
 					},
 					thumbnailsUrl: function (folder) {
-						return '/oldwebapp/viewthumbnail.do' + (folder === 'home' ? '' : '?folderpath=' + enc(folder));
+						return '/kanban_project/viewthumbnail.do' + (folder === 'home' ? '' : '?folderpath=' + enc(folder));
 					},
 					homeUrl: function (folder) {
-						return '/oldwebapp/index?folderpath=' + enc(folder);
+						return '/kanban_project/index?folderpath=' + enc(folder);
 					}
 				};
 			}
@@ -59,15 +59,15 @@
 			// the two kinds of share differ only in their addresses
 			var shared = /\/shared\//.test(path);
 			var url = shared ? {
-				base: '/oldwebapp/shared/',
-				browse: '/oldwebapp/shared/browse.do',
-				thumbnails: '/oldwebapp/shared/viewthumbnail.do',
-				picture: '/oldwebapp/shared/viewpicture.do'
+				base: '/kanban_project/shared/',
+				browse: '/kanban_project/shared/browse.do',
+				thumbnails: '/kanban_project/shared/viewthumbnail.do',
+				picture: '/kanban_project/shared/viewpicture.do'
 			} : {
-				base: '/oldwebapp/public/',
-				browse: '/oldwebapp/public/publicshare.do',
-				thumbnails: '/oldwebapp/public/publicviewthumbnail.do',
-				picture: '/oldwebapp/public/publicviewpicture.do'
+				base: '/kanban_project/public/',
+				browse: '/kanban_project/public/publicshare.do',
+				thumbnails: '/kanban_project/public/publicviewthumbnail.do',
+				picture: '/kanban_project/public/publicviewpicture.do'
 			};
 
 			function owner() {

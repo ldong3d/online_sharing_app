@@ -152,27 +152,51 @@ Try it without MySQL (in-memory databases, emptied when the app stops):
 
 ```sh
 mvn spring-boot:run -Dspring-boot.run.profiles=dev
-# or: mvn package && java -jar target/oldwebapp.jar --spring.profiles.active=dev
+# or: mvn package && java -jar target/kanban_project.jar --spring.profiles.active=dev
 ```
 
-Then open http://localhost:8080/oldwebapp/ and log in as **demo** / **demo**.
+Then open http://localhost:8080/kanban_project/ and log in as **demo** / **demo**.
 
 With MySQL:
 
 1. **MySQL**: create the databases and tables with `database.ddl`, and a MySQL
    user with access to just those two databases. Read the notes at the top of
    that file about `secure_file_priv` and the BLOB column sizes.
-2. **Build**: `mvn package` builds `target/oldwebapp.jar`.
+2. **Build**: `mvn package` builds `target/kanban_project.jar`.
 3. **Run**, passing the MySQL login through the environment:
    ```sh
-   DB_USERNAME=oldwebapp DB_PASSWORD=... java -jar target/oldwebapp.jar
+   DB_USERNAME=oldwebapp DB_PASSWORD=... java -jar target/kanban_project.jar
    ```
    The database URLs and other settings are in `application.properties`; any of
    them can be overridden on the command line, e.g. `--server.port=9090`.
 
+### Running with Docker
+
+A development environment with MySQL, no local Java, Maven or MySQL needed:
+
+```sh
+docker compose up --build    # also after a code change, to rebuild the app
+docker compose down          # stop; the data is kept
+docker compose down -v       # stop and delete the data
+```
+
+Then open http://localhost:8080/kanban_project/ and log in as **demo** / **demo**.
+
+- `Dockerfile` builds the JAR with Maven (tests skipped; run `mvn test` for those)
+  and runs it on a Java 17 JRE.
+- `docker-compose.yml` starts MySQL 8.4 (`db`) and the app (`app`). On its first
+  start MySQL runs `docker/mysql/init/01-schema.sql`, which creates the
+  `authority` and `mywebdb` databases with all the tables, the `kanban_project`
+  login the app uses, and the demo user. After a schema change, run
+  `docker compose down -v` so it runs again.
+- MySQL is open to the host on `127.0.0.1:3307` (user `kanban_project`, password
+  `kanban_project`). Files of 20 MB or more go to the `uploads` volume.
+- Ports and passwords can be changed in a `.env` file: `APP_PORT`, `DB_PORT`,
+  `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`.
+
 Live updates (blog, boards and events) are kept in memory, so run one copy of
 the app. Behind a reverse proxy, turn off response buffering for
-`/oldwebapp/blog/events`, `/oldwebapp/boards/events` and `/oldwebapp/events/live`
+`/kanban_project/blog/events`, `/kanban_project/boards/events` and `/kanban_project/events/live`
 (for nginx: `proxy_buffering off;`) so the updates are not held back.
 
 ## Tests

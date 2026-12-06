@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <title>Upload Files</title>
-<link rel="stylesheet" href="/oldwebapp/css/icons.css" type="text/css" />
-<link rel="stylesheet" href="/oldwebapp/css/upload.css" type="text/css" />
-<script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/common.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/upload.js"></script>
+<link rel="stylesheet" href="/kanban_project/css/icons.css" type="text/css" />
+<link rel="stylesheet" href="/kanban_project/css/upload.css" type="text/css" />
+<script type="text/javascript" src="/kanban_project/js/angular.1.8.2.min.js"></script>
+<script type="text/javascript" src="/kanban_project/js/common.js"></script>
+<script type="text/javascript" src="/kanban_project/js/upload.js"></script>
 </head>
 <body ng-controller="UploadController as up" ng-cloak>
 	<div id="head">
 		<table>
 			<tr>
-				<td id="headleft"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_get_blue" /><strong> {{up.text.title}}</strong></td>
+				<td id="headleft"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_page_white_get_blue" /><strong> {{up.text.title}}</strong></td>
 				<td id="lang">
 					<a href="" ng-click="up.setLanguage('en')"><strong>English</strong></a><strong>&nbsp;&nbsp;/&nbsp;&nbsp;</strong>
 					<a href="" ng-click="up.setLanguage('ch')"><strong>中文</strong></a>

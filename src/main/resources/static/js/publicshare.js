@@ -165,7 +165,7 @@
 				// ---------- link and bookmark ----------
 				share.showShareLink = function () {
 					share.shareLinkUrl = $window.location.protocol + '//' + $window.location.host +
-						'/oldwebapp/public/publicshare.do?p1=' + encodeURIComponent(source.root()) +
+						'/kanban_project/public/publicshare.do?p1=' + encodeURIComponent(source.root()) +
 						'&p2=' + encodeURIComponent(share.user || '');
 				};
 				share.closeShareLink = function () {

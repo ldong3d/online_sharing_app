@@ -1,0 +1,56 @@
+# Development environment: the app and its MySQL databases.
+#
+#   docker compose up --build      start (rebuild the app after a code change with the same command)
+#   docker compose down            stop; the data stays in the volumes
+#   docker compose down -v         stop and delete the data, so the databases are set up again next time
+#
+# Then open http://localhost:8080/kanban_project/ and log in as demo / demo.
+# Settings can be changed in a .env file next to this one: APP_PORT, DB_PORT, DB_PASSWORD, MYSQL_ROOT_PASSWORD.
+name: kanban_project
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootdev}
+      # the app's own login; docker/mysql/init gives it access to authority and mywebdb only
+      MYSQL_USER: kanban_project
+      MYSQL_PASSWORD: ${DB_PASSWORD:-kanban_project}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # runs once, when the volume is empty: creates the databases, tables and the demo user
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      # for a MySQL client on the host; 3307 so it doesn't clash with a local MySQL on 3306
+      - "127.0.0.1:${DB_PORT:-3307}:3306"
+    healthcheck:
+      # TCP, so it only passes once the init scripts have run and the real server is up
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_USERNAME: kanban_project
+      DB_PASSWORD: ${DB_PASSWORD:-kanban_project}
+      # app.datasource.*.jdbc-url, pointed at the db service instead of localhost
+      APP_DATASOURCE_WEB_JDBCURL: jdbc:mysql://db:3306/mywebdb?useUnicode=true&characterEncoding=UTF-8&allowPublicKeyRetrieval=true
+      APP_DATASOURCE_AUTH_JDBCURL: jdbc:mysql://db:3306/authority?useUnicode=true&characterEncoding=UTF-8&allowPublicKeyRetrieval=true
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    volumes:
+      # large uploads (20 MB or more) are stored on disk here
+      - uploads:/data
+
+volumes:
+  mysql-data:
+  uploads:

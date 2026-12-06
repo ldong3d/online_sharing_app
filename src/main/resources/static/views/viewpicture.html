@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <title>View Picture</title>
-<link rel="stylesheet" href="/oldwebapp/css/icons.css" type="text/css"/>
-<link rel="stylesheet" href="/oldwebapp/css/viewpicture.css" type="text/css"/>
-<script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/common.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/picturesource.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/viewpicture.js"></script>
+<link rel="stylesheet" href="/kanban_project/css/icons.css" type="text/css"/>
+<link rel="stylesheet" href="/kanban_project/css/viewpicture.css" type="text/css"/>
+<script type="text/javascript" src="/kanban_project/js/angular.1.8.2.min.js"></script>
+<script type="text/javascript" src="/kanban_project/js/common.js"></script>
+<script type="text/javascript" src="/kanban_project/js/picturesource.js"></script>
+<script type="text/javascript" src="/kanban_project/js/viewpicture.js"></script>
 </head>
 <body ng-controller="PictureController as view" ng-keydown="view.onKey($event)" ng-cloak>
 <div class="page">
@@ -21,13 +21,13 @@
 
 	<div class="head" ng-if="view.folderPath">
 		<div id="backhome">
-			<strong>&nbsp;&nbsp;&nbsp;</strong><a ng-href="{{view.homeUrl()}}"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_star" />
+			<strong>&nbsp;&nbsp;&nbsp;</strong><a ng-href="{{view.homeUrl()}}"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_star" />
 				<strong>{{view.isPublic ? view.text.backShare : view.text.backHome}}</strong></a>
 		</div>
 
 		<div id="parentfolder">
 			<table cellpadding="0" cellspacing="0" border="0" ng-if="view.folderPath !== view.root()"><tr><td>
-				<a ng-href="{{view.thumbnailsUrl(view.folderPath)}}"><img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_turn_up" /> {{view.text.parent}}</a>
+				<a ng-href="{{view.thumbnailsUrl(view.folderPath)}}"><img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_turn_up" /> {{view.text.parent}}</a>
 			</td></tr></table>
 		</div>
 
@@ -47,7 +47,7 @@
 			</td></tr>
 			<tr><td>
 				<input type="button" ng-click="view.previous()" ng-disabled="!view.hasPrevious()" value="&lt;&lt; {{view.text.previous}}"/>
-				<strong ng-if="view.canRotate">&nbsp;&nbsp;&nbsp;&nbsp;<img src="/oldwebapp/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_refresh_blue" /><a href="" class="rotate" ng-click="view.rotate()">{{view.text.rotate}}</a>&nbsp;&nbsp;&nbsp;&nbsp;</strong><strong ng-if="!view.canRotate">&nbsp;&nbsp;&nbsp;&nbsp;</strong>
+				<strong ng-if="view.canRotate">&nbsp;&nbsp;&nbsp;&nbsp;<img src="/kanban_project/images/icon/icon_spacer.gif" alt="" border="0" class="icons s_arrow_refresh_blue" /><a href="" class="rotate" ng-click="view.rotate()">{{view.text.rotate}}</a>&nbsp;&nbsp;&nbsp;&nbsp;</strong><strong ng-if="!view.canRotate">&nbsp;&nbsp;&nbsp;&nbsp;</strong>
 				<input type="button" ng-click="view.next()" ng-disabled="!view.hasNext()" value="{{view.text.next}} &gt;&gt;"/>
 			</td></tr>
 		</table>

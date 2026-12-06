@@ -9,7 +9,7 @@
 (function (angular) {
 	'use strict';
 
-	var PHOTO = '/oldwebapp/photo/';
+	var PHOTO = '/kanban_project/photo/';
 
 	angular.module('galleryApp', ['oldwebapp.common'])
 
@@ -39,7 +39,7 @@
 					return PHOTO + view.album.album + '/' + (picture.icon || picture.name);
 				};
 				view.pictureUrl = function (picture) {
-					return '/oldwebapp/showpic.do?album=' + encodeURIComponent(view.album.album) +
+					return '/kanban_project/showpic.do?album=' + encodeURIComponent(view.album.album) +
 						'&pic=' + encodeURIComponent(picture.name);
 				};
 				view.openAlbum = function (name) {
@@ -51,7 +51,7 @@
 					view.error = null;
 					if (!album) {
 						view.album = null;
-						$http.get('/oldwebapp/gallery/albums').then(function (response) {
+						$http.get('/kanban_project/gallery/albums').then(function (response) {
 							view.albums = response.data.albums;
 						}, function () {
 							view.error = 'Could not load the albums.';
@@ -59,7 +59,7 @@
 						return;
 					}
 					view.albums = null;
-					$http.get('/oldwebapp/gallery/album', { params: { album: album } }).then(function (response) {
+					$http.get('/kanban_project/gallery/album', { params: { album: album } }).then(function (response) {
 						view.album = response.data;
 					}, function (response) {
 						view.album = null;
@@ -120,7 +120,7 @@
 					return PHOTO + view.album.album + '/' + view.pic;
 				};
 				view.albumUrl = function () {
-					return '/oldwebapp/thumbnail.do?album=' + encodeURIComponent(view.album.album);
+					return '/kanban_project/thumbnail.do?album=' + encodeURIComponent(view.album.album);
 				};
 
 				$scope.$on('$locationChangeSuccess', function () {
@@ -135,7 +135,7 @@
 						view.error = 'No album was chosen.';
 						return;
 					}
-					$http.get('/oldwebapp/gallery/album', { params: { album: params.album } }).then(function (response) {
+					$http.get('/kanban_project/gallery/album', { params: { album: params.album } }).then(function (response) {
 						view.album = response.data;
 					}, function (response) {
 						view.album = null;

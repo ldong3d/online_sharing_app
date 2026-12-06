@@ -61,7 +61,7 @@
 					if (page.owner) {
 						query.push('owner=' + encodeURIComponent(page.owner));
 					}
-					return '/oldwebapp/blog.do' + (query.length ? '?' + query.join('&') : '');
+					return '/kanban_project/blog.do' + (query.length ? '?' + query.join('&') : '');
 				};
 
 				function goToList() {
@@ -111,7 +111,7 @@
 					if (page.owner) {
 						query.owner = page.owner;
 					}
-					return $http.get('/oldwebapp/blog/post', { params: query }).then(function (response) {
+					return $http.get('/kanban_project/blog/post', { params: query }).then(function (response) {
 						page.post = response.data;
 						startForm();
 					}, function (response) {
@@ -165,8 +165,8 @@
 					var body = { topic: topic, text: page.form.text || '' };
 					var before = page.post ? version(page.post) : null;
 					var request = page.post
-						? $http.put('/oldwebapp/blog/post', body, { params: { topic: page.post.topic } })
-						: $http.post('/oldwebapp/blog/post', body);
+						? $http.put('/kanban_project/blog/post', body, { params: { topic: page.post.topic } })
+						: $http.post('/kanban_project/blog/post', body);
 					inFlight = request.then(function (response) {
 						page.post = response.data.post || angular.extend({}, page.post, { topic: topic, text: body.text });
 						page.error = null;
@@ -263,12 +263,12 @@
 							}
 							var current = { topic: page.post.topic, text: page.post.text, postDate: page.post.postDate };
 							if (startedNew) {
-								return $http.delete('/oldwebapp/blog/post', { params: { topic: page.post.topic } }).then(function () {
+								return $http.delete('/kanban_project/blog/post', { params: { topic: page.post.topic } }).then(function () {
 									blogHistory.record({ type: 'delete', posts: [current] });
 									goToList();
 								});
 							}
-							return $http.put('/oldwebapp/blog/post', original, { params: { topic: page.post.topic } }).then(function (response) {
+							return $http.put('/kanban_project/blog/post', original, { params: { topic: page.post.topic } }).then(function (response) {
 								blogHistory.record({ type: 'edit', before: version(current), after: angular.copy(original) });
 								page.post = response.data.post || angular.extend({}, page.post, original);
 								page.status = null;
@@ -290,7 +290,7 @@
 							return;
 						}
 						var removed = { topic: page.post.topic, text: page.post.text, postDate: page.post.postDate };
-						$http.delete('/oldwebapp/blog/post', { params: { topic: page.post.topic } })
+						$http.delete('/kanban_project/blog/post', { params: { topic: page.post.topic } })
 							.then(function () {
 								blogHistory.record({ type: 'delete', posts: [removed] });
 								goToList();
@@ -445,7 +445,7 @@
 					}
 				}
 
-				var live = liveEvents('/oldwebapp/blog/events' + (page.owner ? '?owner=' + encodeURIComponent(page.owner) : ''), {
+				var live = liveEvents('/kanban_project/blog/events' + (page.owner ? '?owner=' + encodeURIComponent(page.owner) : ''), {
 					post: onLiveChange,
 					ready: function (firstTime) {
 						if (!firstTime && page.mode === 'view' && page.post) {

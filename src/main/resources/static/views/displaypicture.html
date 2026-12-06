@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <title>PHOTO GALLERY</title>
-<link rel="stylesheet" href="/oldwebapp/css/common.css" type="text/css"/>
-<link rel="stylesheet" href="/oldwebapp/css/gallery.css" type="text/css"/>
-<script type="text/javascript" src="/oldwebapp/js/angular.1.8.2.min.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/common.js"></script>
-<script type="text/javascript" src="/oldwebapp/js/gallery.js"></script>
+<link rel="stylesheet" href="/kanban_project/css/common.css" type="text/css"/>
+<link rel="stylesheet" href="/kanban_project/css/gallery.css" type="text/css"/>
+<script type="text/javascript" src="/kanban_project/js/angular.1.8.2.min.js"></script>
+<script type="text/javascript" src="/kanban_project/js/common.js"></script>
+<script type="text/javascript" src="/kanban_project/js/gallery.js"></script>
 </head>
 <body ng-controller="PictureController as view" ng-keydown="view.onKey($event)" ng-cloak>
 <div class="page">
@@ -20,8 +20,8 @@
 			<input type="button" ng-click="view.next()" ng-disabled="!view.hasNext()" value="NEXT &gt;">
 		</div>
 		<div class="dir">
-			<a href="/oldwebapp/index">HOME</a><strong>&nbsp;/&nbsp;</strong>
-			<a href="/oldwebapp/thumbnail.do">PHOTO GALLERY</a><span ng-if="view.album"><strong>&nbsp;/&nbsp;</strong><a ng-href="{{view.albumUrl()}}">{{view.album.title}}</a></span>
+			<a href="/kanban_project/index">HOME</a><strong>&nbsp;/&nbsp;</strong>
+			<a href="/kanban_project/thumbnail.do">PHOTO GALLERY</a><span ng-if="view.album"><strong>&nbsp;/&nbsp;</strong><a ng-href="{{view.albumUrl()}}">{{view.album.title}}</a></span>
 		</div>
 	</div>
 

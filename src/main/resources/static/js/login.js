@@ -11,7 +11,7 @@
 	angular.module('loginApp', [])
 
 		.constant('SLIDES', [1, 2, 3, 4, 5, 6].map(function (n) {
-			return '/oldwebapp/images/family/' + n + '.jpg';
+			return '/kanban_project/images/family/' + n + '.jpg';
 		}))
 
 		// <div fade-slideshow="images" delay="5000">: cross-fades through the images in random order
@@ -56,7 +56,7 @@
 			login.weather = null;
 			login.notice = null;
 
-			$http.get('/oldwebapp/weather/current').then(function (response) {
+			$http.get('/kanban_project/weather/current').then(function (response) {
 				if (response.data && response.data.temp) {
 					login.weather = response.data;
 				}
