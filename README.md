@@ -1,4 +1,4 @@
-# oldwebapp
+# kanban_project
 
 A family website first written in 2010 as a Java web programming exercise,
 moved to Maven and Spring MVC in 2025, and now a Spring Boot app with an
@@ -165,7 +165,7 @@ With MySQL:
 2. **Build**: `mvn package` builds `target/kanban_project.jar`.
 3. **Run**, passing the MySQL login through the environment:
    ```sh
-   DB_USERNAME=oldwebapp DB_PASSWORD=... java -jar target/kanban_project.jar
+   DB_USERNAME=kanban_project DB_PASSWORD=... java -jar target/kanban_project.jar
    ```
    The database URLs and other settings are in `application.properties`; any of
    them can be overridden on the command line, e.g. `--server.port=9090`.
